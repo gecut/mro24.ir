@@ -1,11 +1,12 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 
 import type { SessionUser } from "@/shared/lib/server";
 
 import { notificationsPageSize } from "@/shared/lib";
 import { serverApi } from "@/shared/lib/server";
 
-import type { AccountAddress, NotificationsResult, ProfileOverviewData, WishlistProduct } from "./profile.types";
+import type { AccountAddress, DeliveryArea, NotificationsResult, ProfileOverviewData, WishlistProduct } from "./profile.types";
 
 /** The profile summary for the signed-in `user`; `auth.me` is already made by `requireSession`. */
 export async function loadProfileOverview(user: SessionUser): Promise<ProfileOverviewData> {
@@ -28,6 +29,20 @@ export async function loadProfileOverview(user: SessionUser): Promise<ProfileOve
 
 export async function loadAddresses(): Promise<AccountAddress[]> {
   return (await serverApi()).customers.listAddresses({});
+}
+
+/**
+ * The cities to choose from in an address. A failure must not take the page down: the server API adapter has logged it, and
+ * the customer writes the city then. The checkout refuses one that no method reaches.
+ */
+export async function loadDeliveryArea(): Promise<DeliveryArea | null> {
+  try {
+    return await (await serverApi()).checkout.deliveryArea({});
+  } catch (error) {
+    unstable_rethrow(error);
+
+    return null;
+  }
 }
 
 export async function loadNotifications(page: number): Promise<NotificationsResult> {

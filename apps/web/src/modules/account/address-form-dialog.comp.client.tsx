@@ -6,13 +6,15 @@ import { useRef } from "react";
 import { ModalCloseTrigger, submitWithFocus } from "@/shared/ui";
 
 import type { AddressPayload } from "./address.schema";
-import type { AccountAddress } from "./profile.types";
+import type { AccountAddress, DeliveryArea } from "./profile.types";
 
 import { AddressFormFields } from "./_address-form-fields.comp.client";
 import { useAccountAddressForm } from "./address-form.feature.client";
 
 export type AddressFormDialogProps = {
   address?: AccountAddress | null;
+  /** The cities to choose from; null lets the customer write any city. */
+  deliveryArea: DeliveryArea | null;
   error?: string | null;
   isOpen: boolean;
   isPending: boolean;
@@ -24,6 +26,7 @@ export type AddressFormDialogProps = {
 
 export function AddressFormDialog({
   address,
+  deliveryArea,
   error,
   isOpen,
   isPending,
@@ -31,7 +34,7 @@ export function AddressFormDialog({
   onOpenChange,
   onSubmit,
 }: AddressFormDialogProps) {
-  const form = useAccountAddressForm({ address, onSubmit });
+  const form = useAccountAddressForm({ address, deliveryArea, onSubmit });
   const formRef = useRef<HTMLFormElement>(null);
 
   return (

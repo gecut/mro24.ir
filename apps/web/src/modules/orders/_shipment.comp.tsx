@@ -6,7 +6,7 @@ import { CodeText } from "@/shared/ui";
 import type { OrderDetail } from "./_api.types";
 
 export type OrderShipmentProps = {
-  order: Pick<OrderDetail, "trackingCode" | "trackingUrl"> & {
+  order: Pick<OrderDetail, "isPickup" | "trackingCode" | "trackingUrl"> & {
     shippingMethod: Pick<
       OrderDetail["shippingMethod"],
       "deliveryEstimate" | "title"
@@ -19,7 +19,7 @@ export function OrderShipment({ order }: OrderShipmentProps) {
   return (
     <AccountSurface>
       <Card.Header>
-        <Card.Title>ارسال</Card.Title>
+        <Card.Title>{order.isPickup ? "تحویل حضوری" : "ارسال"}</Card.Title>
       </Card.Header>
       <Card.Content className="type-body grid gap-2">
         <p className="font-semibold">{order.shippingMethod.title}</p>

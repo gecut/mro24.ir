@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { match } from "ts-pattern";
 
-import type { AddressPayload } from "@/modules/account/features";
+import type { AddressPayload, DeliveryArea } from "@/modules/account/features";
 import type { LegalLink } from "@/modules/content/features";
 
 import { DeferredAddressFormDialog } from "@/modules/account/client";
@@ -24,10 +24,13 @@ import { CheckoutShippingOptions } from "./_shipping-options.comp.client";
 import { useCheckoutPanel } from "./panel.feature.client";
 
 export function CheckoutPanel({
+  deliveryArea,
   initial,
   legalLinks,
   mapKey,
 }: {
+  /** The cities of the address form; null lets the customer write any city. */
+  deliveryArea: DeliveryArea | null;
   initial: CheckoutState;
   legalLinks: ReadonlyArray<LegalLink>;
   /** The key of the map in the browser; null hides the map from the address form. */
@@ -90,15 +93,19 @@ export function CheckoutPanel({
       <div className="grid min-w-0 grid-cols-1 gap-4 lg:col-span-8">
         <section className="rounded-surface bg-surface-secondary p-5">
           <SectionHeader
-            actions={
+            actions={shipping.isPickup ? undefined : (
               <Button isDisabled={!can.choose} onPress={() => setFormOpen(true)} size="sm" variant="primary">
                 <MapPointAdd aria-hidden="true" className="size-4" />
                 ثبت نشانی جدید
               </Button>
-            }
-            title="نشانی تحویل"
+            )}
+            title={shipping.isPickup ? "تحویل حضوری" : "نشانی تحویل"}
           />
-          {address.options.length === 0 ? (
+          {shipping.isPickup ? (
+            <p className="bg-surface rounded-card type-body text-muted mt-4 p-4">
+              سفارش را خودتان از فروشگاه می‌گیرید و نشانی لازم نیست. وقتی آماده شد، به شماره حساب شما خبر می‌دهیم.
+            </p>
+          ) : address.options.length === 0 ? (
             <p className="bg-surface rounded-card type-body text-muted mt-4 p-4">
               هنوز نشانی‌ای ثبت نکرده‌اید. برای ادامه، یک نشانی تحویل ثبت کنید.
             </p>
@@ -120,12 +127,14 @@ export function CheckoutPanel({
           )}
         </section>
 
-        {address.options.length === 0 ? null : (
+        {address.options.length === 0 && preview.availableShippingMethods.length === 0 ? null : (
           <section className="rounded-surface bg-surface-secondary p-5">
             <SectionHeader title="روش ارسال" />
             <CheckoutShippingOptions
               isDisabled={!can.choose}
+              isUnreachable={shipping.isUnreachable}
               methods={preview.availableShippingMethods}
+              onAddAddress={() => setFormOpen(true)}
               onChange={shipping.choose}
               value={shipping.id}
             />
@@ -156,6 +165,7 @@ export function CheckoutPanel({
       </div>
 
       <DeferredAddressFormDialog
+        deliveryArea={deliveryArea}
         error={address.refusal}
         isOpen={isFormOpen}
         isPending={address.isSaving}

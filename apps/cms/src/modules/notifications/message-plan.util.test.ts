@@ -11,6 +11,7 @@ const ORDER = {
   customerPhone: "09120000001",
   finalAmount: 1_250_000,
   id: 42,
+  isPickup: false,
   number: "NX-00001001",
   trackingCode: null,
   wasPaid: false,
@@ -96,6 +97,12 @@ test("order.shipped yields the order-shipped customer message with carrier and t
       orderNumber: "NX-00001001",
       trackingCode: null,
     }),
+  ]);
+});
+
+test("a pickup that is ready calls the customer to the shop in place of a parcel that was sent", () => {
+  assert.deepEqual(planEventMessages(orderEvent("order.shipped"), withOrder({ isPickup: true })), [
+    customer("order-ready", { key: "order-ready", orderNumber: "NX-00001001" }),
   ]);
 });
 

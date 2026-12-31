@@ -1,6 +1,9 @@
 import { cms, customerCmsOptions, protectedProcedures } from "@/shared/lib";
 
 export const checkoutRouter = {
+  deliveryArea: protectedProcedures.checkout.deliveryArea.handler(({ context, }) => cms.operations.checkout.deliveryArea(
+    {}, customerCmsOptions(context)
+  )),
   placeOrder: protectedProcedures.checkout.placeOrder.handler(({ context, input, }) => cms.operations.checkout.placeOrder(
     { customerId: context.session.userId, ...input, }, customerCmsOptions(context)
   )),

@@ -181,6 +181,7 @@ test(
       "catalog.detail",
       "catalog.listing",
       "catalog.suggestions",
+      "checkout.deliveryArea",
       "checkout.placeOrder",
       "checkout.preview",
       "content.getArticle",

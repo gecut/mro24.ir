@@ -3,15 +3,17 @@ import { match } from "ts-pattern";
 
 import {
   type OrderStatus,
-  orderStatusLabels,
+  orderStatusLabel,
   orderStatusTone,
 } from "./status.util";
 
 export type OrderStatusChipProps = {
+  /** The customer takes the goods at the shop. */
+  isPickup?: boolean;
   status: OrderStatus;
 };
 
-export function OrderStatusChip({ status }: OrderStatusChipProps) {
+export function OrderStatusChip({ isPickup = false, status }: OrderStatusChipProps) {
   const color = match(orderStatusTone(status))
     .with("success", () => "success" as const)
     .with("danger", () => "danger" as const)
@@ -21,7 +23,7 @@ export function OrderStatusChip({ status }: OrderStatusChipProps) {
 
   return (
     <Chip color={color} size="sm" variant="soft">
-      <Chip.Label>{orderStatusLabels[status]}</Chip.Label>
+      <Chip.Label>{orderStatusLabel(status, isPickup)}</Chip.Label>
     </Chip>
   );
 }

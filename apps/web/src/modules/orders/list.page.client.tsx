@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@heroui/react";
 import { CheckCircle } from "@solar-icons/react-perf/category/ui/Linear";
 
 import { AccountAsyncState } from "@/modules/account";
@@ -14,16 +15,11 @@ import {
 import type { OrderPage } from "./_api.types";
 
 import { OrderListRow } from "./_list-row.comp";
+import { OrderStatusFilter } from "./_status-filter.comp.client";
 import { useOrderList } from "./list.feature.client";
 
 export function OrdersPage({ initial }: { initial: OrderPage }) {
-  const { focusRefFor, message, needsSignIn, page, result, showPage } = useOrderList(initial);
-
-  if (!result) {
-    return (
-      <AccountAsyncState focusRef={focusRefFor("status")} message={message} needsSignIn={needsSignIn} />
-    );
-  }
+  const { filter, focusRefFor, message, needsSignIn, page, result, showPage } = useOrderList(initial);
 
   return (
     <div className="grid gap-6">
@@ -33,8 +29,11 @@ export function OrdersPage({ initial }: { initial: OrderPage }) {
         title="سفارش‌های من"
         titleRef={focusRefFor("heading")}
       />
-      {message ? <StatusMessage tone="danger">{message}</StatusMessage> : null}
-      {result.items.length > 0 ? (
+      <OrderStatusFilter filter={filter} />
+      {result && message ? <StatusMessage tone="danger">{message}</StatusMessage> : null}
+      {result === null ? (
+        <AccountAsyncState focusRef={focusRefFor("status")} message={message} needsSignIn={needsSignIn} />
+      ) : result.items.length > 0 ? (
         <ul
           aria-label="فهرست سفارش‌ها"
           className="grid gap-3 md:grid-cols-2 md:gap-4"
@@ -47,6 +46,17 @@ export function OrdersPage({ initial }: { initial: OrderPage }) {
             </li>
           ))}
         </ul>
+      ) : filter.status !== null ? (
+        <EmptyState
+          action={
+            <Button onPress={() => filter.choose(null)} variant="secondary">
+              دیدن همهٔ سفارش‌ها
+            </Button>
+          }
+          description="وضعیت دیگری را انتخاب کنید یا همهٔ سفارش‌ها را ببینید."
+          icon={<CheckCircle className="size-8" />}
+          title="سفارشی با این وضعیت ندارید"
+        />
       ) : (
         <EmptyState
           action={
@@ -63,7 +73,7 @@ export function OrdersPage({ initial }: { initial: OrderPage }) {
         className="mt-8"
         currentPage={page}
         onPageChange={(nextPage) => void showPage(nextPage)}
-        totalPages={result.totalPages}
+        totalPages={result?.totalPages ?? 0}
       />
     </div>
   );

@@ -1,7 +1,8 @@
 import { defineEntity, field } from "@nexload-sdk/payload-schema";
 import { IRAN_PROVINCES, PROVINCE_CODES, type ProvinceCode } from "@nexload-sdk/persian/geo";
 
-import { canonicalMoney, ltrTextField } from "../fields/index";
+import { addressBounds } from "../customers/index";
+import { canonicalMoney, cityListField, ltrTextField } from "../fields/index";
 
 // The carriers and payment modes a method declares; the order snapshot, the contracts and the lifecycle use the same tuples.
 export const shippingProviders = ["post", "tipax", "courier", "freight", "pickup", "other"] as const;
@@ -37,6 +38,9 @@ export function trackingUrlTemplateField (options: { description?: string } = {}
     patternMessage: "لینک باید با \u200Ehttps://\u200E شروع شود و یک بار {code} داشته باشد.",
   });
 }
+
+/** Goods that the customer takes at the shop need no area. */
+const goesToAnAddress = (_data: unknown, siblingData: Partial<Record<string, unknown>>) => siblingData.provider !== "pickup";
 
 const maximumBelowMinimumMessage = "«حداکثر مبلغ سفارش» باید از «حداقل مبلغ سفارش» بیشتر باشد.";
 
@@ -95,9 +99,17 @@ export const shippingMethodEntity = defineEntity({
       labels: provinceLabels,
       payload: {
         label: "استان‌های زیر پوشش",
-        admin: { description: "خالی یعنی همه استان‌ها.", },
+        admin: { condition: goesToAnAddress, description: "خالی یعنی همه استان‌ها.", },
       },
       values: PROVINCE_CODES,
+    }),
+    cities: cityListField({
+      admin: {
+        condition: goesToAnAddress,
+        description: "بعد از نام هر شهر Enter بزنید. خالی یعنی همه شهرها. مشتری شهرش را از همین فهرست انتخاب می‌کند.",
+      },
+      label: "شهرهای زیر پوشش",
+      maxLength: addressBounds.city.maxLength,
     }),
     price: canonicalMoney(
       "price", { overrides: { label: "هزینه ارسال", admin: { description: "مبلغی که مشتری برای ارسال می‌پردازد.", }, }, }

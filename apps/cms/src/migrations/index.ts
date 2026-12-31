@@ -1,5 +1,6 @@
 import * as migration_20261231_135942_baseline from './20261231_135942_baseline';
 import * as migration_20261231_154206_mro_storefront_features from './20261231_154206_mro_storefront_features';
+import * as migration_20261231_181046_mro_pickup_and_delivery_area from './20261231_181046_mro_pickup_and_delivery_area';
 
 export const migrations = [
   {
@@ -10,6 +11,11 @@ export const migrations = [
   {
     up: migration_20261231_154206_mro_storefront_features.up,
     down: migration_20261231_154206_mro_storefront_features.down,
-    name: '20261231_154206_mro_storefront_features'
+    name: '20261231_154206_mro_storefront_features',
+  },
+  {
+    up: migration_20261231_181046_mro_pickup_and_delivery_area.up,
+    down: migration_20261231_181046_mro_pickup_and_delivery_area.down,
+    name: '20261231_181046_mro_pickup_and_delivery_area'
   },
 ];

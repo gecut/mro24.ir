@@ -9,6 +9,7 @@ import { refundProjection } from "@/modules/refunds";
 
 import type { Order, OrderItem, OrderRefund } from "../../generated/payload-types";
 
+import { orderAddressSnapshot } from "./address-snapshot.util";
 import { customerActions } from "./lifecycle.service";
 import { mapPosition } from "./map-position.util";
 import { streetLine } from "./street-line.util";
@@ -25,6 +26,11 @@ export type SummaryContext = {
   takesReturns: boolean;
 };
 
+/** Whether the customer takes the goods at the shop. An order from before the carriers were recorded was sent. */
+export function isPickup(order: Pick<Order, "shippingMethodSnapshot">): boolean {
+  return order.shippingMethodSnapshot.provider === "pickup";
+}
+
 /** The customer-facing summary of an order; its actions come from the lifecycle rules. */
 export function toOrderSummary(order: Order, context: SummaryContext): OrderSummary {
   const status = order.status ?? "pending-payment";
@@ -40,6 +46,7 @@ export function toOrderSummary(order: Order, context: SummaryContext): OrderSumm
     createdAt: order.createdAt,
     finalAmount: order.finalAmount,
     id: order.id,
+    isPickup: isPickup(order),
     number: order.number,
     status,
   };
@@ -67,9 +74,12 @@ export function orderTrackingUrl(order: Order): string | null {
   return url !== null && z.url().safeParse(url).success ? url : null;
 }
 
-/** Where the order goes and who takes it, as the order recorded them. */
+/** Where the order goes and who takes it, as the order recorded them; null for a pickup. */
 export function orderAddress(order: Order) {
-  const { lat, lng, ...snapshot } = order.shippingAddressSnapshot;
+  const stored = orderAddressSnapshot(order);
+
+  if (stored === null) return null;
+  const { lat, lng, ...snapshot } = stored;
 
   return {
     ...snapshot,

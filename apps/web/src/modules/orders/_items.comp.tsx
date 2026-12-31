@@ -3,6 +3,7 @@ import Link from "next/link";
 import { match } from "ts-pattern";
 
 import { AccountStatusChip, AccountSurface } from "@/modules/account";
+import { WriteReview } from "@/modules/reviews";
 import { formatNumber } from "@/shared/lib";
 import { CodeText, Money } from "@/shared/ui";
 
@@ -21,13 +22,20 @@ function priceNote(
     .exhaustive();
 }
 
+/** Two models of one product stand on two lines, and a product takes one review. */
+function reviewedBefore(items: OrderItem[], index: number): boolean {
+  const productId = items[index]?.productSnapshot.productId;
+
+  return items.findIndex(({ productSnapshot }) => productSnapshot.productId === productId) < index;
+}
+
 /** The lines of an order with the names and the prices it recorded. */
-export function OrderItems({ items }: { items: OrderItem[] }) {
+export function OrderItems({ canReview = false, items }: { /** The goods reached the customer. */ canReview?: boolean; items: OrderItem[] }) {
   return (
     <section>
       <h2 className="type-section-title">اقلام سفارش</h2>
       <ul className="mt-4 grid gap-3">
-        {items.map((item) => {
+        {items.map((item, index) => {
           const note = priceNote(item.pricingSnapshot.source);
 
           return (
@@ -59,6 +67,9 @@ export function OrderItems({ items }: { items: OrderItem[] }) {
                     <AccountStatusChip status="success">
                       {note}
                     </AccountStatusChip>
+                  ) : null}
+                  {canReview && item.productSnapshot.productId != null && !reviewedBefore(items, index) ? (
+                    <WriteReview className="sm:col-span-2" productId={item.productSnapshot.productId} productTitle={item.productSnapshot.title} />
                   ) : null}
                 </Card.Content>
               </AccountSurface>

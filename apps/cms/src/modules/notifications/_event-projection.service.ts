@@ -3,6 +3,7 @@ import type { PayloadRequest } from "payload";
 
 import { match, P } from "ts-pattern";
 
+import { isPickup } from "@/modules/orders";
 import {
   buildSmsTokens,
   isUnderSmsDailyLimit,
@@ -70,6 +71,7 @@ async function orderContext(
     customerPhone: customer.phone,
     finalAmount: order.finalAmount,
     id: order.id,
+    isPickup: isPickup(order),
     number: order.number,
     trackingCode: order.trackingCode ?? null,
     wasPaid: (payments.docs[0]?.paidAmount ?? 0) > 0,

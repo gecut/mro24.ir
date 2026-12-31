@@ -73,6 +73,7 @@ test("each shipping tile renders one native radio input", () => {
   const html = renderToStaticMarkup(
     <CheckoutShippingOptions
       methods={methods}
+      onAddAddress={() => {}}
       onChange={() => {}}
       value="31"
     />,
@@ -93,6 +94,7 @@ test("shipping tiles show the description and the pay-on-delivery note", () => {
   const html = renderToStaticMarkup(
     <CheckoutShippingOptions
       methods={methods}
+      onAddAddress={() => {}}
       onChange={() => {}}
       value="31"
     />,
@@ -104,10 +106,10 @@ test("shipping tiles show the description and the pay-on-delivery note", () => {
 
 test("no shipping method for the address shows a warning in place of the tiles", () => {
   const html = renderToStaticMarkup(
-    <CheckoutShippingOptions methods={[]} onChange={() => {}} value="" />,
+    <CheckoutShippingOptions methods={[]} onAddAddress={() => {}} onChange={() => {}} value="" />,
   );
 
   assert.equal(radioInputs(html).length, 0);
-  assert.ok(html.includes("روش ارسال فعالی وجود ندارد"));
+  assert.ok(html.includes("به این نشانی ارسال نداریم"));
   assert.match(html, /role="status"/);
 });

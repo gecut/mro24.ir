@@ -16,7 +16,7 @@ const method = {
 test("the card shows the method title and its delivery estimate", () => {
   const html = renderToStaticMarkup(
     <OrderShipment
-      order={{ shippingMethod: method, trackingCode: null, trackingUrl: null }}
+      order={{ isPickup: false, shippingMethod: method, trackingCode: null, trackingUrl: null }}
     />,
   );
 
@@ -29,6 +29,7 @@ test("a tracking code with a URL shows the code left-to-right and the tracking l
   const html = renderToStaticMarkup(
     <OrderShipment
       order={{
+        isPickup: false,
         shippingMethod: method,
         trackingCode: "123456789012345678901234",
         trackingUrl: "https://tracking.post.ir/?id=123456789012345678901234",
@@ -47,6 +48,7 @@ test("a tracking code without a URL shows the code and no link", () => {
   const html = renderToStaticMarkup(
     <OrderShipment
       order={{
+        isPickup: false,
         shippingMethod: method,
         trackingCode: "TPX-55",
         trackingUrl: null,

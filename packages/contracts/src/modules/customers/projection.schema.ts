@@ -52,14 +52,15 @@ export const locatedAddressSchema = z.object({
 
 /**
  * To whom and where a parcel goes, for the staff views only. The address stands in one line, and the mobile
- * stays in its stored form; the panel formats it.
+ * stays in its stored form; the panel formats it. A pickup has a receiver, the buyer, and no address.
  */
 export const staffReceiverSchema = z.object({
-  address: z.string().min(1),
+  address: z.string().min(1)
+    .nullable(),
   mobile: canonicalPhoneSchema,
   name: z.string().min(1),
   position: addressPositionSchema.nullable(),
-  postalCode: canonicalPostalCode,
+  postalCode: canonicalPostalCode.nullable(),
 });
 
 export type StaffReceiver = z.infer<typeof staffReceiverSchema>;

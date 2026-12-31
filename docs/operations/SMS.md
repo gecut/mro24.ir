@@ -146,7 +146,7 @@ The master switch and the event switches (section 9) gate event messages only. T
 
 With no active provider the worker claims nothing to send and event messages stay `queued`; they go out once a provider is activated. Event messages have no time to live; only `otp` has one (10 minutes, the SDK default for a `sensitive` template).
 
-**Test OTP mode.** With `CMS_TEST_OTP_ENABLED=true` the CMS sends no login-code SMS: every code is `111111` (login, password reset and account change), and the CMS returns no code to send, so the API answers `skipped` in any `NODE_ENV`, production included. Each such request logs `auth.login_code.test_mode_used` at `warn`. The 60-second and daily limits still apply. Use it only on a test environment: on the public site anyone could sign in to any account.
+**Test OTP mode.** With `CMS_TEST_OTP_ENABLED=true` the CMS sends no login-code SMS: every code is `111111` (login, password reset and account change), and the CMS returns no code to send, so the API answers `skipped` in any `NODE_ENV`, production included. Each such request logs `auth.login_code.test_mode_used` at `warn`. The 60-second and daily limits still apply. Use it only on a test environment: on the public site anyone could sign in to any account. So with `NODE_ENV=production` the CMS refuses to start with it, unless `CMS_TEST_ENVIRONMENT=true` says that the server has no real customers.
 
 ### Codes of an account change
 
@@ -184,6 +184,7 @@ Environment (`apps/cms/.env.example`, `apps/api/.env.example`):
 | `NEXLOAD_SEAL_PRIVATE_KEY` | API only | The matching private key (PKCS#8 PEM). Never give it to the CMS. |
 | `SMS_SERVICE_TOKEN` | CMS and API | Shared bearer token for the SMS operations (at least 32 characters, the SDK rule). |
 | `CMS_TEST_OTP_ENABLED` | CMS | Test environments only (section 8). |
+| `CMS_TEST_ENVIRONMENT` | CMS | `true` on a test server only; lets a production process start with the row above. |
 
 The provider host is the fixed `https://api.kavenegar.com`. There is no on/off environment variable and no provider key in the environment.
 
@@ -225,6 +226,7 @@ Register one template per key, with the key as its name. The texts are drafts; p
 | `payment-confirmed` | Payment captured and booked (`payment.verified`, succeeded) | `token` = order number | <نام فروشگاه>\nپرداخت سفارش %token تأیید شد. |
 | `order-processing` | Staff started preparation | `token` = order number | <نام فروشگاه>\nسفارش %token در حال آماده‌سازی است. |
 | `order-shipped` | Order handed to the carrier | `token` = order number, `token2` = tracking code, `token10` = carrier | <نام فروشگاه>\nسفارش %token با %token10 ارسال شد.\nکد رهگیری: %token2 |
+| `order-ready` | A pickup order is ready at the shop; it takes the place of `order-shipped` | `token` = order number | <نام فروشگاه>\nسفارش %token آماده است. می‌توانید آن را از فروشگاه بگیرید. |
 | `order-delivered` | Order delivered | `token` = order number | <نام فروشگاه>\nسفارش %token تحویل شد. نظر شما برای ما مهم است. |
 | `order-cancelled` | Order cancelled | `token` = order number | <نام فروشگاه>\nسفارش %token لغو شد. |
 | `order-expired` | Payment deadline passed | `token` = order number | <نام فروشگاه>\nمهلت پرداخت سفارش %token تمام شد و سفارش لغو شد. |
@@ -235,7 +237,7 @@ Register one template per key, with the key as its name. The texts are drafts; p
 | `back-in-stock` | A variant the customer waits for can be bought again (section 10) | `token` = `-`, `token10` = product title, `token20` = variant title | <نام فروشگاه>\n%token10، مدل %token20 دوباره موجود شد. این پیام به معنی رزرو کالا نیست. |
 | `account-changed` | The password or the phone of the account changed; sent to the number before the change | `token` = `رمز` or `شماره` | <نام فروشگاه>\n%token ورود به حساب شما تغییر کرد. اگر این کار شما نبود، فوری با پشتیبانی تماس بگیرید. |
 
-`order-shipped` sends the order tracking code as `token2`. An order without a code (a carrier that needs none, such as pickup, or an order shipped without one) sends `-`.
+`order-shipped` sends the order tracking code as `token2`. An order without a code (a carrier that needs none, or an order shipped without one) sends `-`. A pickup sends `order-ready` instead.
 
 ### Admin templates
 

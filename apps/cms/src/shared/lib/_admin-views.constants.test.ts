@@ -167,6 +167,7 @@ const outlines = {
     {
       "محدودیت‌ها": [
         "provinces",
+        "cities",
         ["minimumOrderAmount", "maximumOrderAmount"],
         "minimumItemCount",
       ],
@@ -239,6 +240,7 @@ const globalOutlines = {
         "paymentConfirmed",
         "orderProcessing",
         "orderShipped",
+        "orderReady",
         "orderDelivered",
         "orderCancelled",
         "orderExpired",

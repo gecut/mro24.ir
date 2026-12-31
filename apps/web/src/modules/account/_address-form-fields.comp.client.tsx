@@ -26,7 +26,7 @@ export function AddressFormFields({
   form,
   mapKey,
 }: AddressFormFieldsProps) {
-  const { errors, provinceId, provinces, selectProvince, set, values } = form;
+  const { cityChoice, errors, provinceId, provinces, selectProvince, set, values, writesCity } = form;
 
   return (
     <Modal.Body className="grid gap-4 sm:grid-cols-2">
@@ -99,17 +99,31 @@ export function AddressFormFields({
         placeholder="انتخاب استان"
         value={provinceId}
       />
-      <FormField
-        error={errors.city}
-        isRequired
-        label="شهر"
-        name="city"
-      >
-        <FormInput
-          onChange={(event) => set("city", event.target.value)}
-          value={values.city}
+      {cityChoice ? (
+        <FormSelect
+          error={writesCity ? undefined : errors.city}
+          isRequired
+          label="شهر"
+          name={writesCity ? "city-choice" : "city"}
+          onChange={cityChoice.choose}
+          options={cityChoice.options}
+          placeholder="انتخاب شهر"
+          value={cityChoice.id}
         />
-      </FormField>
+      ) : null}
+      {writesCity ? (
+        <FormField
+          error={errors.city}
+          isRequired
+          label={cityChoice ? "نام شهر" : "شهر"}
+          name="city"
+        >
+          <FormInput
+            onChange={(event) => set("city", event.target.value)}
+            value={values.city}
+          />
+        </FormField>
+      ) : null}
       <FormField
         error={errors.postalCode}
         isRequired

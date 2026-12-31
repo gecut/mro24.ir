@@ -187,3 +187,5 @@ export function useProductReviews({ initial, productId }: ProductReviewsOptions)
     totalItems,
   };
 }
+
+export type ProductReviewsFeature = ReturnType<typeof useProductReviews>;

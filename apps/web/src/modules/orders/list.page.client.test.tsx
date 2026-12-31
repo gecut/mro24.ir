@@ -13,6 +13,7 @@ const initial = {
       createdAt: "2026-12-04T10:00:00.000Z",
       finalAmount: 1_250_000,
       id: 987,
+      isPickup: false,
       number: "NX-1405-0042",
       status: "shipped" as const,
     },

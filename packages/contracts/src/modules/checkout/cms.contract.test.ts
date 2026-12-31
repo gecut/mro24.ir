@@ -35,3 +35,16 @@ test("the note for the courier is optional and has at most 500 characters", () =
     assert.equal(schema.safeParse({ ...input, note: "ا".repeat(501), }).success, false);
   }
 });
+
+test("an order can be placed without an address, which only a pickup may use", () => {
+  const input = {
+    customerId: 9,
+    expectedTotal: 450_000,
+    idempotencyKey: "11111111-1111-4111-8111-111111111111",
+    shippingMethodId: 2,
+  };
+
+  for (const schema of [checkoutCmsContract.placeOrder.input, checkoutApiContract.placeOrder["~orpc"].inputSchema]) {
+    assert.equal(schema?.safeParse(input).success, true);
+  }
+});

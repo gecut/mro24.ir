@@ -73,6 +73,8 @@ Staff operate on orders in the panel at the top of the order page, through CMS o
 
 - `employee` and `admin` move a paid order to `processing`, `shipped` and `delivered`, and may cancel an unpaid order. Only `admin` may cancel a `paid` or `processing` order.
 - The tracking code goes with the move to `shipped`. The move is refused without a code, except for the shipping providers `pickup` and `courier` or when the shipping method names no provider.
+- An order with the provider `pickup` keeps no address: `shippingAddressSnapshot` is empty, and the contracts answer `address: null` with `isPickup: true`. Read it through `orderAddressSnapshot`. For a pickup `shipped` means «آماده تحویل», and the customer gets `order-ready` in place of `order-shipped`.
+- A shipping method can name cities beside its provinces; an empty list means no limit. `checkout.deliveryArea` answers the cities of all active methods and whether a city outside of them is possible. Two spellings of a city are compared with `cityKey`.
 - `employee` and `admin` may correct the code of a `shipped` order. The panel offers the correction when the order has a code. `orders.setTrackingCode` writes a second `shipped` event with `correction: true`. A delivered order takes no correction. The operation also accepts a code for a `processing` order; the panel does not offer that.
 - Only `admin` sees the refunds of an order and settles or rejects them (see [PAYMENTS.md](../operations/PAYMENTS.md)).
 - `orders.getStaffReceipt` gives `employee` and `admin` the same receipt that the customer prints, with the amount and date of the refunds that were paid. The panel prints the invoice and the packing slip from it.

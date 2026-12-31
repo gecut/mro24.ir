@@ -48,4 +48,6 @@ test("a receipt encodes the recorded order unchanged, with a line at the sale pr
   };
 
   assert.deepEqual(await z.encodeAsync(orderReceiptSchema, receipt), receipt);
+  // A pickup.
+  assert.equal((await z.encodeAsync(orderReceiptSchema, { ...receipt, address: null, })).address, null);
 });

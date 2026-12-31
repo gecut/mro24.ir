@@ -49,6 +49,14 @@ export async function withEmptyShop(neighbour: Payload, work: (payload: Payload)
       await payload.db.pool.end();
     }
   } finally {
+    // `pool.end` answers before the server has seen the goodbye of each connection, and a session that is still there when
+    // the database goes fails with an error that no test can catch.
+    for (let round = 0; round < 40; round += 1) {
+      const { rows } = await neighbour.db.drizzle.execute(sql`SELECT 1 FROM pg_stat_activity WHERE datname = ${name}`);
+
+      if (rows.length === 0) break;
+      await new Promise((resolve) => { setTimeout(resolve, 50); });
+    }
     await neighbour.db.drizzle.execute(sql`DROP DATABASE ${sql.identifier(name)} WITH (FORCE)`);
     await rm(uploads, { force: true, recursive: true, });
   }

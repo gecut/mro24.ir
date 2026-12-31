@@ -105,7 +105,7 @@ test("the detail carries the number, date, amounts, shipping method and tracking
   assert.equal(detail.paidAt, "2026-12-01T09:00:00.000Z");
   assert.equal(detail.customer.phone, order.customerSnapshot.phone);
   assert.equal(detail.customer.name, `${order.customerSnapshot.firstName} ${order.customerSnapshot.lastName}`);
-  assert.equal(detail.address.fullAddress, "خیابان آزادی، پلاک 12، واحد 3");
+  assert.equal(detail.address?.fullAddress, "خیابان آزادی، پلاک 12، واحد 3");
   assert.equal(detail.address.receiverName, "سارا احمدی");
   assert.deepEqual(detail.items.map(({ id, lineTotal, }) => ({ id, lineTotal, })), [{ id: 51, lineTotal: 1_000_000, }]);
   assert.deepEqual(detail.refunds.map(({ hasDestination, id, }) => ({ hasDestination, id, })), [{ hasDestination: true, id: 9, }]);

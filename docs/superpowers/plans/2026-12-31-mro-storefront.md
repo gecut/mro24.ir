@@ -241,7 +241,7 @@ Left-overs to clean before phase 4 closes:
 
 The owner moved the work to the cloud on 2026-12-31, before the end of phase 4. The rest of phase 4 and phases 5 to 8 run there. When the owner says "continue": read this plan, rebuild the environment, run the checks once and compare them with the log below, finish phase 4 against `docs/demo-archive`, then go on through phase 8.
 
-Commits and pushes go to `feat/mro-storefront` only. Every other hard stop holds: no pull request, no push to `main`, no image, no deploy, no real SMS or payment.
+Commits and pushes go to `feat/mro-storefront` only (the cloud session of 2026-12-31 has its own branch, `feat/mro-storefront-n773de`). Every other hard stop holds: no pull request, no push to `main`, no image, no deploy, no real SMS or payment.
 
 #### Rebuild the environment
 
@@ -372,6 +372,13 @@ One quick pass per module in the browser, on imported data or a separate `demo` 
 | 2026-12-31 | The import does not touch products without `source` in the list of missing ones | Staff made them; the warehouse never knew them |
 | 2026-12-31 | The content security policy gets no host of the map | The policy of this copy names no `connect-src`, `img-src` or `worker-src`, so it blocks nothing of the map. Only `geolocation` opens, for the shop itself |
 | 2026-12-31 | The web key of Neshan goes from the server to the address form as a prop | A `NEXT_PUBLIC_` value is fixed in the image at build time; the owner sets this one at run time |
+
+| 2026-12-31 | Nobody chooses a pickup for the customer: it is only selected by a press | A preselected pickup would turn a delivery into a visit to the shop |
+| 2026-12-31 | A closed list of cities appears only while every active method that delivers names its cities; otherwise it has «شهر دیگر» | A method without cities still delivers everywhere |
+| 2026-12-31 | A pickup that is ready uses the status `shipped` with other words, and its own message `order-ready` | A new status would change every reader and every stored order |
+| 2026-12-31 | The pickup method is in the seed `demo` only | Whether the real shop has a counter is for the owner to say |
+| 2026-12-31 | A production CMS takes the fixed login code only together with `CMS_TEST_ENVIRONMENT=true` | Feature 15: one wrong variable must not open every account |
+| 2026-12-31 | The cloud pays through a local stand-in for Zibal (`scripts/stack/zibal.mjs`) | The network of the cloud blocks `gateway.zibal.ir` |
 
 ## Log
 

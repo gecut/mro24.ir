@@ -16,6 +16,8 @@ const REFUND_WAITS = "پول مشتری باید برگردد. واریز آن �
 export function orderNextStep(input: {
   hasOpenRefund: boolean;
   isAdmin: boolean;
+  /** The customer takes the goods at the shop. */
+  isPickup: boolean;
   status: OrderStatus;
   trackingRequired: boolean;
 }): NextStep<OrderMainAction> {
@@ -37,9 +39,9 @@ export function orderNextStep(input: {
     .with("processing", () => ({
       followUp: cancelByAdmin,
       mainAction: "shipped",
-      sentence: input.trackingRequired ? nextStepTexts.shipWithCode : nextStepTexts.ship,
+      sentence: input.isPickup ? nextStepTexts.pack : input.trackingRequired ? nextStepTexts.shipWithCode : nextStepTexts.ship,
     }))
-    .with("shipped", () => ({ mainAction: "delivered", sentence: nextStepTexts.shipped }))
+    .with("shipped", () => ({ mainAction: "delivered", sentence: input.isPickup ? nextStepTexts.ready : nextStepTexts.shipped }))
     .with("delivered", () => ({
       mainAction: null,
       sentence: hasRefundCard ? "سفارش به دست مشتری رسیده است." : nextStepTexts.delivered,

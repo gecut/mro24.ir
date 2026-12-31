@@ -1,11 +1,12 @@
 import type { PayloadRequest, Where } from "payload";
 
 import { sql } from "@payloadcms/db-postgres";
+import { needsAddress } from "@repo/schema/checkout/shipping-policy";
 import { match } from "ts-pattern";
 
 import { requireCustomer } from "@/modules/auth";
 import { adjustStock } from "@/modules/catalog";
-import { orderSummaryContext, toOrderSummary } from "@/modules/orders";
+import { orderAddressSnapshot, orderSummaryContext, toOrderSummary } from "@/modules/orders";
 import { readCommercePolicy } from "@/modules/settings";
 import {
   ensureTargetInvoice,
@@ -79,11 +80,18 @@ async function hasSameChoices(req: PayloadRequest, order: Order, input: PlaceOrd
   if (order.finalAmount !== input.expectedTotal) return false;
   if ((order.customerNote ?? null) !== toCustomerNote(input.note)) return false;
   const known = { depth: 0, disableErrors: true, overrideAccess: false, req, } as const;
-  const address = await req.payload.findByID({ ...known, collection: "addresses", id: input.addressId, });
   const method = await req.payload.findByID({ ...known, collection: "shipping-methods", id: input.shippingMethodId, });
 
-  if (!address || method?.code !== order.shippingMethodSnapshot.code) return false;
-  const kept = order.shippingAddressSnapshot;
+  if (method?.code !== order.shippingMethodSnapshot.code) return false;
+  const kept = orderAddressSnapshot(order);
+
+  // A pickup keeps no address, whichever one was chosen on the page.
+  if (kept === null) return !needsAddress(method);
+  const address = input.addressId === undefined
+    ? null
+    : await req.payload.findByID({ ...known, collection: "addresses", id: input.addressId, });
+
+  if (!address) return false;
 
   return Object.entries(toAddressSnapshot(address)).every(([name, value]) => (kept[name as keyof typeof kept] ?? null) === value);
 }
@@ -128,14 +136,14 @@ export async function placeOrderAt({ errors, input, req }: PlaceOrderArgs, now: 
       lockPricing: true,
       now,
     });
-    const { address, settings, } = checkout;
-
-    if (!address) throw new Error("SHIPPING_METHOD_UNAVAILABLE");
+    const { settings, } = checkout;
     // An order ships only with the requested method. The method and the code were good for the amounts the customer saw,
     // so one that no longer fits, as after the start of a sale, is a changed price: a new preview shows what is left.
     const shipping = findShippingOption(checkout.shippingOptions, input.shippingMethodId);
 
     if (!shipping) throw errors.PRICE_CHANGED();
+    // Without an address only a pickup is among the options.
+    const address = needsAddress(shipping) ? checkout.address : null;
     const { finalAmount, shippingAmount, } = checkoutTotals(checkout, shipping);
 
     if (

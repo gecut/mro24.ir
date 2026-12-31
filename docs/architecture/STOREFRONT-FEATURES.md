@@ -84,7 +84,9 @@ Some features need a place in the page, and nothing fails when it is missing:
 - **Need of a sign-in.** A list gives `needsSignIn` beside its message, also when it still shows its items. The look offers the sign-in by that and never by the words of the message.
 - **Inline sign-in.** `onRecognised` comes as soon as the visitor is a member, before the name is asked. From then on the look shows no way back to the question before.
 - **An open question.** What the shop refuses stands in the dialog (`cancel.refusal` of an order, `error` of `ConfirmActionDialog`); a message on the page is hidden behind it. Call `cancel.start()` when the question opens.
-- **Checkout.** With an empty cart and a `waitingOrderId` the look leads to that order, not to the shop.
+- **Checkout.** With an empty cart and a `waitingOrderId` the look leads to that order, not to the shop. `shipping.isPickup` takes the place of the address: the order needs none. `shipping.isUnreachable` says that no method delivers to the chosen address: the look says so and leads to another one, while a pickup stays on offer. A pickup is never chosen for the customer.
+- **City of an address.** `cityChoice` is the list of the cities that the shop delivers to, or null when no active method limits its cities. `writesCity` says whether the customer writes the name of the city. Show both when both apply.
+- **Status of an order.** Take the words from `orderStatusLabel(status, isPickup)`: a pickup is «آماده تحویل» where a parcel is «ارسال‌شده».
 
 ## What keeps the line
 
@@ -96,7 +98,7 @@ Some features need a place in the page, and nothing fails when it is missing:
 
 | Module | File | Hook | A visitor |
 | --- | --- | --- | --- |
-| `account` | `address-form.feature.client.ts` | `useAccountAddressForm` | fills in one address and gets an error at every wrong field; a point on the map fills what is still empty, and the form works without it |
+| `account` | `address-form.feature.client.ts` | `useAccountAddressForm` | fills in one address and gets an error at every wrong field; picks the city from the list of the shop when a shipping method limits its cities; a point on the map fills what is still empty, and the form works without it |
 |  | `addresses.feature.client.ts` | `useAccountAddresses` | saves, deletes and picks the default of their addresses |
 |  | `delivery-address.feature.client.ts` | `useDeliveryAddress` | sees and changes the delivery address from any page; a guest signs in first |
 |  | `notifications.feature.client.ts` | `useAccountNotifications` | reads notifications page by page and marks one or all as read; a press during a request does nothing |
@@ -129,7 +131,7 @@ Some features need a place in the page, and nothing fails when it is missing:
 |  | `quick-view.feature.client.ts` | `useQuickView` | looks at a product in a sheet over the list, with the price and stock of now; `useProductPurchase` sells it |
 |  | `search.feature.client.ts` | `useCatalogSearch` | searches inside a category and clears the search |
 |  | `stock-alert.feature.client.ts` | `useStockAlert` | asks for a message when a sold-out model is back, or cancels it; a guest signs in first |
-| `checkout` | `panel.feature.client.ts` | `useCheckoutPanel` | chooses the address or adds one without leaving, and the way of sending, writes a note for the courier, applies, changes or takes off a discount code, sees the amounts and pays once; after the way back from the gateway pays the same order, also when the cart is empty by then |
+| `checkout` | `panel.feature.client.ts` | `useCheckoutPanel` | chooses the address or adds one without leaving, and the way of sending, or takes the goods at the shop without an address, writes a note for the courier, applies, changes or takes off a discount code, sees the amounts and pays once; after the way back from the gateway pays the same order, also when the cart is empty by then |
 |  | `purchase-event.feature.client.ts` | `usePurchaseEvent` | has a paid order counted once in the statistics on the payment result page |
 | `inquiries` | `contact-form.feature.client.ts` | `useInquiryContactForm` | sends a message to the shop |
 |  | `supplier-form.feature.client.ts` | `useInquirySupplierForm` | applies to work with the shop as a supplier |
@@ -139,12 +141,12 @@ Some features need a place in the page, and nothing fails when it is missing:
 |  | `offers.feature.client.ts` | `useLandingOffers` | sees only the timed offers that still run; each leaves at its end |
 |  | `preview-bridge.feature.client.ts` | `useLandingPreviewBridge` | staff see the home page draft update after each save, and nothing in the preview can leave the page or change data |
 | `orders` | `detail.feature.client.ts` | `useOrderDetail` | pays or cancels an order, and pays again after the way back from the gateway |
-|  | `list.feature.client.ts` | `useOrderList` | pages through their orders |
+|  | `list.feature.client.ts` | `useOrderList` | pages through their orders, all or those of one status |
 |  | `payment-visit.feature.client.ts` | `usePaymentVisit` | leaves for the gateway and can pay again after the way back; for the order page and the checkout |
 |  | `refund-destination.feature.client.ts` | `useOrderRefundDestination` | gives the bank account a pending refund should be paid to |
 |  | `return-form.feature.client.ts` | `useOrderReturnForm` | fills in and sends one return request with photos |
 |  | `returns.feature.client.ts` | `useOrderReturns` | sees whether goods of an order can go back, and opens a request |
-| `reviews` | `product-reviews.feature.client.ts` | `useProductReviews` | reads more reviews of a product and writes one |
+| `reviews` | `product-reviews.feature.client.ts` | `useProductReviews` | reads more reviews of a product and writes one, also from a delivered order (`WriteReview`) |
 | `search` | `field.feature.client.ts` | `useSearchField` | types a search, sees suggested products, opens all results, and picks or clears recent searches |
 | `site-chrome` | `account-link.feature.client.ts` | `useSiteChromeAccountLink` | follows a link to a member page; a guest signs in first and then lands there |
 |  | `account.feature.client.ts` | `useSiteChromeAccount` | sees their own name in the header and menu, also after signing in or out on the same page |

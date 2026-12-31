@@ -21,6 +21,7 @@ function render(paymentMode: "pay-on-delivery" | "prepaid", price: number) {
   return renderToStaticMarkup(
     <CheckoutShippingOptions
       methods={[{ ...method, paymentMode, price }]}
+      onAddAddress={() => {}}
       onChange={() => {}}
       value="41"
     />,
@@ -38,7 +39,7 @@ test("a pay-on-delivery method is paid on delivery, not free", () => {
 
 test("the methods of an order that is already placed cannot be changed", () => {
   const html = renderToStaticMarkup(
-    <CheckoutShippingOptions isDisabled methods={[method]} onChange={() => {}} value="41" />,
+    <CheckoutShippingOptions isDisabled methods={[method]} onAddAddress={() => {}} onChange={() => {}} value="41" />,
   );
 
   assert.ok(radioInputs(html).length > 0);
@@ -50,4 +51,20 @@ test("a prepaid method of zero is free", () => {
 
   assert.ok(html.includes("رایگان"));
   assert.ok(!html.includes("پرداخت هنگام تحویل"));
+});
+
+test("an address out of reach leads to another one, and a pickup stays on offer", () => {
+  const html = renderToStaticMarkup(
+    <CheckoutShippingOptions
+      isUnreachable
+      methods={[{ ...method, provider: "pickup", title: "تحویل حضوری" }]}
+      onAddAddress={() => {}}
+      onChange={() => {}}
+      value=""
+    />,
+  );
+
+  assert.ok(html.includes("به این نشانی ارسال نداریم"));
+  assert.ok(html.includes("ثبت نشانی دیگر"));
+  assert.equal(radioInputs(html).length, 1);
 });

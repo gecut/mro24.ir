@@ -19,6 +19,8 @@ export const orderSummarySchema = z.object({
   createdAt: isoTimestampSchema,
   finalAmount: moneyAmountSchema,
   id: orderEntity.idSchema,
+  /** The customer takes the goods at the shop, so nothing is sent. */
+  isPickup: z.boolean(),
   number: z.string().min(1),
   status: orderEntity.fields.status.schema,
 });
@@ -37,7 +39,8 @@ const orderShippingMethodSchema = z.object({
 });
 
 export const orderDetailSchema = orderSummarySchema.extend({
-  address: orderAddressSchema,
+  /** Null for a pickup. */
+  address: orderAddressSchema.nullable(),
   customer: orderBuyerSchema,
   /** What the customer wrote for the courier. */
   customerNote: z.string().nullable(),
@@ -70,7 +73,8 @@ export const orderDetailSchema = orderSummarySchema.extend({
  * called a receipt because an "invoice" is the record of the payment SDK.
  */
 export const orderReceiptSchema = z.object({
-  address: orderAddressSchema,
+  /** Null for a pickup. */
+  address: orderAddressSchema.nullable(),
   buyer: orderBuyerSchema,
   createdAt: isoTimestampSchema,
   /** What the customer wrote for the courier. */

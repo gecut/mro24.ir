@@ -82,6 +82,9 @@ export const browserApiContract = {
     ),
   },
   checkout: {
+    deliveryArea: procedure(
+      "GET", "/checkout/delivery-area"
+    ),
     placeOrder: procedure(
       "POST", "/checkout/orders"
     ),

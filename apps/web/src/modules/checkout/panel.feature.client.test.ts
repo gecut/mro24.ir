@@ -806,3 +806,41 @@ test("a cart that changes on this page has its amounts read again, once and only
   assert.equal(page.now.checkout.preview?.finalAmount, 1_130_000);
   await page.close();
 });
+
+const pickup = { ...post, id: 33, price: 0, provider: "pickup", title: "تحویل حضوری" };
+
+test("a pickup is ordered without an address, also by a customer who has none", async () => {
+  const start = previewOf({ methods: [pickup], shippingId: null });
+  const page = await run(
+    {
+      "GET /cart": emptyCart,
+      "POST /checkout/orders": { id: 21 },
+      "POST /checkout/preview": { ...previewOf({ finalAmount: 1_000_000, methods: [pickup], shippingId: 33 }), addresses: [], selectedAddressId: null },
+      "POST /payments/attempts": { redirectUrl: "https://gateway.test/21" },
+    },
+    { ...stateOf(start), addresses: [], addressId: "", preview: { ...start, addresses: [], selectedAddressId: null }, shippingMethodId: "" } as unknown as CheckoutState,
+  );
+
+  // Nobody chose the pickup for the customer.
+  assert.deepEqual([page.now.shipping.isPickup, page.now.can.pay], [false, false]);
+  await page.act(({ shipping }) => shipping.choose("33"));
+  assert.deepEqual([page.now.shipping.isPickup, page.now.can.pay], [true, true]);
+  assert.deepEqual(bodiesOf(page.calls, "/checkout/preview"), [{ shippingMethodId: 33 }]);
+  await page.act(({ pay }) => pay());
+
+  const [order] = bodiesOf(page.calls, "/checkout/orders");
+
+  assert.deepEqual({ ...order, idempotencyKey: "" }, { expectedTotal: 1_000_000, idempotencyKey: "", shippingMethodId: 33 });
+  await page.close();
+});
+
+test("an address that only a pickup serves is one that the shop does not reach", async () => {
+  const page = await run({}, stateOf(previewOf({ methods: [pickup], shippingId: null })));
+
+  assert.equal(page.now.shipping.isUnreachable, true);
+  await page.close();
+  const reached = await run({});
+
+  assert.equal(reached.now.shipping.isUnreachable, false);
+  await reached.close();
+});

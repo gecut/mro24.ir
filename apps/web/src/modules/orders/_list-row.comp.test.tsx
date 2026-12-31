@@ -11,6 +11,7 @@ const order = {
   createdAt: "2026-12-04T10:00:00.000Z",
   finalAmount: 1_250_000,
   id: 987,
+  isPickup: false,
   number: "NX-1405-0042",
   status: "shipped" as const,
 };
@@ -30,4 +31,11 @@ test("the row shows the Jalali date, the final amount and the status", () => {
   assert.ok(html.includes("۱۴۰۵"));
   assert.ok(html.includes("۱٬۲۵۰٬۰۰۰"));
   assert.ok(html.includes("ارسال‌شده"));
+});
+
+test("a pickup that is ready waits at the shop: it was not sent", () => {
+  const html = renderToStaticMarkup(<OrderListRow order={{ ...order, isPickup: true }} />);
+
+  assert.ok(html.includes("آماده تحویل"));
+  assert.ok(!html.includes("ارسال‌شده"));
 });

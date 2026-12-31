@@ -99,7 +99,7 @@ test("the receipt repeats what the order recorded, and its amounts add up", asyn
   assert.equal(receipt.number, "NX-00001001");
   assert.deepEqual(receipt.seller, { name: "فروشگاه", phone: "02188776655", });
   assert.deepEqual(receipt.buyer, { name: "سارا احمدی", phone: "+989120000000", });
-  assert.equal(receipt.address.receiverName, "علی رضایی");
+  assert.equal(receipt.address?.receiverName, "علی رضایی");
   assert.equal(receipt.address.phone, "+989121111111");
   assert.equal(receipt.address.fullAddress, "خیابان آزادی، پلاک 12، واحد 3");
   assert.equal(receipt.shippingMethod.title, "پست پیشتاز");

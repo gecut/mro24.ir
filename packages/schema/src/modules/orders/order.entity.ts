@@ -191,8 +191,18 @@ export const orderEntity = defineEntity({
     customerSnapshot: field.group({ fields: customerSnapshotFields, payload: { label: "خریدار", }, required: true, }),
     shippingAddressSnapshot: field.group({
       fields: addressSnapshotFields,
-      payload: { label: "نشانی تحویل", },
-      required: true,
+      nullable: true,
+      payload: {
+        label: "نشانی تحویل",
+        // A pickup has none. The condition works as the one of `taxSnapshot`: nullable columns, no required checks.
+        admin: { condition: (_data, siblingData) => typeof siblingData.shippingAddressSnapshot?.recipientPhone === "string", },
+        typescriptSchema: [({ jsonSchema, }) => ({
+          oneOf: [
+            { ...jsonSchema, properties: { ...jsonSchema.properties, recipientPhone: { type: ["string", "null"], }, }, },
+            { type: "null", }
+          ],
+        })],
+      },
     }),
     shippingMethodSnapshot: field.group({
       fields: shippingMethodSnapshotFields,

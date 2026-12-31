@@ -79,17 +79,21 @@ export function OrderReceiptSheet({
             <Ltr>{formatMobile(buyer.phone)}</Ltr>
           </Fact>
         </Party>
-        <Party title="گیرنده">
-          <Fact label="نام">{address.receiverName}</Fact>
-          <Fact label="موبایل">
-            <Ltr>{formatMobile(address.phone)}</Ltr>
-          </Fact>
-          <Fact label="نشانی">
-            {address.province}، {address.city}، {address.fullAddress}
-          </Fact>
-          <Fact label="کد پستی">
-            <Ltr>{address.postalCode}</Ltr>
-          </Fact>
+        <Party title={address === null ? "تحویل" : "گیرنده"}>
+          {address === null ? null : (
+            <>
+              <Fact label="نام">{address.receiverName}</Fact>
+              <Fact label="موبایل">
+                <Ltr>{formatMobile(address.phone)}</Ltr>
+              </Fact>
+              <Fact label="نشانی">
+                {address.province}، {address.city}، {address.fullAddress}
+              </Fact>
+              <Fact label="کد پستی">
+                <Ltr>{address.postalCode}</Ltr>
+              </Fact>
+            </>
+          )}
           <Fact label="روش ارسال">{receipt.shippingMethod.title}</Fact>
         </Party>
       </div>

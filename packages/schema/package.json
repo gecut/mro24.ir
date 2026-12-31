@@ -22,6 +22,7 @@
     "./content/shop-identity": "./src/modules/content/shop-identity.constants.ts",
     "./customers/*": "./src/modules/customers/*.entity.ts",
     "./customers/address-bounds": "./src/modules/customers/address-bounds.constants.ts",
+    "./fields/city-key": "./src/modules/fields/city-key.util.ts",
     "./integration/*": "./src/modules/integration/*.entity.ts",
     "./inquiries/*": "./src/modules/inquiries/*.entity.ts",
     "./notifications/*": "./src/modules/notifications/*.entity.ts",

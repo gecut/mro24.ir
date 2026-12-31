@@ -1,5 +1,5 @@
 import { oc } from "@orpc/contract";
-import { orderBounds, orderEntity, paymentRefundEntity, refundProjectionSchema } from "@repo/schema";
+import { orderBounds, orderEntity, orderStatuses, paymentRefundEntity, refundProjectionSchema } from "@repo/schema";
 import * as z from "zod";
 
 import { pageInputSchema } from "../../shared/lib/index";
@@ -19,7 +19,7 @@ export const ordersApiContract = {
     .input(z.object({ orderId: orderEntity.idSchema, }))
     .output(orderDetailSchema),
   list: oc.route({ method: "GET", path: "/orders", })
-    .input(pageInputSchema)
+    .input(pageInputSchema.extend({ status: z.enum(orderStatuses).optional(), }))
     .output(z.object({
       items: z.array(orderSummarySchema),
       page: z.number().int()

@@ -69,7 +69,7 @@ function render(initial: CheckoutState): string {
   return renderToStaticMarkup(
     <OverlayProvider>
       <CartProvider>
-        <CheckoutPanel initial={initial} legalLinks={[]} mapKey={null} />
+        <CheckoutPanel deliveryArea={null} initial={initial} legalLinks={[]} mapKey={null} />
       </CartProvider>
     </OverlayProvider>,
   );
@@ -89,7 +89,7 @@ test("no shipping method for the address keeps the address picker and disables p
   const html = render(state({ methods: [], shippingAmount: 0, shippingMethodId: "" }));
 
   assert.ok(radioInputs(html).some((input) => input.includes('value="11"')));
-  assert.ok(html.includes("روش ارسال فعالی وجود ندارد"));
+  assert.ok(html.includes("به این نشانی ارسال نداریم"));
   assert.match(payButton(html), /disabled/);
 });
 

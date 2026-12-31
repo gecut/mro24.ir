@@ -2,7 +2,8 @@
 
 import type { ComponentProps } from "react";
 
-import { RadioGroup } from "@heroui/react";
+import { Button, RadioGroup } from "@heroui/react";
+import { Shop } from "@solar-icons/react-perf/category/shopping/Linear";
 import { Delivery } from "@solar-icons/react-perf/category/ui/Linear";
 import { match } from "ts-pattern";
 
@@ -20,41 +21,56 @@ export type CheckoutShippingOption = {
   paymentMode: ShippingPaymentMode;
   /** Integer Toman. */
   price: number;
+  /** `pickup` has another picture. */
+  provider?: null | string;
   title: string;
 };
 
 export type CheckoutShippingOptionsProps = {
   /** The choice is made, for example because the order is already placed. */
   isDisabled?: boolean;
+  /** No method brings the goods to the chosen address. */
+  isUnreachable?: boolean;
   methods: ReadonlyArray<CheckoutShippingOption>;
+  onAddAddress: () => void;
   onChange: (shippingMethodId: string) => void;
   value: string;
 };
 
 /**
- * One selectable tile per shipping method the preview offers. No method serves
- * the chosen address: a warning takes the tiles' place, and the address picker
- * above stays usable so the customer can choose another address.
+ * One selectable tile per shipping method the preview offers. When no method brings the goods to the chosen address, a
+ * warning says so and leads to another address; a pickup, if the shop has one, stays below it.
  */
 export function CheckoutShippingOptions({
   isDisabled = false,
+  isUnreachable = false,
   methods,
+  onAddAddress,
   onChange,
   value,
 }: CheckoutShippingOptionsProps) {
-  if (methods.length === 0)
-    return (
+  const warning = isUnreachable || methods.length === 0 ? (
+    <div className="mt-4 grid justify-items-start gap-3">
       <StatusMessage
-        className="mt-5"
-        title="روش ارسال فعالی وجود ندارد"
+        className="w-full"
+        title="به این نشانی ارسال نداریم"
         tone="warning"
       >
-        برای این نشانی روش ارسالی در دسترس نیست. نشانی دیگری انتخاب کنید یا با
-        پشتیبانی تماس بگیرید.
+        {methods.length === 0
+          ? "نشانی دیگری انتخاب کنید یا با پشتیبانی تماس بگیرید."
+          : "نشانی دیگری انتخاب کنید یا سفارش را حضوری بگیرید."}
       </StatusMessage>
-    );
+      <Button isDisabled={isDisabled} onPress={onAddAddress} size="sm" variant="secondary">
+        ثبت نشانی دیگر
+      </Button>
+    </div>
+  ) : null;
+
+  if (methods.length === 0) return warning;
 
   return (
+    <>
+    {warning}
     <RadioGroup
       aria-label="روش ارسال"
       className="tone-on-soft mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
@@ -73,7 +89,7 @@ export function CheckoutShippingOptions({
         >
           <span>
             <span aria-hidden="true" className="bg-accent/10 text-accent rounded-soft mb-3 grid size-9 place-items-center">
-              <Delivery className="size-4.5" />
+              {method.provider === "pickup" ? <Shop className="size-4.5" /> : <Delivery className="size-4.5" />}
             </span>
             <strong className="block">{method.title}</strong>
             {method.description ? (
@@ -102,5 +118,6 @@ export function CheckoutShippingOptions({
         </RadioTile>
       ))}
     </RadioGroup>
+    </>
   );
 }

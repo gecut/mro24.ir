@@ -118,7 +118,7 @@ test("mobile numbers read the way customers write them", () => {
   const html = render({
     receipt: {
       ...receipt,
-      address: { ...receipt.address, phone: "+989121111111" },
+      address: receipt.address && { ...receipt.address, phone: "+989121111111" },
       buyer: { ...receipt.buyer, phone: "+989120000000" },
       seller: { ...receipt.seller, phone: "+989122222222" },
     },

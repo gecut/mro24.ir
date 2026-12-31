@@ -58,7 +58,7 @@ export function OrderDetailPage({
         بازگشت به سفارش‌ها
       </Link>
       <PageHeader
-        actions={<OrderStatusChip status={order.status} />}
+        actions={<OrderStatusChip isPickup={order.isPickup} status={order.status} />}
         description={
           <>
             شماره سفارش <CodeText>{order.number}</CodeText> ·{" "}
@@ -69,7 +69,7 @@ export function OrderDetailPage({
       />
       <div className="grid items-start gap-5 xl:grid-cols-[1.25fr_.75fr]">
         <div className="grid gap-8">
-          <OrderItems items={order.items} />
+          <OrderItems canReview={order.status === "delivered"} items={order.items} />
           <OrderReturnsSection
             initialOptions={returnOptions}
             order={order}
@@ -116,6 +116,7 @@ export function OrderDetailPage({
           ) : refundDestination.confirmation ? (
             <RefundDestinationSaved {...refundDestination.confirmation} />
           ) : null}
+          {order.address === null ? null : (
           <AccountSurface>
             <Card.Header>
               <Card.Title>نشانی تحویل</Card.Title>
@@ -132,6 +133,7 @@ export function OrderDetailPage({
               </p>
             </Card.Content>
           </AccountSurface>
+          )}
           {can.cancel ? (
             <Button
               className="w-full"

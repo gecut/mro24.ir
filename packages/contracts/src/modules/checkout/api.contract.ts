@@ -4,12 +4,17 @@ import * as z from "zod";
 
 import { moneyAmountSchema } from "../../shared/lib/index";
 import { orderSummarySchema } from "../orders/index";
-import { checkoutPreviewSchema } from "./projection.schema";
+import { checkoutPreviewSchema, deliveryAreaSchema } from "./projection.schema";
 
 export const checkoutApiContract = {
+  /** The cities to choose from in an address; null while the shop limits none. */
+  deliveryArea: oc.route({ method: "GET", path: "/checkout/delivery-area", })
+    .input(z.object({}))
+    .output(deliveryAreaSchema.nullable()),
   placeOrder: oc.route({ method: "POST", path: "/checkout/orders", })
     .input(z.object({
-      addressId: addressEntity.idSchema,
+      /** Absent only for a pickup. */
+      addressId: addressEntity.idSchema.optional(),
       discountCode: discountEntity.fields.code.schema.optional(),
       /** The `finalAmount` of the preview the customer saw; another total answers `PRICE_CHANGED`. */
       expectedTotal: moneyAmountSchema,

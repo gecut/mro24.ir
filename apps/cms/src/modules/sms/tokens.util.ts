@@ -23,6 +23,7 @@ const ORDER_NUMBER_KEYS = [
   "order-expired",
   "order-placed",
   "order-processing",
+  "order-ready",
   "payment-confirmed",
   "payment-not-accepted",
   "return-approved",

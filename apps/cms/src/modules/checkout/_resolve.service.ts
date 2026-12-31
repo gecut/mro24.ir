@@ -1,6 +1,13 @@
 import type { PayloadRequest } from "payload";
 
-import { availableShippingMethods, resolveProvinceCode, type ShippingContext, shippingCost } from "@repo/schema/checkout/shipping-policy";
+import {
+  availableShippingMethods,
+  type DeliveryArea,
+  deliveryArea,
+  resolveProvinceCode,
+  type ShippingContext,
+  shippingCost,
+} from "@repo/schema/checkout/shipping-policy";
 
 import { quoteVariantLines, StockError } from "@/modules/catalog";
 import { readCommercePolicy, readStoreSettings } from "@/modules/settings";
@@ -12,10 +19,25 @@ import type { ResolveCheckoutOptions, ResolvedCheckout, ResolvedItem, ShippingOp
 import { resolveDiscountEvaluation } from "./discount.service";
 import { computeTax } from "./tax-policy.util";
 
+/** Where the shop delivers now; null while no method names its cities. */
+export async function readDeliveryArea(req: PayloadRequest): Promise<DeliveryArea | null> {
+  const methods = await req.payload.find({
+    collection: "shipping-methods",
+    depth: 0,
+    overrideAccess: false,
+    pagination: false,
+    req,
+    where: { active: { equals: true, }, },
+  });
+
+  return deliveryArea(methods.docs.map(toShippingOption));
+}
+
 /** The checkout rule of a stored method; nullable columns read as "no limit". */
 function toShippingOption(method: ShippingMethod): ShippingOption {
   return {
     active: method.active !== false,
+    cities: method.cities ?? [],
     freeAbove: method.freeAbove ?? null,
     id: method.id,
     maximumOrderAmount: method.maximumOrderAmount ?? null,
@@ -24,6 +46,7 @@ function toShippingOption(method: ShippingMethod): ShippingOption {
     minimumOrderAmount: method.minimumOrderAmount ?? null,
     paymentMode: method.paymentMode,
     price: method.price,
+    provider: method.provider,
     provinces: method.provinces ?? [],
     sortOrder: method.sortOrder ?? 0,
   };
@@ -210,18 +233,14 @@ export async function resolveCheckout(
   const policy = await readCommercePolicy(req);
   const { discountedSubtotal, } = discount.result;
   const shippingContext: ShippingContext = {
+    city: address?.city ?? null,
     discountedSubtotal,
     globalFreeThreshold: policy.shipping.freeShippingThreshold,
+    hasAddress: address !== null,
     itemCount: items.reduce((sum, { quantity, }) => sum + quantity, 0),
     provinceCode: address ? resolveProvinceCode(address.province) : null,
   };
-  // Without an address no method can be offered.
-  const shippingOptions = address
-    ? availableShippingMethods(
-      shippingMethods.docs.map(toShippingOption),
-      shippingContext,
-    )
-    : [];
+  const shippingOptions = availableShippingMethods(shippingMethods.docs.map(toShippingOption), shippingContext);
   const tax = computeTax({ discountedSubtotal, tax: settings.tax, });
 
   return {

@@ -414,10 +414,10 @@ export interface Order {
   shippingAmount: number;
   taxAmount: number;
   finalAmount: number;
-  shippingAddressSnapshot: {
+  shippingAddressSnapshot?: {
     recipientFirstName: string;
     recipientLastName: string;
-    recipientPhone: string;
+    recipientPhone: string | null;
     postalCode: string;
     province: string;
     city: string;
@@ -426,7 +426,7 @@ export interface Order {
     unit?: string | null;
     lat?: number | null;
     lng?: number | null;
-  };
+  } | null;
   customerNote?: string | null;
   shippingMethodSnapshot: {
     title: string;
@@ -1843,6 +1843,10 @@ export interface ShippingMethod {
       )[]
     | null;
   /**
+   * بعد از نام هر شهر Enter بزنید. خالی یعنی همه شهرها. مشتری شهرش را از همین فهرست انتخاب می‌کند.
+   */
+  cities?: string[] | null;
+  /**
    * برای سفارش‌های کمتر از این مبلغ، این روش نمایش داده نمی‌شود.
    */
   minimumOrderAmount?: number | null;
@@ -1929,6 +1933,7 @@ export interface Notification {
     | 'payment-confirmed'
     | 'order-processing'
     | 'order-shipped'
+    | 'order-ready'
     | 'order-delivered'
     | 'order-cancelled'
     | 'order-expired'
@@ -3341,6 +3346,7 @@ export interface ShippingMethodsSelect<T extends boolean = true> {
   freeAbove?: T;
   paymentMode?: T;
   provinces?: T;
+  cities?: T;
   minimumOrderAmount?: T;
   maximumOrderAmount?: T;
   minimumItemCount?: T;
@@ -3903,6 +3909,9 @@ export interface SmsSetting {
     orderShipped?: {
       enabled?: boolean | null;
     };
+    orderReady?: {
+      enabled?: boolean | null;
+    };
     orderDelivered?: {
       enabled?: boolean | null;
     };
@@ -4256,6 +4265,11 @@ export interface SmsSettingsSelect<T extends boolean = true> {
               enabled?: T;
             };
         orderShipped?:
+          | T
+          | {
+              enabled?: T;
+            };
+        orderReady?:
           | T
           | {
               enabled?: T;

@@ -4,7 +4,7 @@ import test from "node:test";
 import { refusal, runFeature } from "@test/run-feature";
 
 import type { AddressPayload } from "./address.schema";
-import type { AccountAddress } from "./profile.types";
+import type { AccountAddress, DeliveryArea } from "./profile.types";
 
 import { useAccountAddressForm } from "./address-form.feature.client";
 
@@ -25,9 +25,9 @@ const saved = {
   unit: null,
 } as unknown as AccountAddress;
 
-async function run(address?: AccountAddress, answers: Record<string, unknown> = {}) {
+async function run(address?: AccountAddress, answers: Record<string, unknown> = {}, deliveryArea: DeliveryArea | null = null) {
   const sent: AddressPayload[] = [];
-  const page = await runFeature(() => useAccountAddressForm({ address, onSubmit: (payload) => void sent.push(payload) }), { answers });
+  const page = await runFeature(() => useAccountAddressForm({ address, deliveryArea, onSubmit: (payload) => void sent.push(payload) }), { answers });
 
   return { page, sent };
 }
@@ -164,4 +164,36 @@ test("a map that knows nothing or fails keeps the point and leaves the form to t
     assert.equal(sent[1]?.position, null);
     await page.close();
   }
+});
+
+const closedArea = { cities: ["تهران", "اسلام‌شهر"], isClosed: true };
+
+test("a shop that delivers to some cities takes one of them only, also from the map and from an older address", async () => {
+  const { page, sent } = await run({ ...saved, city: "یزد" }, { "POST /customers/address-at": located("خیابان آزادی") }, closedArea);
+
+  assert.deepEqual([page.now.cityChoice?.id, page.now.writesCity], [null, false]);
+  await page.act(({ submit }) => submit());
+  assert.deepEqual(page.now.errors, { city: "شهر را از فهرست انتخاب کنید." });
+  assert.equal(sent.length, 0);
+  await page.act(({ cityChoice }) => cityChoice?.choose("اسلام‌شهر"));
+  assert.equal(page.now.errors.city, undefined);
+  await page.act(({ submit }) => submit());
+  assert.equal(sent[0]?.city, "اسلام‌شهر");
+  await page.act(({ cityChoice }) => cityChoice?.choose(null));
+  await page.act(({ map }) => map.place(point));
+  assert.equal(page.now.cityChoice?.id, "تهران");
+  await page.close();
+});
+
+test("a city outside the list is written while a method delivers everywhere", async () => {
+  const { page, sent } = await run(saved, {}, { ...closedArea, isClosed: false });
+
+  assert.deepEqual([page.now.cityChoice?.id, page.now.writesCity], ["تهران", false]);
+  await page.act(({ cityChoice }) => cityChoice?.choose("other"));
+  assert.deepEqual([page.now.cityChoice?.id, page.now.writesCity, page.now.values.city], ["other", true, ""]);
+  await page.act(({ set }) => set("city", "یزد"));
+  await page.act(({ submit }) => submit());
+
+  assert.equal(sent[0]?.city, "یزد");
+  await page.close();
 });

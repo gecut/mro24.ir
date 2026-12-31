@@ -8,7 +8,7 @@ export const settingsViews: Record<string, AdminView> = {
       { fields: ["title", ["code", "provider"], "description", "deliveryEstimate"], section: "معرفی" },
       { fields: [["price", "freeAbove"], "paymentMode"], section: "هزینه" },
       {
-        fields: ["provinces", ["minimumOrderAmount", "maximumOrderAmount"], "minimumItemCount"],
+        fields: ["provinces", "cities", ["minimumOrderAmount", "maximumOrderAmount"], "minimumItemCount"],
         section: "محدودیت‌ها",
       },
       { fields: ["trackingUrlTemplate"], section: "پیگیری مرسوله" },
@@ -48,6 +48,7 @@ export const settingsGlobalViews: Record<string, FormEntry[]> = {
         "paymentConfirmed",
         "orderProcessing",
         "orderShipped",
+        "orderReady",
         "orderDelivered",
         "orderCancelled",
         "orderExpired",

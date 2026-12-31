@@ -2,6 +2,7 @@ import {
   customerEntity,
   orderBounds,
   orderEntity,
+  orderStatuses,
   paymentRefundEntity,
   refundProjectionSchema
 } from "@repo/schema";
@@ -75,7 +76,12 @@ export const ordersCmsContract = {
   }),
   listForCustomer: operation({
     errors: commerceOperationErrors,
-    input: z.object({ customerId: customerEntity.idSchema, page: pageNumberSchema, pageSize: pageSizeSchema, }),
+    input: z.object({
+      customerId: customerEntity.idSchema,
+      page: pageNumberSchema,
+      pageSize: pageSizeSchema,
+      status: z.enum(orderStatuses).optional(),
+    }),
     output: z.object({
       items: z.array(orderSummarySchema),
       page: z.number().int()

@@ -7,7 +7,8 @@ import type { ResolvedCheckout, ResolvedItem, ShippingOption } from "./resolutio
 type PlaceOrderInput = Parameters<CheckoutHandlers["placeOrder"]>[0]["input"];
 
 type OrderTotals = {
-  address: Address;
+  /** Null for a pickup. */
+  address: Address | null;
   finalAmount: number;
   number: string;
   shipping: ShippingOption;
@@ -74,7 +75,8 @@ export function toOrderData(
     paymentDeadline: new Date(
       Date.now() + settings.paymentTimeoutMinutes * 60_000,
     ).toISOString(),
-    shippingAddressSnapshot: toAddressSnapshot(address),
+    // Payload cannot read a group that is null, so a pickup leaves it out.
+    ...(address === null ? {} : { shippingAddressSnapshot: toAddressSnapshot(address), }),
     shippingAmount,
     shippingMethodSnapshot: {
       code: shipping.method.code,

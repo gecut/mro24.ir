@@ -10,6 +10,11 @@ export const orderStatusLabels = {
   expired: "منقضی‌شده",
 } as const;
 
+/** The words of a status. The goods of a pickup are not sent: they wait at the shop. */
+export function orderStatusLabel(status: OrderStatus, isPickup: boolean): string {
+  return isPickup && status === "shipped" ? "آماده تحویل" : orderStatusLabels[status];
+}
+
 export type OrderStatus = keyof typeof orderStatusLabels;
 
 export type OrderStatusTone = "danger" | "neutral" | "success" | "warning";

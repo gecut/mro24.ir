@@ -365,7 +365,8 @@ if (!payload) {
     assert.ok(before.availableActions.includes("submit-refund-destination"));
     // The operation endpoint encodes the result: a one-way transform in the output schema fails here.
     const encoded = await z.encodeAsync(cmsOperations.orders.getForCustomer.output, before);
-    assert.equal(encoded.address.phone, before.address.phone);
+    assert.ok(before.address);
+    assert.equal(encoded.address?.phone, before.address.phone);
     assert.deepEqual(before.refunds, [{
       amount: PAID_AMOUNT,
       cause: "order-cancelled",

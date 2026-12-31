@@ -12,7 +12,7 @@ import { browserApi, readableApiError } from "@/shared/lib/client";
 import { type ConfirmedOrder, newPaymentIntent, type PaymentIntent, placeAndPay } from "./_place-and-pay.service";
 
 type CheckoutPaymentOptions = {
-  /** What a press confirms now; null while the address or the shipping method is missing. */
+  /** What a press confirms now; null while the shipping method is missing, or the address that it needs. */
   confirmed: ConfirmedOrder | null;
   /** Shows the new amounts after a refused total. The pay action stays pending until it settles. */
   onPriceChanged: (refused: ConfirmedOrder) => Promise<void>;

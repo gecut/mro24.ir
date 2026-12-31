@@ -39,6 +39,11 @@
       "import": "./src/modules/customers/address-bounds.constants.ts",
       "default": "./src/modules/customers/address-bounds.constants.js"
     },
+    "./city-key": {
+      "types": "./src/modules/customers/city-key.util.ts",
+      "import": "./src/modules/customers/city-key.util.ts",
+      "default": "./src/modules/customers/city-key.util.js"
+    },
     "./product-pricing": {
       "types": "./src/modules/catalog/pricing.service.ts",
       "import": "./src/modules/catalog/pricing.service.ts",

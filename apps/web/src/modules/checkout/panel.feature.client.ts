@@ -211,12 +211,15 @@ export function useCheckoutPanel(initial: CheckoutState) {
   }
 
   /** After a refused total: the new amounts for the same choices. The customer reads them and presses pay again. */
-  async function showNewAmounts({ addressId, discountCode, shippingMethodId }: ConfirmedOrder) {
+  async function showNewAmounts({ discountCode, shippingMethodId }: ConfirmedOrder) {
+    // Also for a pickup, so the chosen address is still there when the customer goes back to a delivery.
+    const chosenAddressId = addresses.find((item) => String(item.id) === addressId)?.id;
+
     // Not a `beginRead`: the pay button is already pending, and disabling it as well would drop the keyboard focus from it.
     // No other read can come between, because the choices are locked and a payment waits for a read on its way.
     try {
       const nextState = await readCheckoutState(browserApi, {
-        addressId,
+        ...(chosenAddressId ? { addressId: chosenAddressId } : {}),
         ...(discountCode ? { discountCode } : {}),
         shippingMethodId,
       });
@@ -242,10 +245,12 @@ export function useCheckoutPanel(initial: CheckoutState) {
 
   const selectedAddress = addresses.find((item) => String(item.id) === addressId);
   const selectedShipping = preview?.availableShippingMethods.find((item) => String(item.id) === shippingMethodId);
+  /** The customer takes the goods at the shop, so the order needs no address. */
+  const isPickup = selectedShipping?.provider === "pickup";
   const { isLocked, isPending, pay, resetCheckoutIntent, unpaidOrderId } = useCheckoutPayment({
-    confirmed: preview && selectedAddress && selectedShipping
+    confirmed: preview && selectedShipping && (isPickup || selectedAddress)
       ? {
-          addressId: selectedAddress.id,
+          ...(selectedAddress && !isPickup ? { addressId: selectedAddress.id } : {}),
           ...(appliedDiscountCode ? { discountCode: appliedDiscountCode } : {}),
           expectedTotal: preview.finalAmount,
           ...noteOf(note),
@@ -395,7 +400,16 @@ export function useCheckoutPanel(initial: CheckoutState) {
     notice: message,
     pay: payShownAmount,
     reload: load,
-    shipping: { choose: chooseShipping, id: shippingMethodId, selected: selectedShipping },
+    shipping: {
+      choose: chooseShipping,
+      id: shippingMethodId,
+      isPickup,
+      /** An address is chosen, and no method brings the goods there; a pickup may still be offered. */
+      isUnreachable: selectedAddress !== undefined
+        && preview !== null
+        && preview.availableShippingMethods.every(({ provider }) => provider === "pickup"),
+      selected: selectedShipping,
+    },
     /** The placed order whose payment did not start. */
     unpaidOrderId,
     /** With an empty cart: the order that waits for its payment, because the cart may have become that order. */

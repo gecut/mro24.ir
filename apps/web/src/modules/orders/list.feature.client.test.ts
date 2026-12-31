@@ -49,6 +49,27 @@ test("a late answer for an earlier page does not replace the page that was asked
   await page.close();
 });
 
+test("a status reads the first page of that status, and its next pages keep it", async () => {
+  const page = await runFeature(() => useOrderList(initial), { answers: { "GET /orders": pageOf(1) } });
+
+  await page.act(({ showPage }) => showPage(2));
+  await page.act(({ filter }) => filter.choose("shipped"));
+  assert.equal(page.now.page, 1);
+  assert.equal(page.now.filter.status, "shipped");
+  await page.act(({ showPage }) => showPage(2));
+  // The same choice again reads nothing.
+  await page.act(({ filter }) => filter.choose("shipped"));
+  await page.act(({ filter }) => filter.choose(null));
+
+  assert.deepEqual(page.calls.map(({ path }) => Object.fromEntries(new URL(path, "http://shop.test").searchParams)), [
+    { page: "2", pageSize: "10" },
+    { page: "1", pageSize: "10", status: "shipped" },
+    { page: "2", pageSize: "10", status: "shipped" },
+    { page: "1", pageSize: "10" },
+  ]);
+  await page.close();
+});
+
 test("only an ended session leads to the sign-in, whatever words the shop uses", async () => {
   let answer = refusal(401, "UNAUTHORIZED", "متن دیگری از فروشگاه.");
   const page = await runFeature(() => useOrderList(initial), { answers: { "GET /orders": () => answer } });

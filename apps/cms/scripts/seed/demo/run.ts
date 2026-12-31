@@ -14,6 +14,7 @@ import { seedInquiries } from "./inquiries";
 import { seedLegalTexts } from "./legal-texts";
 import { seedOrders } from "./orders";
 import { closeOutbox } from "./outbox";
+import { seedPickup } from "./pickup";
 import { seedReviews } from "./reviews";
 import { refreshCatalogNumbers, seedHiddenProducts, seedSales } from "./sales";
 import { demoPassword, seedStaff } from "./staff";
@@ -44,6 +45,7 @@ export async function seedDemo(
   await seedStock(runtime, opening);
   await seedSales(runtime, catalog);
   await seedDiscounts(runtime, clock, catalog);
+  await seedPickup(runtime);
   await seedOrders(runtime, shop);
   await seedReviews(runtime, shop);
   await seedAlerts(runtime, clock, shop);

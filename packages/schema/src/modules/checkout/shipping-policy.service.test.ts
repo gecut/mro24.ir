@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   availableShippingMethods,
+  deliveryArea,
   freeShippingGap,
   resolveProvinceCode,
   type ShippingContext,
@@ -12,6 +13,7 @@ import {
 
 const rule: ShippingRule = {
   active: true,
+  cities: [],
   freeAbove: null,
   id: 1,
   maximumOrderAmount: null,
@@ -19,13 +21,16 @@ const rule: ShippingRule = {
   minimumOrderAmount: null,
   paymentMode: "prepaid",
   price: 50_000,
+  provider: "courier",
   provinces: [],
   sortOrder: 0,
 };
 
 const context: ShippingContext = {
+  city: null,
   discountedSubtotal: 200_000,
   globalFreeThreshold: null,
+  hasAddress: true,
   itemCount: 1,
   provinceCode: null,
 };
@@ -96,7 +101,9 @@ test("without any threshold the price applies and there is no gap", () => {
 });
 
 test("the method threshold overrides the global one", () => {
-  const context = { discountedSubtotal: 900_000, globalFreeThreshold: 500_000, itemCount: 1, provinceCode: null };
+  const context: ShippingContext = {
+    city: null, discountedSubtotal: 900_000, globalFreeThreshold: 500_000, hasAddress: true, itemCount: 1, provinceCode: null,
+  };
   assert.equal(shippingCost({ ...rule, freeAbove: 1_000_000, price: 60_000 }, context), 60_000);
   assert.equal(shippingCost({ ...rule, freeAbove: null, price: 60_000 }, context), 0);
   assert.equal(freeShippingGap({ ...rule, freeAbove: 1_000_000 }, context), 100_000);
@@ -114,4 +121,45 @@ test("a threshold of 0 makes shipping always free, on the method or globally", (
   assert.equal(freeShippingGap({ ...rule, freeAbove: 0 }, empty), 0);
   assert.equal(shippingCost({ ...rule, price: 60_000 }, { ...empty, globalFreeThreshold: 0 }), 0);
   assert.equal(freeShippingGap(rule, { ...empty, globalFreeThreshold: 0 }), 0);
+});
+
+test("a method limited to cities is offered there, however the customer types the name", () => {
+  const limited: ShippingRule = { ...rule, cities: ["اسلام‌شهر", "کرج"], };
+  const offered = (city: string | null) => ids(availableShippingMethods([limited], { ...context, city, }));
+
+  assert.deepEqual(offered("كرج"), [1]);
+  assert.deepEqual(offered("اسلام شهر"), [1]);
+  assert.deepEqual(offered("تهران"), []);
+  assert.deepEqual(offered(null), []);
+});
+
+test("a method limited to a province and to cities needs both", () => {
+  const limited: ShippingRule = { ...rule, cities: ["کرج"], provinces: ["alborz"], };
+
+  assert.deepEqual(ids(availableShippingMethods([limited], { ...context, city: "کرج", provinceCode: "alborz", })), [1]);
+  assert.deepEqual(ids(availableShippingMethods([limited], { ...context, city: "کرج", provinceCode: "tehran", })), []);
+});
+
+test("without an address only a pickup is offered, and its area counts for nothing", () => {
+  const pickup: ShippingRule = { ...rule, cities: ["کرج"], id: 2, provider: "pickup", provinces: ["alborz"], };
+  const nowhere: ShippingContext = { ...context, hasAddress: false, };
+
+  assert.deepEqual(ids(availableShippingMethods([rule, pickup], nowhere)), [2]);
+  assert.deepEqual(ids(availableShippingMethods([rule, pickup], { ...context, city: "تهران", provinceCode: "tehran", })), [1, 2]);
+  // The limits of the order itself still hold.
+  assert.deepEqual(ids(availableShippingMethods([{ ...pickup, minimumOrderAmount: 900_000, }], nowhere)), []);
+});
+
+test("the delivery area is the cities of the active deliveries", () => {
+  const courier: ShippingRule = { ...rule, cities: ["کرج", "تهران"], };
+  const second: ShippingRule = { ...rule, cities: ["كرج", "اسلام‌شهر"], id: 2, };
+
+  assert.deepEqual(deliveryArea([courier, second]), { cities: ["اسلام‌شهر", "تهران", "کرج"], isClosed: true, });
+  assert.deepEqual(deliveryArea([courier, { ...rule, id: 3, }])?.isClosed, false);
+});
+
+test("no limited delivery leaves no area: an inactive one and a pickup count for nothing", () => {
+  assert.equal(deliveryArea([]), null);
+  assert.equal(deliveryArea([rule]), null);
+  assert.equal(deliveryArea([rule, { ...rule, active: false, cities: ["کرج"], }, { ...rule, cities: ["کرج"], provider: "pickup", }]), null);
 });

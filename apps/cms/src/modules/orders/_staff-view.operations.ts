@@ -97,7 +97,7 @@ export const getStaffViewHandler: OrderHandlers["getStaffView"] = async ({ error
       trackingCode: order.trackingCode ?? null,
       trackingUrl: orderTrackingUrl(order),
     },
-    receiver: staffReceiver(order.shippingAddressSnapshot),
+    receiver: staffReceiver(order),
     refunds: refunds.map(staffRefund),
     trackingRequired,
   };

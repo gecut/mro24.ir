@@ -26,6 +26,7 @@ const baseView: StaffOrderView = {
     createdAt: "2026-12-23T11:00:00.000Z",
     finalAmount: 1_250_000,
     id: 7,
+    isPickup: false,
     number: "NXO-00000007",
     status: "paid",
     trackingCode: null,

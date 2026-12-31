@@ -16,13 +16,13 @@ type ReceiverSummaryProps = { note: null | string; receiver: StaffReceiver };
 /** Staff copy the mobile and the postal code, so both are Latin and left to right. */
 const ReceiverSummary = ({ note, receiver }: ReceiverSummaryProps) => (
   <div className="next-step__receiver">
-    <h3 className="panel-card__subtitle">گیرنده</h3>
+    <h3 className="panel-card__subtitle">{receiver.address === null ? "تحویل حضوری به" : "گیرنده"}</h3>
     <SummaryList
       rows={[
         { label: "نام", value: receiver.name },
         { label: "شماره موبایل", value: <bdi dir="ltr">{formatStaffMobile(receiver.mobile)}</bdi> },
-        { label: "نشانی", value: receiver.address },
-        { label: "کد پستی", value: <bdi dir="ltr">{receiver.postalCode}</bdi> },
+        ...(receiver.address === null ? [] : [{ label: "نشانی", value: receiver.address }]),
+        ...(receiver.postalCode === null ? [] : [{ label: "کد پستی", value: <bdi dir="ltr">{receiver.postalCode}</bdi> }]),
         ...(receiver.position === null ? [] : [{
           label: "نقشه",
           value: <a href={mapLink(receiver.position)} rel="noreferrer" target="_blank">دیدن محل روی نقشه</a>,

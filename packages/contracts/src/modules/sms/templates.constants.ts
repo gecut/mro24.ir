@@ -11,6 +11,7 @@ export const smsTemplates = defineSmsTemplates([kavenegarDescriptor, mockSmsDesc
   "payment-confirmed": { tokens: ["token"], providers: { kavenegar: { pattern: "payment-confirmed" }, mock: { template: "payment-confirmed" } } },
   "order-processing": { tokens: ["token"], providers: { kavenegar: { pattern: "order-processing" }, mock: { template: "order-processing" } } },
   "order-shipped": { tokens: ["token", "token10", "token2"], providers: { kavenegar: { pattern: "order-shipped" }, mock: { template: "order-shipped" } } },
+  "order-ready": { tokens: ["token"], providers: { kavenegar: { pattern: "order-ready" }, mock: { template: "order-ready" } } },
   "order-delivered": { tokens: ["token"], providers: { kavenegar: { pattern: "order-delivered" }, mock: { template: "order-delivered" } } },
   "order-cancelled": { tokens: ["token"], providers: { kavenegar: { pattern: "order-cancelled" }, mock: { template: "order-cancelled" } } },
   "order-expired": { tokens: ["token"], providers: { kavenegar: { pattern: "order-expired" }, mock: { template: "order-expired" } } },

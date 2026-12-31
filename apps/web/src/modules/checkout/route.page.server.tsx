@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { Suspense } from "react";
 
+import { loadDeliveryArea } from "@/modules/account/server";
 import { getSiteChrome } from "@/modules/content/server";
 import { requireSession, webEnv } from "@/shared/lib/server";
 import { FreshVisit, PageHeader, RouteLoading } from "@/shared/ui";
@@ -16,9 +17,10 @@ export const checkoutRouteMetadata: Metadata = {
 
 async function SignedInCheckout() {
   const { id: memberId } = await requireSession("/checkout");
-  const [{ legalLinks }, initial] = await Promise.all([
+  const [{ legalLinks }, initial, deliveryArea] = await Promise.all([
     getSiteChrome(),
     loadCheckoutPreview(),
+    loadDeliveryArea(),
   ]);
 
   return (
@@ -30,7 +32,7 @@ async function SignedInCheckout() {
           title="تسویه حساب"
         />
         <FreshVisit memberId={memberId}>
-          <CheckoutPanel initial={initial} legalLinks={legalLinks} mapKey={webEnv.neshanWebKey} />
+          <CheckoutPanel deliveryArea={deliveryArea} initial={initial} legalLinks={legalLinks} mapKey={webEnv.neshanWebKey} />
         </FreshVisit>
       </div>
     </div>

@@ -12,7 +12,7 @@ import { OrderStatusChip } from "./status-chip.comp";
 export type OrderListRowProps = {
   order: Pick<
     OrderSummary,
-    "createdAt" | "finalAmount" | "id" | "number" | "status"
+    "createdAt" | "finalAmount" | "id" | "isPickup" | "number" | "status"
   >;
 };
 
@@ -29,7 +29,7 @@ export function OrderListRow({ order }: OrderListRowProps) {
               </span>
               <span className="type-caption text-muted">{formatDate(order.createdAt)}</span>
             </p>
-            <OrderStatusChip status={order.status} />
+            <OrderStatusChip isPickup={order.isPickup} status={order.status} />
           </div>
           <p className="type-caption flex items-center justify-between gap-2">
             <span className="text-muted">مبلغ نهایی</span>

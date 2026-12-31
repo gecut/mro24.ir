@@ -117,7 +117,10 @@ export const orderHandlers: OrderHandlers = {
       page: input.page,
       req,
       sort: "-createdAt",
-      where: { customer: { equals: input.customerId, }, },
+      where: {
+        customer: { equals: input.customerId, },
+        ...(input.status === undefined ? {} : { status: { equals: input.status, }, }),
+      },
     });
 
     const orderIds = result.docs.map((order) => order.id);

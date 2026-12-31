@@ -1,6 +1,6 @@
 import type { PayloadRequest } from "payload";
 
-import { freeShippingGap, shippingCost } from "@repo/schema/checkout/shipping-policy";
+import { freeShippingGap, needsAddress, shippingCost } from "@repo/schema/checkout/shipping-policy";
 
 import { requireCustomer } from "@/modules/auth";
 import { toAddress } from "@/modules/customers";
@@ -9,7 +9,7 @@ import type { Address } from "../../generated/payload-types";
 import type { CheckoutHandlers } from "./order-placement.types";
 
 import { placeOrderHandler } from "./_place-order.operations";
-import { checkoutTotals, findShippingOption, resolveCheckout } from "./_resolve.service";
+import { checkoutTotals, findShippingOption, readDeliveryArea, resolveCheckout } from "./_resolve.service";
 import { previewOperationError } from "./conflict.errors";
 
 /** The customer's addresses, the default first, then the newest. */
@@ -28,6 +28,8 @@ async function listCustomerAddresses(req: PayloadRequest, customerId: string | n
 }
 
 export const checkoutHandlers: CheckoutHandlers = {
+  deliveryArea: ({ req }) => readDeliveryArea(req),
+
   placeOrder: placeOrderHandler,
 
   async preview({ errors, input, req }) {
@@ -42,9 +44,10 @@ export const checkoutHandlers: CheckoutHandlers = {
         discountCode: input.discountCode,
         now: new Date(startedAt),
       });
-      // A preview never rejects a method: it falls back to the first available one and reports the choice.
+      // A preview never rejects a method: it falls back to the first one that brings the goods and reports the choice. A
+      // pickup changes where the customer has to be, so only the customer chooses it.
       const shipping = findShippingOption(checkout.shippingOptions, input.shippingMethodId)
-        ?? checkout.shippingOptions[0]
+        ?? checkout.shippingOptions.find(needsAddress)
         ?? null;
       const { finalAmount, shippingAmount, } = checkoutTotals(checkout, shipping);
 

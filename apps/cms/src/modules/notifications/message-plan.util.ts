@@ -14,6 +14,8 @@ export type EventContext = {
     customerPhone: string;
     finalAmount: number;
     id: number;
+    /** The customer takes the goods at the shop. */
+    isPickup: boolean;
     number: string;
     trackingCode: string | null;
     wasPaid: boolean;
@@ -58,6 +60,7 @@ function orderStatusMessage(
     | "order-expired"
     | "order-placed"
     | "order-processing"
+    | "order-ready"
     | "payment-not-accepted"
     | "return-approved"
     | "return-rejected",
@@ -80,6 +83,9 @@ export function planEventMessages(
     .with({ type: "payment.rejected", }, () => orderStatusMessage(context, "payment-not-accepted"))
     .with({ type: "order.shipped", }, () => {
       const order = required(context.order);
+
+      // Nothing was sent: the goods wait at the shop.
+      if (order.isPickup) return orderStatusMessage(context, "order-ready");
 
       return [toCustomer(order, "order-shipped", {
         carrier: order.carrier,
@@ -164,6 +170,10 @@ const ORDER_NOTIFICATION_COPY = {
     body: "آماده‌سازی سفارش شما آغاز شد.",
     title: "سفارش در حال آماده‌سازی است",
   },
+  "order-ready": {
+    body: "سفارش شما آماده است. می‌توانید آن را از فروشگاه بگیرید.",
+    title: "سفارش آماده تحویل است",
+  },
   "order-shipped": {
     body: "سفارش شما ارسال شد.",
     title: "سفارش شما ارسال شد",
@@ -218,6 +228,7 @@ export function notificationCopy(
       "order-expired",
       "order-placed",
       "order-processing",
+      "order-ready",
       "order-shipped",
       "payment-confirmed",
       "payment-not-accepted",
