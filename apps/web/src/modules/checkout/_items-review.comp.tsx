@@ -13,7 +13,7 @@ type CheckoutItemsReviewProps = {
 
 export function CheckoutItemsReview({ cart, isEditable }: CheckoutItemsReviewProps) {
   return (
-    <section className="rounded-surface bg-surface-secondary p-5 md:p-7">
+    <section className="rounded-surface bg-surface-secondary p-5">
       <SectionHeader
         actions={
           isEditable ? (
@@ -27,23 +27,22 @@ export function CheckoutItemsReview({ cart, isEditable }: CheckoutItemsReviewPro
         }
         // The height of the link, so nothing below moves when it goes at the press to pay.
         className="min-h-control-sm"
-        step={3}
         title="مرور اقلام"
       />
-      <ul className="mt-5">
+      <ul className="mt-4 grid gap-2">
         {cart.items.map((item) => (
           <li
             key={String(item.id)}
-            className="flex items-center gap-4 py-4 first:pt-0 last:pb-0"
+            className="bg-surface rounded-card flex items-center gap-3 p-3"
           >
-            <div className="rounded-card bg-surface relative size-16 shrink-0 overflow-hidden">
+            <div className="rounded-soft bg-accent/5 relative size-14 shrink-0 overflow-hidden">
               <CdnImage
                 alt={item.product.image?.alt ?? item.product.title}
                 className="object-contain p-1"
                 fallbackType="product"
                 fill
                 media={item.product.image}
-                sizes="64px"
+                sizes="56px"
                 variant="thumbnail"
               />
             </div>

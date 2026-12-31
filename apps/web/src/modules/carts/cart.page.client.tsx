@@ -4,6 +4,7 @@ import { ArrowRight } from "@solar-icons/react-perf/category/arrows/Linear";
 import Link from "next/link";
 import { useState } from "react";
 
+import { CartSuggestions } from "@/modules/catalog";
 import { formatNumber } from "@/shared/lib";
 import { LatePart, TextButton } from "@/shared/ui";
 
@@ -27,8 +28,8 @@ export type CartPageProps = {
 };
 
 /**
- * The cart page, flat like the product page: a title with one muted line, the lines on white
- * beside a soft summary panel that sticks on large screens, and a sticky bar below them.
+ * The cart page: a title with one muted line, a light card for each product beside a summary that sticks on large screens, a
+ * bar with the way on for a phone, and products that go with the cart.
  */
 export function CartPage({ categories, initial, notes }: CartPageProps) {
   const { amounts, cart, checkout, clear, discount, itemCount, lines, reload, view } = useCartPage(initial);
@@ -56,7 +57,7 @@ export function CartPage({ categories, initial, notes }: CartPageProps) {
   return (
     <div className="page-loading-min-height pt-header-clear pb-section">
       <div className="site-container">
-        <header className="mb-8 grid gap-1">
+        <header className="mb-6 grid gap-1">
           <CartTitle />
           <p className="text-muted type-caption flex flex-wrap items-center gap-x-2">
             <span>
@@ -75,12 +76,11 @@ export function CartPage({ categories, initial, notes }: CartPageProps) {
           </p>
         </header>
 
-        <div className="gap-block grid items-start lg:grid-cols-12">
-          <div className="grid gap-6 lg:col-span-8">
-            {/* Flat language: space separates the lines, not cards or hairlines. */}
-            <ul aria-label="کالاهای سبد" className="grid gap-8">
+        <div className="grid items-start gap-6 lg:grid-cols-12">
+          <div className="grid min-w-0 gap-4 lg:col-span-8">
+            <ul aria-label="کالاهای سبد" className="grid gap-3 md:grid-cols-2">
               {lines.map(({ discountText, error, isPending, item, nextTier, normalUnitPrice, remove, setQuantity }) => (
-                <li key={String(item.id)}>
+                <li key={String(item.id)} className="min-w-0">
                   <CartItemRow
                     discountText={discountText}
                     error={error}
@@ -115,6 +115,8 @@ export function CartPage({ categories, initial, notes }: CartPageProps) {
             />
           </div>
         </div>
+
+        <CartSuggestions />
       </div>
 
       <CartCheckoutBar checkout={checkout} payable={amounts.payable} />

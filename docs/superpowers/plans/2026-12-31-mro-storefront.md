@@ -181,9 +181,9 @@ Surfaces of DEMO and their counterpart here. "Closed" says that the row was comp
 | Catalogue: panel of filters, row of orders, pages | `catalog/listing` and its parts | Restyle; no «محبوب‌ترین» | yes |
 | Product page: one panel, reviews, similar goods | `catalog/product.page` | Restyle | yes |
 | `LiveSearchBar` | `search` | Restyle | |
-| Cart | `carts/cart.page` | Restyle; add suggestions | |
-| Checkout: address with map, sending, payment, note | `checkout/panel` | Restyle; add note, new address, suggestions | |
-| `AddressMapPicker`, `NeshanMapView` | new `account/_address-map` | Add | |
+| Cart | `carts/cart.page` | Restyle; add suggestions | yes |
+| Checkout: address with map, sending, payment, note | `checkout/panel` | Restyle; add note, new address, suggestions. One page instead of two steps; one colour for every choice | yes |
+| `AddressMapPicker`, `NeshanMapView` | new `account/_address-map` | Add. The key comes from `NESHAN_WEB_KEY`; no OpenStreetMap in its place | yes |
 | `AuthFlow`, `AuthModal` | `auth` | Restyle | |
 | Dashboard: summary, orders, addresses, wishlist, profile | `account`, `orders` | Restyle | |
 | Articles list and article | `articles` | Restyle | |
@@ -345,3 +345,5 @@ Run on an empty shop with the seed level `essential`.
 - «دخانیات»: all drafts.
 - Tests: 20 of the command, 4 of the stock count.
 - Checks of phase 0: exit 0 each. Tests: 3,699 pass, 0 fail (api 247, cms 1,652, web 1,437, contracts 83, observability 17, schema 263). `pnpm build:ci`: exit 0.
+| 2026-12-31 | The content security policy gets no host of the map | The policy of this copy names no `connect-src`, `img-src` or `worker-src`, so it blocks nothing of the map. Only `geolocation` opens, for the shop itself |
+| 2026-12-31 | The web key of Neshan goes from the server to the address form as a prop | A `NEXT_PUBLIC_` value is fixed in the image at build time; the owner sets this one at run time |

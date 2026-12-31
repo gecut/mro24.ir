@@ -13,19 +13,24 @@ import {
 
 import type { AccountAddressForm } from "./address-form.feature.client";
 
+import { AddressMap } from "./_address-map.comp.client";
+
 export type AddressFormFieldsProps = {
   error?: string | null;
   form: AccountAddressForm;
+  mapKey: null | string;
 };
 
 export function AddressFormFields({
   error,
   form,
+  mapKey,
 }: AddressFormFieldsProps) {
   const { errors, provinceId, provinces, selectProvince, set, values } = form;
 
   return (
     <Modal.Body className="grid gap-4 sm:grid-cols-2">
+      {mapKey === null ? null : <AddressMap className="sm:col-span-2" mapKey={mapKey} point={form.map} />}
       <FormField
         className="sm:col-span-2"
         error={errors.label}

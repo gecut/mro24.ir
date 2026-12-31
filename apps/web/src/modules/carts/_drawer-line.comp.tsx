@@ -38,13 +38,13 @@ export function CartDrawerLine({
       }`}
     >
       <Link
-        className="bg-surface-secondary rounded-card group relative block aspect-square size-18 shrink-0 overflow-hidden"
+        className="bg-accent/5 rounded-soft relative block aspect-square size-18 shrink-0 overflow-hidden"
         href={`/shop/${item.product.slug}`}
         onClick={onNavigate}
       >
         <CdnImage
           alt={item.product.image?.alt ?? item.product.title}
-          className="duration-base ease-standard object-cover transition-transform motion-safe:pointer-fine:group-hover:scale-105"
+          className="object-contain p-1"
           fallbackType="product"
           fill
           media={item.product.image}

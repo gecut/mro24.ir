@@ -69,7 +69,7 @@ function render(initial: CheckoutState): string {
   return renderToStaticMarkup(
     <OverlayProvider>
       <CartProvider>
-        <CheckoutPanel initial={initial} legalLinks={[]} />
+        <CheckoutPanel initial={initial} legalLinks={[]} mapKey={null} />
       </CartProvider>
     </OverlayProvider>,
   );

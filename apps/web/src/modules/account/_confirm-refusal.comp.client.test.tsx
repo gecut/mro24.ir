@@ -19,7 +19,7 @@ const product = { createdAt: "2026-01-01T00:00:00.000Z", hoverImage: null, id: 4
 const dialogText = () => document.querySelector('[role="alertdialog"]')?.textContent ?? "";
 
 test("a refused deletion of an address says why inside the question, and keeps the focus on its button", async () => {
-  const page = await runLook(<AddressesPage initial={[address]} />, { answers: { "DELETE /customers/addresses/4": refused } });
+  const page = await runLook(<AddressesPage initial={[address]} mapKey={null} />, { answers: { "DELETE /customers/addresses/4": refused } });
 
   await page.press("حذف");
   assert.match(dialogText(), /حذف این نشانی؟/);

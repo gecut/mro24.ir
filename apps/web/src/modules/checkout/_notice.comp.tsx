@@ -29,7 +29,7 @@ export function CheckoutNotice({
           </Button>
         )
       }
-      className="min-h-112"
+      className="bg-surface-secondary rounded-surface min-h-112"
       description={message}
       icon={<Bag className="size-7" />}
       title={title}

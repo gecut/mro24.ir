@@ -16,6 +16,8 @@ export type AddressFormDialogProps = {
   error?: string | null;
   isOpen: boolean;
   isPending: boolean;
+  /** The key of the map in the browser; null hides the map. */
+  mapKey: null | string;
   onOpenChange: (open: boolean) => void;
   onSubmit: (payload: AddressPayload) => Promise<void>;
 };
@@ -25,6 +27,7 @@ export function AddressFormDialog({
   error,
   isOpen,
   isPending,
+  mapKey,
   onOpenChange,
   onSubmit,
 }: AddressFormDialogProps) {
@@ -56,7 +59,7 @@ export function AddressFormDialog({
             }}
             validationBehavior="aria"
           >
-            <AddressFormFields error={error} form={form} />
+            <AddressFormFields error={error} form={form} mapKey={mapKey} />
             <Modal.Footer>
               <Button slot="close" variant="tertiary">
                 انصراف

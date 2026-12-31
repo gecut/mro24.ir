@@ -50,5 +50,5 @@ test("the product title link is a control tall and clamps the title inside it", 
 
   assert.ok(titleLink);
   assert.match(titleLink[1] ?? "", /\bmin-h-control-sm\b/);
-  assert.match(titleLink[2] ?? "", /<span class="line-clamp-1">/);
+  assert.match(titleLink[2] ?? "", /<span class="line-clamp-2">/);
 });

@@ -17,7 +17,7 @@ export function CartEmptyState({ categories }: CartEmptyStateProps) {
 
   return (
     <div className="page-loading-min-height pt-header-clear pb-section">
-      <div className="site-container flex flex-col items-center justify-center">
+      <div className="site-container">
         <EmptyState
           action={
             <>
@@ -28,7 +28,7 @@ export function CartEmptyState({ categories }: CartEmptyStateProps) {
               {chips.length > 0 ? (
                 <div className="mt-6 w-full">
                   <p className="type-caption text-muted mb-3">
-                    دسته‌بندی‌های محبوب
+                    دسته‌بندی‌ها
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-2">
                     {chips.map((category) => (
@@ -50,7 +50,7 @@ export function CartEmptyState({ categories }: CartEmptyStateProps) {
               ) : null}
             </>
           }
-          className="w-full max-w-xl sm:p-12"
+          className="bg-surface-secondary rounded-surface sm:p-12"
           description="هنوز محصولی به سبد اضافه نکرده‌اید. از فروشگاه شروع کنید، یا یکی از دسته‌ها را باز کنید."
           icon={<Bag className="size-8" />}
           title="سبد خرید خالی است"

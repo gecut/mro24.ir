@@ -27,6 +27,8 @@ const env = createEnv({
   server: {
     API_INTERNAL_URL: z.url().default("http://localhost:3002/rpc"),
     CMS_URL: z.string().default("http://localhost:3001"),
+    /** The web key of Neshan for the map of the address form. It reaches the browser, so the panel of Neshan must limit it to the domain of the shop. Without it there is no map. */
+    NESHAN_WEB_KEY: z.string().default(""),
     NODE_ENV: z.string().default("development"),
     PORT: z.coerce.number().int().default(3000),
     SITE_URL: z.string()
@@ -43,6 +45,7 @@ export const webEnv = {
   apiInternalUrl: env.API_INTERNAL_URL,
   cmsUrl: env.CMS_URL,
   healthcheckToken: env.WEB_HEALTHCHECK_TOKEN,
+  neshanWebKey: env.NESHAN_WEB_KEY || null,
   nodeEnv: env.NODE_ENV,
   /** The server itself, past the edge. */
   ownOrigin: `http://127.0.0.1:${env.PORT}`,
