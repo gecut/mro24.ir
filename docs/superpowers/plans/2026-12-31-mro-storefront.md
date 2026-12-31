@@ -216,7 +216,7 @@ An empty "Closed" cell in the table is open work. In detail:
 | Skeletons, breadcrumb, toast, empty states | Open | |
 | Pages that DEMO lacks | Open | Payment result, order detail, receipt, returns, notifications, legal pages, password reset, errors |
 
-Not run since the look changed: the browser tests, the rig, photos at 768 px of the open rows and photos of the account. In a clean clone without the Peyda files every check of phase 0 passes, with `pnpm build:ci` and 3,681 unit tests (api 247, cms 1,652, web 1,419, contracts 83, observability 17, schema 263).
+Not run since the look changed: the browser tests, the rig, photos at 768 px of the open rows and photos of the account. In a clean clone without the Peyda files the checks of phase 0, `pnpm build:ci` and 3,681 unit tests passed, all but `check-doctrine-names`: it named the two font modules. They moved, and that check, the types, the lint of the changed files and the build of `apps/web` passed afterwards. The tests: api 247, cms 1,652, web 1,419, contracts 83, observability 17, schema 263. `migrate:create schema-check --skip-empty` creates no file.
 
 Differences from DEMO that are decided:
 
@@ -245,7 +245,7 @@ Commits and pushes go to `feat/mro-storefront` only. Every other hard stop holds
 
 #### Rebuild the environment
 
-A clean Linux machine needs Node 24.24.0, pnpm 10.26.0 (`corepack enable`), Bun 1.4.5, PostgreSQL 17 with `psql`, Python 3 and OpenSSL: the versions of `.github/workflows`. A local PostgreSQL gets the password `postgres`, or `STACK_PG` names another local server.
+A clean Linux machine needs Node 24.24.0, pnpm 10.26.0 (`corepack enable`), Bun 1.4.5, PostgreSQL 17 with `psql`, Python 3 and OpenSSL: the versions of `.github/workflows`. The database server refuses to run as root. With the packages of Debian or Ubuntu: `service postgresql start`, then `su postgres -c "psql -c \"alter user postgres password 'postgres'\""`. `STACK_PG` names another local server. The scripts ran only on macOS so far.
 
 ```bash
 pnpm install --frozen-lockfile
