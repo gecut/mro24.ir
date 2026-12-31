@@ -1,0 +1,201 @@
+# «مستر اُ» storefront: implementation plan
+
+**Goal:** turn this copy of the Nexload Commerce Kit into the shop «مستر اُ», a single-vendor Persian online hypermarket: the missing features, the real products, the look of the demo, a reviewed admin panel and a smoke test of every module.
+
+**Architecture:** the layers stay as they are: `packages/schema` → `packages/contracts` → `apps/cms` / `apps/api` → `apps/web`. Cart, checkout, payment, stock, sign-in, search, SMS and the panel work and keep their logic. New behaviour goes into the functionality with its test, then the look calls it.
+
+**How to use this file:** it is the memory of the work. Reread it after a context summary. Work on the branch `feat/mro-storefront`. Finish one phase, with its checks green and its work committed, before the next, and update this file after each phase. The tasks of a phase are written into its section when the phase starts.
+
+## Inputs
+
+| Name | What | Use |
+| --- | --- | --- |
+| DEMO | The repository of the visual demo, outside this one | Visual source. Read-only |
+| Design record | `DEMO/design.md` | Look and patterns. Where it disagrees with `DEMO/src/app/globals.css` or a component, the code wins |
+| Business context | `DEMO/docs/master-o-project-context.md` | Pages, flows, scope |
+| Data design | `DEMO/docs/database-schema.md` | Category mapping (section 5), import rules (section 9) |
+| PRODUCTS | The spreadsheet of the warehouse, 5,894 products, on the machine of the owner | Read-only. Never in Git |
+| Template | The Nexload Commerce Kit at commit `9e1932f2` | Read-only |
+
+## Which source wins
+
+1. The task document of the owner, whose decisions this plan copies.
+2. This copy, for architecture, routes, data ownership, security, accessibility, speed and commerce rules.
+3. DEMO, for everything a visitor sees: layout, colours, type, spacing, component look, copy, section order.
+4. `database-schema.md`, for business rules. The mapping below replaces its storage shapes.
+
+## Global constraints
+
+- **The GitHub repository is public.** PRODUCTS holds purchase prices. The file, any extract, the import reports and every key stay out of Git and out of client bundles.
+- Secrets come only from the environment. A missing one is named; a value is never printed or committed.
+- The page stays white (`#ffffff`) with one light theme.
+- Keep routes, server rendering, cache rules, SEO and URL filter state. Filtering, sorting and pages stay on the server.
+- A new dependency only when this plan records why the present ones cannot do the job.
+- Each stored change gets a reviewed migration.
+
+## Data mapping (decided)
+
+| Topic | Decision |
+| --- | --- |
+| Flat model | One row is one `product` with exactly one `product-variant`. The UI hides the variant selector when there is one variant |
+| Code | «کد» becomes `variant.sku` |
+| Money | Integer Toman. PRODUCTS is taken as Rial: divide by 10 and round to the nearest Toman. The owner has yet to confirm Rial |
+| Stock | `variant.stockQuantity`; negative becomes 0. The shop launches with the 419 products that have positive stock. All rows are imported and the rest stay drafts |
+| Sale | `salePrice`, `saleFrom`, `saleUntil`. The percent stays computed |
+| Net content | Goes into `variant.title` when the name states it clearly («۱.۵ لیتر»), else «عددی» |
+| Brand | Optional. The import report proposes brands from names; none is created automatically |
+| Categories | One flat level, from the mapping table. The listing of a parent includes only its direct children |
+| Weighed goods | The 68 rows with unit «کیلو» are drafts. Selling by weight is a later project |
+| Order status | The statuses and transitions of the template. DEMO labels are adapted to them |
+| Not imported | Purchase and average price, tax, visitor and packaging columns, expiry dates |
+
+## Features (approved, with the schema, contract and panel changes they need, and no others)
+
+| # | Feature | Rules | Phase |
+| --- | --- | --- | --- |
+| 1 | Barcodes | `product-variants.barcodes`, a list of strings, never in a public answer | 2 |
+| 2 | Staff search | Products and variants by name, SKU and barcode, with Arabic «ي/ك» and Persian digits normalised as the order list does | 2 |
+| 3 | Source record | `products.source`, staff-only: original name, group, unit, import time | 2 |
+| 4 | Import and stock sync | Phase 3 | 3 |
+| 5 | Map position | Optional `lat`, `lng` on addresses and in the address snapshot of the order. Staff can open the point in a map. The map is Neshan; reverse geocoding goes through `apps/api` with a server key | 2 |
+| 6 | Order note | Optional text for the courier, at most 500 characters: checkout, order, panel, receipt | 2 |
+| 7 | Pickup | With a `pickup` method the customer needs a name and phone but no address. The address snapshot becomes optional, and every reader handles its absence: totals, panel, receipt, customer page, SMS | 5 |
+| 8 | Delivery area | Optional list of cities on a shipping method, beside its provinces. Empty means no limit. As soon as an active method limits its cities, the customer picks the city from a list. When no method fits an address, the checkout says so and offers to change it | 5 |
+| 9 | Order filter | By status in the customer's order list, on the server | 5 |
+| 10 | Suggestions | Cart and checkout: published products in stock from the same categories, without those in the cart. Adding one refreshes the quote and never blocks payment | 2 |
+| 11 | Home sections | Timed offers with a countdown to `saleUntil`, best sellers from the existing score, a hero slider whose slides (picture, alt text, link, order) staff manage. A section without data is hidden | 2 |
+| 12 | Quick shopping | Add to cart and change the count on the product card, quick-view sheet, bottom navigation, floating cart bar | 2 |
+| 13 | Address at hand | Choose the delivery address in the header, and add one inside the checkout without leaving it | 2 |
+| 14 | Order review | From a delivered order the customer opens the existing product review for each item | 5 |
+| 15 | Test code guard | The CMS refuses to start in production with `CMS_TEST_OTP_ENABLED=true`. The local test rig keeps working through an explicit test-only switch | 5 |
+
+Left out of this release, with no dead control in the UI: «محبوب‌ترین» sorting, testimonials about the shop and their form, selling by weight, delivery time slots, a "sell without stock" switch.
+
+## Hard stops
+
+Decide other things yourself and record the reason here. Stop the affected part, continue the rest, and ask the owner before you:
+
+- push, open a pull request, publish an image, deploy, or change DNS or repository settings;
+- touch a production or shared database, or a database you did not create;
+- send a real SMS or take a real payment;
+- change the schema, a public contract or the session design beyond the approved features;
+- publish products in production. «دخانیات» stays draft until the owner confirms that selling it online is allowed;
+- write legal text, contact details, prices or claims that no input gives you.
+
+## Review focus
+
+Inputs that the features imply and that are easy to forget. Each gets a test in the phase that owns the code.
+
+1. A cart line whose product is unpublished or sold out while it is suggested or already in the cart (feature 10, phase 2).
+2. An address saved before the map position existed: no `lat`, no `lng`, and every page of it still works (feature 5, phase 2).
+3. An order placed while a stock sync runs (feature 4, phase 3).
+4. A name or a barcode typed with Arabic letters, Persian digits or invisible direction marks (feature 2, phase 2).
+5. An old order opened after the address snapshot became optional, and a pickup order in every reader (feature 7, phase 5).
+
+## Phases
+
+### Phase 0: baseline
+
+Install, local env files with new secrets, a disposable PostgreSQL, migrate, seed `demo`, run the three apps. Run the checks of `AGENTS.md` section 7, the tests of each workspace and the browser tests. Record the speed with the rig.
+
+**Done when:** every check stands below with its result, and one test purchase with the mock or sandbox gateway has reached a paid order.
+
+### Phase 1: identity
+
+`NEW-SHOP.md` sections 1 to 6, with the texts that still call this repository a template. Name «مستر اُ», brand `#0c7e52`, event `#efb13b`, order prefix `MRO`. The logo as a one-colour `brand/mark.svg`; the PNG of DEMO unchanged where a full-colour logo fits. The font Peyda, only the weights in use.
+
+**Done when:** `brand:check` and `assets:check` pass, and a search for «فروشگاه نمونه» finds only tests, examples and documentation.
+
+### Phase 2: features 1, 2, 3, 5, 6, 10, 11, 12, 13
+
+Without the final look. Order: schema, contracts, CMS and API, panel, then the `.feature` files with their tests. New fields stand in the admin views as `ADMIN-PANEL.md` describes.
+
+**Done when:** each feature has a passing test at the layer that owns its rule; the migrations run on an empty database and on the baseline one; `migrate:create schema-check --skip-empty` then creates no file; a test proves that public answers hold neither `source` nor `barcodes`.
+
+### Phase 3: product import and stock sync (feature 4)
+
+From a reset disposable database with the seed level `essential`. One repeatable CMS command that takes the path of the spreadsheet, with a dry run that writes nothing and prints the report.
+
+Import:
+
+- The key is `sku`: a second run creates no duplicate. It may update price, barcodes and `source`. It leaves title, category, brand, pictures, sale and status alone.
+- Normalise the title with `@nexload-sdk/persian`, keep the original in `source`. The 6 repeated names get distinct slugs.
+- Barcode rule of `database-schema.md`: one bad fragment skips the barcodes of that row and reports the row.
+- A price under 1,000 Rial is reported. The row stays a draft, and a later run never overwrites a good price with it.
+- Everything starts as `draft`. An extra flag, refused in production, publishes rows with stock, a category and a valid price.
+- Batches, not one cache request per row, and the search index rebuilt once at the end.
+
+Stock sync:
+
+- Stock is written on creation. A later run changes it only with an explicit flag and the time the file was exported.
+- New stock = the count in the file minus the units of orders that hold stock and had not been shipped at the export time, never below 0. This assumes that staff enter an online order in the warehouse software when they ship it.
+- Write through the stock service, under the same locks as an order.
+- A product missing from the file is only reported.
+
+Expected: 5,894 rows, 21 source groups, 419 with positive stock, 844 negative, 4,631 zero, 18 with a price under 1,000 Rial, 68 weighed, 201 in «دخانیات».
+
+**Done when:** the dry run matches these counts or explains each difference, a second real run creates nothing, and tests cover price, stock, barcode, repeated name, rerun, and a sync with a pending, a paid, a shipped and a cancelled order.
+
+### Phase 4: storefront look
+
+First a table here with every DEMO page, section, sheet and state: its counterpart, and restyle, add or drop. Then, each on phone and desktop: tokens and shared parts, header, footer and bottom navigation, product card, catalogue, product page and sheet, search, cart, checkout with address map, sign-in, account, home, articles, contact. The same style for the pages that DEMO lacks: payment result, order detail and receipt, returns, notifications, legal pages, password reset, errors.
+
+- `STOREFRONT-FEATURES.md` is the contract: the look calls the features, keeps every one reachable and connects everything in «What a new look must connect».
+- The DEMO `StoreProvider`, mock API, `localStorage` cart, demo sign-in, in-browser filtering and simulated delays stay behind.
+- Solar icons and the motion approach of this copy.
+- The address fields that delivery needs stay. The map loads only when it is opened, reads its key from the environment, extends the content security policy only for its hosts, and the form can be finished when the map fails.
+- Every surface works with a missing photo, a missing brand, a long name, zero stock and an empty list.
+- Reviews, ratings, sales numbers, contact details and addresses of DEMO are placeholders: show CMS data or hide the section.
+- Update `docs/design/`, and the colour rules in `AGENTS.md` where they differ.
+
+**Done when:** every row of the table is closed, screenshots at 390, 768 and 1440 px beside DEMO show no unexplained difference, the unit and browser tests pass, and the rig shows no regression against phase 0 that this plan does not explain.
+
+### Phase 5: features 7, 8, 9, 14, 15
+
+Order of layers and done criterion of phase 2, look in the style of phase 4.
+
+**Done when:** a pickup order and a delivery order each go from the cart to their last status, and the browser tests pass.
+
+### Phase 6: admin panel
+
+Review as an admin and as an employee: each list and form opens, saves, shows Persian text and validation, and respects the role. Look closely at finding a product by name, code and barcode, price and stock, adding a photo, publishing, slides and home sections, the cities of a shipping method, and a delivery and a pickup order through their statuses.
+
+**Done when:** a table here has screen, role, result and fix. Defects of this work and defects that block selling are fixed; the rest is listed.
+
+### Phase 7: module smoke test
+
+One quick pass per module in the browser, on imported data or a separate `demo` database.
+
+| Module | Pass |
+| --- | --- |
+| Sign-in | OTP in test mode, wrong code, password, return to the interrupted step |
+| Cart | Guest cart merged at sign-in, stock limit, changed price, suggestion added |
+| Checkout | New address with and without the map, city outside the area, pickup, note, discount code |
+| Payment | Success, cancel and failure, with the test gateway |
+| Orders | Customer view and filter, staff transitions, cancel returns the stock |
+| Others | Search, wishlist, stock alert, review, return request, contact form, SMS queue |
+| Platform | A CMS edit reaches the storefront, health endpoints answer |
+
+**Done when:** each row has evidence or a named blocker. Failures are fixed with a regression test.
+
+### Phase 8: handover
+
+- Every check of phase 0 again, and `pnpm build:ci`.
+- A backup and restore procedure for PostgreSQL and the media volumes, the restore proved once on a disposable database.
+- `docs/operations/LAUNCH-CHECKLIST.md`: environment variables, first admin account, import and sync commands, shipping, SMS, payment, map keys, legal texts, domain, backup, rollback, and who does each. The rate limits live in memory, so the API runs as one instance.
+- A list of the changes that would help every shop. The copy shares no Git history with the template, so changes move by cherry-pick or patch.
+
+**Done when:** the final report states what works, what was not tested and why, remaining defects by severity, and the open owner decisions: Rial, delivery cities and prices, the moment an order enters the warehouse software, «دخانیات».
+
+## Decisions made on the way
+
+| Date | Decision | Reason |
+| --- | --- | --- |
+| 2026-12-31 | `.enola/hooks.json` stays uncommitted | A hook of the machine writes it at every session start |
+| 2026-12-31 | The speed comparison of phase 4 measures "before" again, from a worktree of the baseline commit | `STOREFRONT-PERFORMANCE.md` allows only numbers of the same day and machine |
+
+## Log
+
+### Phase 0
+
+Machine: macOS, 8 GB, Node 25.9 (the engines name 22, 24 and 26; CI uses 24.24.0), Bun 1.4.4 (CI 1.4.5), PostgreSQL 17.2.
