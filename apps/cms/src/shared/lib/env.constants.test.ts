@@ -64,3 +64,15 @@ test("production needs a SITE_URL that a browser opens safely, and names the var
   // A production build that runs on the own machine.
   assert.equal(loadEnv({ ...production, SITE_URL: "http://localhost:3000", }).stdout, "http://localhost:3000");
 });
+
+test("production refuses the fixed login code, except on a server that calls itself a test server", () => {
+  const live = { ...production, SITE_URL: "https://shop.example.ir", };
+  const refused = loadEnv({ ...live, CMS_TEST_OTP_ENABLED: "true", });
+
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /CMS_TEST_OTP_ENABLED/u);
+  assert.equal(loadEnv({ ...live, CMS_TEST_ENVIRONMENT: "true", CMS_TEST_OTP_ENABLED: "true", }).status, 0);
+  // The second switch alone turns nothing on, and without a production process the first one is enough.
+  assert.equal(loadEnv({ ...live, CMS_TEST_ENVIRONMENT: "true", }).status, 0);
+  assert.equal(loadEnv({ CMS_TEST_OTP_ENABLED: "true", }).status, 0);
+});
