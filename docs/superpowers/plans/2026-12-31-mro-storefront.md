@@ -167,29 +167,29 @@ Surfaces of DEMO and their counterpart here. "Closed" says that the row was comp
 | `FloatingBottomNav` with the cart row | new `_bottom-navigation` | Add. Home, products, cart and account instead of articles and contact, because the phone header has no cart and no account button | yes |
 | `FloatingCartBar` desktop | new `site-chrome/_cart-bar` | Add | yes |
 | Footer, black, four columns | `footer` | Restyle; real channels, legal links and trust badges only | yes |
-| `HeroShowcaseCarousel` | `landing/_hero-slider` | Restyle; the text hero stays for a shop without slides, on a rounded panel | |
-| `CategoryShowcase` grid and strip | `landing/_categories`, `catalog` | Restyle; add the strip to the shop page | |
-| `FlashOffersSection` | `landing/_offers` | Restyle | |
-| `HomeProductsSection` with category tabs | `landing/_products` | Restyle | |
-| `AboutMrOSection`: «ارسالمونم رایگانه» | `landing/_about` | Drop the claim, which nobody confirmed; keep our text | |
-| `BestSellersSection` | `landing/_best-sellers` | Restyle | |
-| `HomeArticlesSection`, `ArticleCard` | `landing/_articles`, `articles/card` | Restyle | |
-| Testimonials and their form | none | Drop, as decided | |
-| `FaqSection` | `landing/_faq` | Restyle | |
+| `HeroShowcaseCarousel` | `landing/_hero-slider` | Restyle; the text hero stays for a shop without slides, on a rounded panel | yes |
+| `CategoryShowcase` grid and strip | `landing/_categories`, `catalog` | Restyle; add the strip to the shop page | yes |
+| `FlashOffersSection` | `landing/_offers` | Restyle | yes |
+| `HomeProductsSection` with category tabs | `landing/_products` | Restyle | yes |
+| `AboutMrOSection`: «ارسالمونم رایگانه» | `landing/_about` | Drop the claim, which nobody confirmed; keep our text | yes |
+| `BestSellersSection` | `landing/_best-sellers` | Restyle | yes |
+| `HomeArticlesSection`, `ArticleCard` | `landing/_articles`, `articles/card` | Restyle | yes |
+| Testimonials and their form | none | Drop, as decided | yes |
+| `FaqSection` | `landing/_faq` | Restyle | yes |
 | `ProductCard`: add button, counter, bell | `catalog/product-card` | Restyle; add quick shopping | yes |
 | `ProductDetailsSheet` | new `catalog/quick-view` | Add | yes |
 | Catalogue: panel of filters, row of orders, pages | `catalog/listing` and its parts | Restyle; no «محبوب‌ترین» | yes |
 | Product page: one panel, reviews, similar goods | `catalog/product.page` | Restyle | yes |
-| `LiveSearchBar` | `search` | Restyle | |
+| `LiveSearchBar` | `search` | Restyle | yes |
 | Cart | `carts/cart.page` | Restyle; add suggestions | yes |
 | Checkout: address with map, sending, payment, note | `checkout/panel` | Restyle; add note, new address, suggestions. One page instead of two steps; one colour for every choice | yes |
 | `AddressMapPicker`, `NeshanMapView` | new `account/_address-map` | Add. The key comes from `NESHAN_WEB_KEY`; no OpenStreetMap in its place | yes |
-| `AuthFlow`, `AuthModal` | `auth` | Restyle | |
-| Dashboard: summary, orders, addresses, wishlist, profile | `account`, `orders` | Restyle | |
-| Articles list and article | `articles` | Restyle | |
-| Contact | `inquiries/contact.page` | Restyle; no invented discount panel | |
-| Skeletons, breadcrumb, toast, empty states | `shared/ui` and the skeletons | Restyle | |
-| none | Payment result, order detail, receipt, returns, notifications, legal pages, password reset, errors | Same style through the tokens and parts | |
+| `AuthFlow`, `AuthModal` | `auth` | Restyle | yes |
+| Dashboard: summary, orders, addresses, wishlist, profile | `account`, `orders` | Restyle | yes |
+| Articles list and article | `articles` | Restyle | yes |
+| Contact | `inquiries/contact.page` | Restyle; no invented discount panel | yes |
+| Skeletons, breadcrumb, toast, empty states | `shared/ui` and the skeletons | Restyle | yes |
+| none | Payment result, order detail, receipt, returns, notifications, legal pages, password reset, errors | Same style through the tokens and parts | yes |
 
 - `STOREFRONT-FEATURES.md` is the contract: the look calls the features, keeps every one reachable and connects everything in «What a new look must connect».
 - The DEMO `StoreProvider`, mock API, `localStorage` cart, demo sign-in, in-browser filtering and simulated delays stay behind.
@@ -201,7 +201,9 @@ Surfaces of DEMO and their counterpart here. "Closed" says that the row was comp
 
 **Done when:** every row of the table is closed, screenshots at 390, 768 and 1440 px beside DEMO show no unexplained difference, the unit and browser tests pass, and the rig shows no regression against phase 0 that this plan does not explain.
 
-#### State of phase 4 at the move
+Closed on 2026-12-31. Commit `9413734` restyled the rows that were open at the move, and the last look compared them with DEMO at 390 px and checked 768 and 1440 px. The differences are those under "Differences from DEMO that are decided". The category page keeps one hint in `next dev`, about `params` outside `<Suspense>`: that route waits on purpose, so that a missing category is a real 404. The error 418 on `/checkout` and `/profile` is gone. The archive of DEMO left the repository; it stands in the history (commit `85988b8`).
+
+#### State of phase 4 at the move (history)
 
 An empty "Closed" cell in the table is open work. In detail:
 
@@ -270,19 +272,7 @@ Good to know:
 
 The network has to reach the npm registry, GitHub, `fonts.googleapis.com` and `fonts.gstatic.com` (the builds load Vazirmatn), the browser download of Playwright, and for a real map or a real test purchase the hosts of Neshan and `gateway.zibal.ir`.
 
-#### Compare with DEMO
-
-[docs/demo-archive](../../demo-archive/README.md) says how to build it. Then:
-
-```bash
-bash scripts/stack/stack.sh up demo
-FULL=1 node scripts/stack/shot.cjs .stack/demo http://127.0.0.1:4173 390,768,1440 home=/ auth=/auth/ contact=/contact/
-node scripts/stack/pair.cjs .stack/pair.png 2000 .stack/now/home-390.png .stack/demo/home-390.png
-```
-
-`STEPS=$PWD/scripts/stack/steps/demo.cjs` fills its cart and opens its sheets. The folder leaves the repository when phase 4 is closed.
-
-The business context and the data design of DEMO are not in the archive. What phases 5 to 10 need from them stands in this plan: the data mapping, the features and the review focus.
+The business context and the data design of DEMO are not in this repository. What phases 5 to 10 need from them stands in this plan: the data mapping, the features and the review focus.
 
 #### Environment variables
 
@@ -517,8 +507,6 @@ The remote license kill-switch of `apps/web`, in one module `src/modules/license
 
 The path changed a lot (phases 8 and 9 were added). What is left, in order:
 
-- **R1 — Storefront end to end on the new shipping model.** Confirm in the browser: the address form takes a free city (the delivery area is open now that the courier has no city list), the checkout offers the courier with its zone fee for an address inside a ring and not for one beyond the rings, and pickup still works.
-- **R2 — Module smoke (old phase 7).** One pass per module: sign-in, cart, checkout, payment, orders, search, wishlist, stock alert, review, return, contact, and platform (a CMS edit reaches the storefront, health answers).
-- **R3 — Panel review (old phase 6).** A table of screen, role, result and fix, the courier zone form included.
-- **R4 — Close the look (old phase 4).** The checkable look leftovers and a fresh home measurement; mark the plan's phase-4 table rows.
-- **R5 — Handover (old phase 10).** The final report, and every check plus build:ci once more.
+- **R1 to R4: done.** What was run and what it showed stands in the table of [HANDOVER.md](../../operations/HANDOVER.md): the shipping model, one journey for each module, every screen of the panel for two roles at two widths, and the look.
+- **R5: done.** The browser tests found one more fault of the license: its cached read expired the stored pages, so an old image that started during an outage of the CMS answered 500. It never expires now.
+- **Left:** the map over the ring fields (owner, local) and the decisions of the owner in the handover.

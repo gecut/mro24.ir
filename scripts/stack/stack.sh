@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# stack.sh up|down <part…>: parts are cms, cmsdev, api, apitest, web, webdev, media and demo.
+# stack.sh up|down <part…>: parts are cms, cmsdev, api, apitest, web, webdev and media.
 # `apitest` is the API with a stand-in for the payment gateway, on the port of `api`. `cms` and `web` need a build first.
 # STACK_DB names another database for the CMS.
 source "$(dirname "$0")/lib.sh"; action=$1; shift
@@ -15,7 +15,6 @@ for part in "$@"; do
     web) dir=apps/web; command=(node $next start --port 3000);;
     webdev) dir=apps/web; command=(node $next dev --port 3000);;
     media) dir=apps/cms; command=(node "$STACK/files.mjs" "$ROOT/apps/cms/media" 3003 flat);;
-    demo) dir=docs/demo-archive; command=(node "$STACK/files.mjs" "$ROOT/docs/demo-archive/out" 4173);;
     *) echo "unknown part $part" >&2; exit 1;;
   esac
   python3 - "$ROOT/$dir" "$WORK/logs/$part.log" "$pid" "${STACK_DB:+$PG/$STACK_DB}" "${command[@]}" <<'P'

@@ -39,7 +39,6 @@ logs
 *.pem
 
 # The archived demo is a visual reference only.
-docs/demo-archive
 
 # What scripts/stack writes.
 .stack
