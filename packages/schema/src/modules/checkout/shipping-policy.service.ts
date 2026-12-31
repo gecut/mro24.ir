@@ -6,11 +6,20 @@ import { normalizePersianText } from "@nexload-sdk/persian/text";
 import type { shippingPaymentModes, shippingProviders } from "./shipping-method.entity";
 
 import { cityKey } from "../fields/index";
+import { type GeoPoint, haversineKm } from "./distance.util";
+
+/** One concentric ring of the courier area: a radius from the shop and the flat fee inside it. */
+export type CourierRing = { feeAmount: number; radiusKm: number };
+
+/** The courier delivery area: the shop point and the rings around it, innermost first or in any order. */
+export type CourierZones = { originLat: number; originLng: number; rings: readonly CourierRing[] };
 
 /** The price and the limits of one method, as far as an order decides them. */
 export type ShippingTerms = {
   /** Empty means every city. */
   cities: readonly string[];
+  /** For the courier: concentric rings that set the fee by the address point. Null keeps the flat price and the city list. */
+  courierZones: CourierZones | null;
   freeAbove: number | null;
   maximumOrderAmount: number | null;
   minimumItemCount: number | null;
@@ -23,6 +32,23 @@ export type ShippingTerms = {
   provinces: readonly string[];
 };
 
+/** The fee of the smallest ring that covers the point, or null when the point is beyond every ring. Pure. */
+export function courierRingFee(zones: CourierZones, point: GeoPoint): number | null {
+  const distance = haversineKm({ lat: zones.originLat, lng: zones.originLng }, point);
+  const covering = zones.rings
+    .filter((ring) => distance <= ring.radiusKm)
+    .toSorted((left, right) => left.radiusKm - right.radiusKm)[0];
+
+  return covering ? covering.feeAmount : null;
+}
+
+/** The rings a method prices by, or null: only a courier with at least one ring. */
+function activeCourierZones(method: ShippingTerms): CourierZones | null {
+  if (method.courierZones === null || method.courierZones.rings.length === 0) return null;
+
+  return method.courierZones;
+}
+
 export type ShippingRule = ShippingTerms & { active: boolean; id: number; sortOrder: number };
 
 export type ShippingContext = {
@@ -34,6 +60,8 @@ export type ShippingContext = {
   hasAddress: boolean;
   /** The sum of line quantities. */
   itemCount: number;
+  /** The point of the address on the map; a zoned courier needs it. Null when the address has none. */
+  point: GeoPoint | null;
   provinceCode: ProvinceCode | null;
 };
 
@@ -52,8 +80,16 @@ export function needsAddress({ provider }: Pick<ShippingTerms, "provider">): boo
 }
 
 /** Whether the method brings goods to the address. */
-function reachesAddress(method: ShippingTerms, { city, hasAddress, provinceCode }: ShippingContext): boolean {
+function reachesAddress(method: ShippingTerms, context: ShippingContext): boolean {
+  const { city, hasAddress, point, provinceCode } = context;
+
   if (!hasAddress) return false;
+
+  // A zoned courier is decided by the point on the map, not by the city or province list.
+  const zones = activeCourierZones(method);
+
+  if (zones !== null) return point !== null && courierRingFee(zones, point) !== null;
+
   if (method.provinces.length > 0 && (provinceCode === null || !method.provinces.includes(provinceCode))) return false;
   if (method.cities.length === 0) return true;
   const key = city === null ? "" : cityKey(city);
@@ -87,8 +123,21 @@ export function availableShippingMethods<T extends ShippingRule>(methods: T[], c
 function checkoutCharge(method: ShippingTerms, context: ShippingContext): { freeThreshold: number | null; price: number } {
   return match(method.paymentMode)
     .with("pay-on-delivery", () => ({ freeThreshold: null, price: 0, }))
-    .with("prepaid", () => ({ freeThreshold: method.freeAbove ?? context.globalFreeThreshold, price: method.price, }))
+    .with("prepaid", () => ({ freeThreshold: method.freeAbove ?? context.globalFreeThreshold, price: basePrice(method, context), }))
     .exhaustive();
+}
+
+/** What a method costs before the free-above rule: a zoned courier charges the fee of the point's ring; others the flat price. */
+function basePrice(method: ShippingTerms, context: ShippingContext): number {
+  const zones = activeCourierZones(method);
+
+  if (zones !== null && context.point !== null) {
+    const fee = courierRingFee(zones, context.point);
+
+    if (fee !== null) return fee;
+  }
+
+  return method.price;
 }
 
 export function shippingCost(method: ShippingTerms, context: ShippingContext): number {

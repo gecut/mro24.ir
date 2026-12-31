@@ -239,7 +239,7 @@ Left-overs to clean before phase 4 closes:
 
 ### Continue in the cloud
 
-The owner moved the work to the cloud on 2026-12-31, before the end of phase 4. The rest of phase 4 and phases 5 to 9 run there. When the owner says "continue": read this plan, rebuild the environment, run the checks once and compare them with the log below, finish phase 4 against `docs/demo-archive`, then go on through phase 9.
+The owner moved the work to the cloud on 2026-12-31, before the end of phase 4. The rest of phase 4 and phases 5 to 10 run there. When the owner says "continue": read this plan, rebuild the environment, run the checks once and compare them with the log below, finish phase 4 against `docs/demo-archive`, then go on through phase 10.
 
 Commits and pushes go to `feat/mro-storefront` only (the cloud session of 2026-12-31 has its own branch, `feat/mro-storefront-n773de`). Every other hard stop holds: no pull request, no push to `main`, no image, no deploy, no real SMS or payment.
 
@@ -282,7 +282,7 @@ node scripts/stack/pair.cjs .stack/pair.png 2000 .stack/now/home-390.png .stack/
 
 `STEPS=$PWD/scripts/stack/steps/demo.cjs` fills its cart and opens its sheets. The folder leaves the repository when phase 4 is closed.
 
-The business context and the data design of DEMO are not in the archive. What phases 5 to 9 need from them stands in this plan: the data mapping, the features and the review focus.
+The business context and the data design of DEMO are not in the archive. What phases 5 to 10 need from them stands in this plan: the data mapping, the features and the review focus.
 
 #### Environment variables
 
@@ -359,7 +359,22 @@ Out of scope: enforcement in `apps/api`, per-request edge middleware, and any pe
 
 **Done when:** the pure logic is unit-tested (verify, state machine, latency), the three seams are wired, `apps/web` `bun test`, `check-types`, `lint`, `check-workspace-boundaries`, `check-cycles`, `check-nexload-adoption`, `check-doctrine-names`, `check-design-tokens` and `build:ci` pass, and the storefront no-slowdown check shows the render path unchanged when `enforce` is off.
 
-### Phase 9: handover
+### Phase 9: courier delivery zones with a Neshan map (owner request, 2026-12-31)
+
+The owner wants the courier (`پیک`) fee set by geography, drawn on a Neshan map in the panel, in place of its flat price. Decided with the owner: concentric rings around the shop, and a flat fee for each ring.
+
+- **Data.** The courier shipping method gains a group (condition: `provider === "courier"`): the shop point (`originLat`, `originLng`) and an ordered list of rings, each a radius in km and a flat fee. The fields are editable by hand, so the panel works when the map does not; the map is a convenience over them.
+- **Pure logic** (`packages/schema`, test first): a haversine `distance.util`, and courier zones folded into `shipping-policy.service.ts`. The context carries the address point. A courier method with rings is offered only when the point falls in a ring; its cost is that ring's fee (the smallest ring whose radius covers the distance). Without rings the method keeps its city and flat-price behaviour. The free-above rule still applies to the ring fee.
+- **Seams.** `_resolve.service.ts` passes the address point into the shipping context; the checkout contract carries it; the storefront shows the computed courier fee for the chosen address. City-based availability is unchanged for post and tipax.
+- **Panel.** The courier method's form has a «محدوده‌های پیک روی نقشه» section with the shop point (`originLat`, `originLng`) and the rings (radius + fee), hand-editable and fully working. The visual Neshan drawing widget over these fields is deferred: its SDK and tiles come from hosts the cloud proxy refuses and need a key, so it cannot be built or verified here. The owner adds it, or draws on it, on a deployment with a key; the hand-editable fields are the always-working path (the earlier Neshan decisions: the map is a help, never a condition).
+- **Shipping reduced to one shop.** The owner asked to keep only in-city courier and shop pickup: the provider field offers only those two and the seed holds only courier, while the full provider tuple stays for older order snapshots and the lifecycle rules. The city and province fields are hidden (legacy), since the courier is priced by its zones and pickup needs no area.
+- **Owner decisions taken:** rings are concentric around one shop point; each ring has one flat fee; overlapping is resolved by the smallest covering ring; a point with no ring (or an address with no point) does not offer the courier.
+
+Blocked here: `api.neshan.org` and the Neshan map CDN are refused by the cloud proxy and no key is set, so the map's own rendering, drawing and geocoding are not run in this environment. The data model, the fee and availability logic, and the checkout integration are built and unit-tested; the owner verifies the live map on a deployment with a key.
+
+**Done when:** the pure logic is unit-tested (distance, ring selection, fee, availability), the checkout computes the courier fee from the address point, the schema migration is created, `check-types`, `lint`, `check-workspace-boundaries`, `check-cycles`, `check-payload-schema-coverage`, `check-nexload-adoption`, `check-doctrine-names`, `check-design-tokens`, `bun test` of the touched packages and `build:ci` pass, and the storefront no-slowdown check holds.
+
+### Phase 10: handover
 
 - Every check of phase 0 again, and `pnpm build:ci`, the license module (phase 8) among them: its unit tests, the adoption, cycle, boundary, doctrine-name and design-token checks, and the no-slowdown proof with `LICENSE_ENFORCE` off.
 - A backup and restore procedure for PostgreSQL and the media volumes, the restore proved once on a disposable database.

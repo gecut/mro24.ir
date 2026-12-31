@@ -2,6 +2,7 @@ import type { PayloadRequest } from "payload";
 
 import {
   availableShippingMethods,
+  type CourierZones,
   type DeliveryArea,
   deliveryArea,
   resolveProvinceCode,
@@ -33,11 +34,25 @@ export async function readDeliveryArea(req: PayloadRequest): Promise<DeliveryAre
   return deliveryArea(methods.docs.map(toShippingOption));
 }
 
+/** The courier rings of a stored method, or null when it is not a courier with a shop point and at least one ring. */
+function toCourierZones(method: ShippingMethod): CourierZones | null {
+  const zones = method.courierZones;
+
+  if (!zones || zones.originLat == null || zones.originLng == null || !zones.rings?.length) return null;
+
+  return {
+    originLat: zones.originLat,
+    originLng: zones.originLng,
+    rings: zones.rings.map((ring) => ({ feeAmount: ring.feeAmount, radiusKm: ring.radiusKm })),
+  };
+}
+
 /** The checkout rule of a stored method; nullable columns read as "no limit". */
 function toShippingOption(method: ShippingMethod): ShippingOption {
   return {
     active: method.active !== false,
     cities: method.cities ?? [],
+    courierZones: toCourierZones(method),
     freeAbove: method.freeAbove ?? null,
     id: method.id,
     maximumOrderAmount: method.maximumOrderAmount ?? null,
@@ -238,6 +253,7 @@ export async function resolveCheckout(
     globalFreeThreshold: policy.shipping.freeShippingThreshold,
     hasAddress: address !== null,
     itemCount: items.reduce((sum, { quantity, }) => sum + quantity, 0),
+    point: address && address.lat != null && address.lng != null ? { lat: address.lat, lng: address.lng } : null,
     provinceCode: address ? resolveProvinceCode(address.province) : null,
   };
   const shippingOptions = availableShippingMethods(shippingMethods.docs.map(toShippingOption), shippingContext);

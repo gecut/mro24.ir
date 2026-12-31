@@ -7,6 +7,10 @@ import { canonicalMoney, cityListField, ltrTextField } from "../fields/index";
 // The carriers and payment modes a method declares; the order snapshot, the contracts and the lifecycle use the same tuples.
 export const shippingProviders = ["post", "tipax", "courier", "freight", "pickup", "other"] as const;
 
+// The shop offers only in-city courier and shop pickup; the full tuple above stays for older order snapshots and the
+// lifecycle rules. Staff can create only these two, and the seed holds only these two.
+export const offeredShippingProviders = ["courier", "pickup"] as const;
+
 export const shippingPaymentModes = ["prepaid", "pay-on-delivery"] as const;
 
 export const shippingProviderLabels = {
@@ -39,9 +43,6 @@ export function trackingUrlTemplateField (options: { description?: string } = {}
   });
 }
 
-/** Goods that the customer takes at the shop need no area. */
-const goesToAnAddress = (_data: unknown, siblingData: Partial<Record<string, unknown>>) => siblingData.provider !== "pickup";
-
 const maximumBelowMinimumMessage = "«حداکثر مبلغ سفارش» باید از «حداقل مبلغ سفارش» بیشتر باشد.";
 
 // A bound pair where the maximum does not exceed the minimum matches no order, so the method would hide silently.
@@ -68,11 +69,11 @@ export const shippingMethodEntity = defineEntity({
       trim: true,
     }),
     provider: field.select({
-      defaultValue: "other",
-      labels: shippingProviderLabels,
+      defaultValue: "courier",
+      labels: { courier: shippingProviderLabels.courier, pickup: shippingProviderLabels.pickup },
       payload: { label: "شرکت ارسال", },
       required: true,
-      values: shippingProviders,
+      values: offeredShippingProviders,
     }),
     description: field.textarea({
       maxLength: 300,
@@ -99,17 +100,61 @@ export const shippingMethodEntity = defineEntity({
       labels: provinceLabels,
       payload: {
         label: "استان‌های زیر پوشش",
-        admin: { condition: goesToAnAddress, description: "خالی یعنی همه استان‌ها.", },
+        admin: { condition: () => false, description: "خالی یعنی همه استان‌ها.", },
       },
       values: PROVINCE_CODES,
     }),
+    // Legacy, kept for the policy fallback and older data: the courier is priced by its map zones below, not by a city
+    // list, and pickup needs no area, so neither province nor city is shown any more.
     cities: cityListField({
       admin: {
-        condition: goesToAnAddress,
+        condition: () => false,
         description: "بعد از نام هر شهر Enter بزنید. خالی یعنی همه شهرها. مشتری شهرش را از همین فهرست انتخاب می‌کند.",
       },
       label: "شهرهای زیر پوشش",
       maxLength: addressBounds.city.maxLength,
+    }),
+    courierZones: field.group({
+      nullable: true,
+      payload: {
+        label: "محدوده‌های پیک",
+        admin: {
+          condition: (_data, siblingData) => siblingData.provider === "courier",
+          description: "محل فروشگاه را روی نقشه بگذارید و برای هر حلقه، شعاع و هزینه‌ی ارسال را بنویسید. مشتری هزینه‌ی حلقه‌ای را می‌پردازد که نقطه‌ی نشانی‌اش داخل آن است.",
+        },
+      },
+      fields: {
+        originLat: field.number({
+          ...addressBounds.lat,
+          nullable: true,
+          payload: { label: "عرض جغرافیایی فروشگاه", },
+        }),
+        originLng: field.number({
+          ...addressBounds.lng,
+          nullable: true,
+          payload: { label: "طول جغرافیایی فروشگاه", },
+        }),
+        rings: field.array({
+          maxRows: 12,
+          nullable: true,
+          payload: {
+            label: "حلقه‌ها",
+            labels: { plural: "حلقه‌ها", singular: "حلقه", },
+            admin: { description: "از کوچک‌ترین شعاع شروع کنید. نقطه در کوچک‌ترین حلقه‌ای که آن را می‌پوشاند قیمت می‌خورد.", },
+          },
+          fields: {
+            radiusKm: field.number({
+              maximum: 200,
+              minimum: 0.1,
+              payload: { label: "شعاع (کیلومتر)", admin: { description: "فاصله از فروشگاه تا لبه‌ی این حلقه.", }, },
+              required: true,
+            }),
+            feeAmount: canonicalMoney("feeAmount", {
+              overrides: { admin: { description: "هزینه‌ی ارسال برای نشانی‌های داخل این حلقه.", }, label: "هزینه ارسال این حلقه", },
+            }),
+          },
+        }),
+      },
     }),
     price: canonicalMoney(
       "price", { overrides: { label: "هزینه ارسال", admin: { description: "مبلغی که مشتری برای ارسال می‌پردازد.", }, }, }

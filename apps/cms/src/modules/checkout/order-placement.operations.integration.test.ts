@@ -111,7 +111,7 @@ if (!payload) {
     const method = await createFixtureShippingMethod(payload, {
       freeAbove: NEVER_FREE,
       paymentMode: "pay-on-delivery",
-      provider: "tipax",
+      provider: "courier",
     });
 
     const summary = await placeOrder(payload, {
@@ -124,7 +124,7 @@ if (!payload) {
 
     assert.equal(order.shippingAmount, 0);
     assert.equal(order.shippingMethodSnapshot.paymentMode, "pay-on-delivery");
-    assert.equal(order.shippingMethodSnapshot.provider, "tipax");
+    assert.equal(order.shippingMethodSnapshot.provider, "courier");
   });
 
   test("with a 10% exclusive tax the order adds the tax to the total and stores the snapshot", async () => {

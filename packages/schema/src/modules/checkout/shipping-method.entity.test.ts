@@ -6,6 +6,7 @@ import { IRAN_PROVINCES } from "@nexload-sdk/persian/geo";
 
 import { shippingMethodSnapshotFields } from "../orders/index";
 import {
+  offeredShippingProviders,
   shippingMethodEntity,
   shippingPaymentModes,
   shippingProviders
@@ -30,18 +31,22 @@ function compiled (name: string): CompiledField {
 
 test("shipping providers and payment modes are the fixed tuples", () => {
   assert.deepEqual(shippingProviders, ["post", "tipax", "courier", "freight", "pickup", "other"]);
+  assert.deepEqual(offeredShippingProviders, ["courier", "pickup"]);
   assert.deepEqual(shippingPaymentModes, ["prepaid", "pay-on-delivery"]);
 });
 
-test("provider is required, defaults to other and rejects unknown values", () => {
+test("provider is required, offers only courier and pickup, defaults to courier", () => {
   const schema = shippingMethodEntity.fields.provider.schema;
 
-  for (const provider of shippingProviders) {
+  for (const provider of offeredShippingProviders) {
     assert.equal(schema.safeParse(provider).success, true);
   }
+  // The carriers of the full tuple are no longer offerable in the panel.
+  assert.equal(schema.safeParse("post").success, false);
+  assert.equal(schema.safeParse("other").success, false);
   assert.equal(schema.safeParse("dhl").success, false);
   assert.equal(schema.safeParse(null).success, false);
-  assert.equal(compiled("provider").defaultValue, "other");
+  assert.equal(compiled("provider").defaultValue, "courier");
   assert.equal(compiled("provider").required, true);
   assert.equal(compiled("provider").label, "شرکت ارسال");
 });

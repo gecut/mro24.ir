@@ -164,6 +164,7 @@ const outlines = {
     { sidebar: ["active", "sortOrder"] },
     { معرفی: ["title", ["code", "provider"], "description", "deliveryEstimate"] },
     { هزینه: [["price", "freeAbove"], "paymentMode"] },
+    { "محدوده‌های پیک روی نقشه": [{ courierZones: ["originLat", "originLng", "rings"] }] },
     {
       "محدودیت‌ها": [
         "provinces",

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { LicenseConfig } from "./license-state.util";
+import type { LicenseConfig } from "./state.util";
 
-import { resolveLicenseState } from "./license-state.util";
+import { resolveLicenseState } from "./state.util";
 
 const hour = 3_600_000;
 const config: LicenseConfig = { degradeLatencyMs: 2000, enforce: true, graceMs: 6 * hour, hardGraceMs: 72 * hour };

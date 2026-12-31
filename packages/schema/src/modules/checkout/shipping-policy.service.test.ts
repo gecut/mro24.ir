@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   availableShippingMethods,
+  courierRingFee,
   deliveryArea,
   freeShippingGap,
   resolveProvinceCode,
@@ -14,6 +15,7 @@ import {
 const rule: ShippingRule = {
   active: true,
   cities: [],
+  courierZones: null,
   freeAbove: null,
   id: 1,
   maximumOrderAmount: null,
@@ -32,8 +34,22 @@ const context: ShippingContext = {
   globalFreeThreshold: null,
   hasAddress: true,
   itemCount: 1,
+  point: null,
   provinceCode: null,
 };
+
+// Shop at Tehran; a point ~1.1 km north is within a 2 km ring, ~2.3 km north is within 5 km only.
+const zones = {
+  originLat: 35.7,
+  originLng: 51.4,
+  rings: [
+    { feeAmount: 40_000, radiusKm: 2 },
+    { feeAmount: 70_000, radiusKm: 5 },
+  ],
+};
+const near = { lat: 35.71, lng: 51.4 };
+const mid = { lat: 35.72, lng: 51.4 };
+const far = { lat: 35.8, lng: 51.4 };
 
 const ids = (methods: ShippingRule[]) => methods.map((method) => method.id);
 
@@ -102,7 +118,7 @@ test("without any threshold the price applies and there is no gap", () => {
 
 test("the method threshold overrides the global one", () => {
   const context: ShippingContext = {
-    city: null, discountedSubtotal: 900_000, globalFreeThreshold: 500_000, hasAddress: true, itemCount: 1, provinceCode: null,
+    city: null, discountedSubtotal: 900_000, globalFreeThreshold: 500_000, hasAddress: true, itemCount: 1, point: null, provinceCode: null,
   };
   assert.equal(shippingCost({ ...rule, freeAbove: 1_000_000, price: 60_000 }, context), 60_000);
   assert.equal(shippingCost({ ...rule, freeAbove: null, price: 60_000 }, context), 0);
@@ -162,4 +178,38 @@ test("no limited delivery leaves no area: an inactive one and a pickup count for
   assert.equal(deliveryArea([]), null);
   assert.equal(deliveryArea([rule]), null);
   assert.equal(deliveryArea([rule, { ...rule, active: false, cities: ["کرج"], }, { ...rule, cities: ["کرج"], provider: "pickup", }]), null);
+});
+
+test("courierRingFee returns the smallest covering ring, or null beyond the last ring", () => {
+  assert.equal(courierRingFee(zones, near), 40_000);
+  assert.equal(courierRingFee(zones, mid), 70_000);
+  assert.equal(courierRingFee(zones, far), null);
+});
+
+test("a zoned courier is offered only when the address point falls in a ring", () => {
+  const zoned: ShippingRule = { ...rule, courierZones: zones, price: 0 };
+
+  assert.deepEqual(ids(availableShippingMethods([zoned], { ...context, point: near })), [1]);
+  assert.deepEqual(ids(availableShippingMethods([zoned], { ...context, point: far })), []);
+  assert.deepEqual(ids(availableShippingMethods([zoned], { ...context, point: null })), []);
+});
+
+test("a zoned courier ignores its city and province list and uses the point instead", () => {
+  const zoned: ShippingRule = { ...rule, cities: ["کرج"], courierZones: zones, provinces: ["alborz"] };
+
+  assert.deepEqual(ids(availableShippingMethods([zoned], { ...context, city: "تهران", point: near, provinceCode: "tehran" })), [1]);
+});
+
+test("a zoned courier charges the fee of the ring the point falls in", () => {
+  const zoned: ShippingRule = { ...rule, courierZones: zones, price: 999_999 };
+
+  assert.equal(shippingCost(zoned, { ...context, point: near }), 40_000);
+  assert.equal(shippingCost(zoned, { ...context, point: mid }), 70_000);
+});
+
+test("the free-above rule still zeroes a zoned courier fee", () => {
+  const zoned: ShippingRule = { ...rule, courierZones: zones, freeAbove: 100_000 };
+
+  assert.equal(shippingCost(zoned, { ...context, discountedSubtotal: 150_000, point: near }), 0);
+  assert.equal(shippingCost(zoned, { ...context, discountedSubtotal: 50_000, point: near }), 40_000);
 });

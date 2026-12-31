@@ -5,10 +5,10 @@ import { match } from "ts-pattern";
 import { licenseEnv, logWebWarn, webEnv, webLogger } from "@/shared/lib/server";
 import { createRevalidator } from "@nexload-sdk/payload-revalidate";
 
-import type { LicenseState } from "./license-state.util";
+import type { LicenseState } from "./state.util";
 
-import { fetchSignedVerdict } from "./license-client.service.server";
-import { advanceLicenseState, readLicenseState, recordVerdict } from "./license-state.service.server";
+import { fetchSignedVerdict } from "./central-client.service.server";
+import { advanceLicenseState, readLicenseState, recordVerdict } from "./state.service.server";
 import { verifyVerdict } from "./verify-verdict.util";
 
 const log = webLogger("license");

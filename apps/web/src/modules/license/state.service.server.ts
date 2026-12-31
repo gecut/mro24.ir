@@ -2,10 +2,10 @@ import "server-only";
 
 import { licenseEnv } from "@/shared/lib/server";
 
-import type { LicenseState } from "./license-state.util";
+import type { LicenseState } from "./state.util";
 
-import { resolveLicenseState } from "./license-state.util";
 import { DEGRADE_LATENCY_MS } from "./license.constants";
+import { resolveLicenseState } from "./state.util";
 
 /**
  * The in-memory license state of this process. It is the only place that reads the clock, and only off the render path:

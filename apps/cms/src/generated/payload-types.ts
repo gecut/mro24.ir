@@ -1786,7 +1786,7 @@ export interface ShippingMethod {
    * یک نام کوتاه انگلیسی و غیرتکراری؛ مثلاً post.
    */
   code: string;
-  provider: 'post' | 'tipax' | 'courier' | 'freight' | 'pickup' | 'other';
+  provider: 'courier' | 'pickup';
   description?: string | null;
   /**
    * همان‌طور که مشتری می‌بیند بنویسید؛ مثلاً «۲ تا ۴ روز کاری».
@@ -1804,6 +1804,29 @@ export interface ShippingMethod {
    * ارسال رایگان فقط با «همراه سفارش» کار می‌کند.
    */
   paymentMode: 'prepaid' | 'pay-on-delivery';
+  /**
+   * محل فروشگاه را روی نقشه بگذارید و برای هر حلقه، شعاع و هزینه‌ی ارسال را بنویسید. مشتری هزینه‌ی حلقه‌ای را می‌پردازد که نقطه‌ی نشانی‌اش داخل آن است.
+   */
+  courierZones?: {
+    originLat?: number | null;
+    originLng?: number | null;
+    /**
+     * از کوچک‌ترین شعاع شروع کنید. نقطه در کوچک‌ترین حلقه‌ای که آن را می‌پوشاند قیمت می‌خورد.
+     */
+    rings?:
+      | {
+          /**
+           * فاصله از فروشگاه تا لبه‌ی این حلقه.
+           */
+          radiusKm: number;
+          /**
+           * هزینه‌ی ارسال برای نشانی‌های داخل این حلقه.
+           */
+          feeAmount: number;
+          id?: string | null;
+        }[]
+      | null;
+  };
   /**
    * خالی یعنی همه استان‌ها.
    */
@@ -3345,6 +3368,19 @@ export interface ShippingMethodsSelect<T extends boolean = true> {
   price?: T;
   freeAbove?: T;
   paymentMode?: T;
+  courierZones?:
+    | T
+    | {
+        originLat?: T;
+        originLng?: T;
+        rings?:
+          | T
+          | {
+              radiusKm?: T;
+              feeAmount?: T;
+              id?: T;
+            };
+      };
   provinces?: T;
   cities?: T;
   minimumOrderAmount?: T;

@@ -7,6 +7,7 @@ export const settingsViews: Record<string, AdminView> = {
       { sidebar: ["active", "sortOrder"] },
       { fields: ["title", ["code", "provider"], "description", "deliveryEstimate"], section: "معرفی" },
       { fields: [["price", "freeAbove"], "paymentMode"], section: "هزینه" },
+      { fields: ["courierZones"], section: "محدوده‌های پیک روی نقشه" },
       {
         fields: ["provinces", "cities", ["minimumOrderAmount", "maximumOrderAmount"], "minimumItemCount"],
         section: "محدودیت‌ها",

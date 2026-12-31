@@ -1,8 +1,8 @@
 import "server-only";
 
 export { latencyMsFor } from "./apply-latency.util";
-export { startLicensePoll } from "./license-poll.job.server";
-export { readLicenseState } from "./license-state.service.server";
-export type { LicenseState } from "./license-state.util";
+export { startLicensePoll } from "./poll.job.server";
 export { refreshVerdict } from "./refresh-verdict.service.server";
+export { readLicenseState } from "./state.service.server";
+export type { LicenseState } from "./state.util";
 export { SuspendedPage } from "./suspended.page";
