@@ -144,6 +144,14 @@ Expected: 5,894 rows, 21 source groups, 419 with positive stock, 844 negative, 4
 
 **Done when:** the dry run matches these counts or explains each difference, a second real run creates nothing, and tests cover price, stock, barcode, repeated name, rerun, and a sync with a pending, a paid, a shipped and a cancelled order.
 
+Tasks, all done:
+
+- [x] Reader without a new dependency, plan, report and options in `apps/cms/scripts/warehouse`, with unit tests.
+- [x] `applyStockCounts` in the stock service, with tests for each state of an order and for an order that is placed meanwhile.
+- [x] One search rebuild and one storefront message for a run: `SKIP_SEARCH_SYNC` and `importTags`.
+- [x] The command in the image of the CMS, and [WAREHOUSE.md](../../operations/WAREHOUSE.md).
+- [x] The real file imported twice into an empty shop.
+
 ### Phase 4: storefront look
 
 First a table here with every DEMO page, section, sheet and state: its counterpart, and restyle, add or drop. Then, each on phone and desktop: tokens and shared parts, header, footer and bottom navigation, product card, catalogue, product page and sheet, search, cart, checkout with address map, sign-in, account, home, articles, contact. The same style for the pages that DEMO lacks: payment result, order detail and receipt, returns, notifications, legal pages, password reset, errors.
@@ -216,6 +224,11 @@ One quick pass per module in the browser, on imported data or a separate `demo` 
 | 2026-12-31 | When the cart changes on the checkout page the amounts are read again; if that fails, paying stays possible and the CMS refuses a wrong amount | Rule of feature 10 |
 | 2026-12-31 | The stored home page is cleared by prices, stock and sales too | Offers and best sellers follow them |
 | 2026-12-31 | The banner is hidden by default, the timed offers and the best sellers are shown | Order of DEMO |
+| 2026-12-31 | The price of a product that the import made without one is 0 and its model is off | A model needs a price in the database, and publishing needs an active model |
+| 2026-12-31 | A new price that is not above the sale is reported, not written | The CMS refuses such a pair, and only staff can say which of the two is wrong |
+| 2026-12-31 | The model is named after the net content only when the name states exactly one, else «عددی» | A guess on 3,500 products would be wrong text in the shop |
+| 2026-12-31 | Brands are proposed in the report, not created | The first word of a name is often a kind of goods |
+| 2026-12-31 | The import does not touch products without `source` in the list of missing ones | Staff made them; the warehouse never knew them |
 
 ## Log
 
@@ -265,3 +278,22 @@ Every check of phase 0 again: exit 0. Tests: 3,583 pass, 0 fail. `pnpm build:ci`
 | Public answers without `source` and `barcodes` | `catalog/product.collection.integration.test.ts` |
 
 Not tested: a real answer of Neshan. It needs a server key in `NESHAN_API_KEY`; without one the address of a point stays empty and the form works.
+
+### Phase 3
+
+Run on an empty shop with the seed level `essential`.
+
+| Fact | Expected | Found |
+| --- | --- | --- |
+| Rows, groups | 5,894 and 21 | the same |
+| Stock positive, negative, zero | 419, 844, 4,631 | the same |
+| Price under 1,000 Rial | 18 | the same |
+| Weighed, «دخانیات» | 68, 201 | the same |
+| Repeated names | 6 | the same |
+| Rows with a bad barcode | not stated | 11, reported |
+
+- First real run: 5,894 products, 5,894 distinct links, 9 categories, 5,550 with a category, 418 published on the local shop, 25 s.
+- Second real run: nothing created, updated or published, the same rows, 2 s.
+- «دخانیات»: all drafts.
+- Tests: 20 of the command, 4 of the stock count.
+- Checks of phase 0: exit 0 each. Tests: 3,699 pass, 0 fail (api 247, cms 1,652, web 1,437, contracts 83, observability 17, schema 263). `pnpm build:ci`: exit 0.

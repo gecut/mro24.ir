@@ -9,6 +9,7 @@ import {
   contactChannelsTags,
   faqTags,
   globalTags,
+  importTags,
   navigationTags,
   pageTags,
   productDocumentTags,
@@ -154,6 +155,16 @@ test("a sale of a large part of the shop clears the whole storefront with one ta
 
   assert.equal(saleBoundaryTags(products.slice(1,),).length, 201,);
   assert.deepEqual(saleBoundaryTags(products,), ["storefront"],);
+},);
+
+test("an import clears what it changed for visitors: nothing, a few products, or the whole storefront", () => {
+  assert.deepEqual(importTags({ hasNewCategories: false, productIds: [], },), [],);
+  assert.deepEqual(importTags({ hasNewCategories: true, productIds: [], },), ["categories"],);
+  assert.deepEqual(importTags({ hasNewCategories: false, productIds: [7], },), [...allLists, ...shownProduct],);
+  assert.deepEqual(
+    importTags({ hasNewCategories: true, productIds: Array.from({ length: 101, }, (_, index,) => index,), },),
+    ["storefront"],
+  );
 },);
 
 test("new numbers of sales clear the lists of the best sellers", () => {

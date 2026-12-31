@@ -67,12 +67,13 @@ COPY --from=builder --chown=nextjs:nodejs /app/apps/cms/.next/static ./apps/cms/
 COPY --from=builder --chown=nextjs:nodejs /app/apps/cms/public ./apps/cms/public
 COPY --from=builder --chown=nextjs:nodejs /app/apps/cms/public /app/public
 
-# The same image runs the Payload CLI: the migrations and the seed levels essential and catalog
+# The same image runs the Payload CLI: the migrations, the seed levels essential and catalog, and the import from the warehouse
 COPY --from=builder --chown=nextjs:nodejs /app/package.json /app/pnpm-workspace.yaml /app/pnpm-lock.yaml ./
 COPY --from=builder --chown=nextjs:nodejs /app/packages ./packages
 COPY --from=builder --chown=nextjs:nodejs /app/apps/cms/package.json /app/apps/cms/tsconfig.json ./apps/cms/
 COPY --from=builder --chown=nextjs:nodejs /app/apps/cms/src ./apps/cms/src
 COPY --from=builder --chown=nextjs:nodejs /app/apps/cms/scripts/seed ./apps/cms/scripts/seed
+COPY --from=builder --chown=nextjs:nodejs /app/apps/cms/scripts/warehouse ./apps/cms/scripts/warehouse
 COPY --from=builder --chown=nextjs:nodejs /app/apps/cms/node_modules ./apps/cms/node_modules
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules ./node_modules
 

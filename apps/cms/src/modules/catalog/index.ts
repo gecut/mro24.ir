@@ -15,5 +15,5 @@ export { recentlySoldItems } from "./recent-sales.service";
 export { saleBoundariesJob } from "./sale-boundaries.job";
 export { salesScoreJob } from "./sales-score.job";
 export { classifyStockError, StockError, stockOperationError } from "./stock.errors";
-export { adjustStock, releaseOrderStock } from "./stock.service";
+export { adjustStock, applyStockCounts, releaseOrderStock } from "./stock.service";
 export { Tags } from "./tag.collection";

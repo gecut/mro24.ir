@@ -15,6 +15,7 @@
     "migrate": "PAYLOAD_CONFIG_PATH='src/payload.config.ts' payload migrate",
     "db:reset": "bun scripts/reset-db.ts",
     "seed": "pnpm payload run scripts/seed/index.ts",
+    "warehouse": "pnpm payload run scripts/warehouse/index.ts --",
     "generate:types": "pnpm payload generate:types",
     "generate:importmap": "pnpm payload generate:importmap"
   },

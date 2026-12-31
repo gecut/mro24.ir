@@ -1,4 +1,4 @@
-import type { Payload } from "payload";
+import type { Payload, PayloadRequest } from "payload";
 
 import { createHmac, randomInt, randomUUID } from "node:crypto";
 
@@ -198,6 +198,8 @@ export async function createFixtureOrder(
     items: Array<{ quantity: number; variant: ProductVariant }>;
     paymentDeadline?: string;
     paymentMode?: Order["shippingMethodSnapshot"]["paymentMode"];
+    /** Writes the order in the transaction of this request. */
+    req?: PayloadRequest;
     shippingProvider?: Order["shippingMethodSnapshot"]["provider"];
     status?: Order["status"];
     taxSnapshot?: Order["taxSnapshot"];
@@ -242,6 +244,7 @@ export async function createFixtureOrder(
       ...("taxSnapshot" in input ? { taxSnapshot: input.taxSnapshot, } : {}),
     },
     overrideAccess: true,
+    req: input.req,
   });
 
   for (const item of input.items) {
@@ -273,6 +276,7 @@ export async function createFixtureOrder(
         variant: item.variant.id,
       },
       overrideAccess: true,
+      req: input.req,
     });
   }
 

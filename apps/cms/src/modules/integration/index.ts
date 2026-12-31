@@ -6,6 +6,7 @@ export {
   contactChannelsTags,
   faqTags,
   globalTags,
+  importTags,
   navigationTags,
   pageTags,
   productDocumentTags,
