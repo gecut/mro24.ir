@@ -367,8 +367,9 @@ The owner wants the courier (`پیک`) fee set by geography, drawn on a Neshan m
 - **Pure logic** (`packages/schema`, test first): a haversine `distance.util`, and courier zones folded into `shipping-policy.service.ts`. The context carries the address point. A courier method with rings is offered only when the point falls in a ring; its cost is that ring's fee (the smallest ring whose radius covers the distance). Without rings the method keeps its city and flat-price behaviour. The free-above rule still applies to the ring fee.
 - **Seams.** `_resolve.service.ts` passes the address point into the shipping context; the checkout contract carries it; the storefront shows the computed courier fee for the chosen address. City-based availability is unchanged for post and tipax.
 - **Panel.** The courier method's form has a «محدوده‌های پیک روی نقشه» section with the shop point (`originLat`, `originLng`) and the rings (radius + fee), hand-editable and fully working. The visual Neshan drawing widget over these fields is deferred: its SDK and tiles come from hosts the cloud proxy refuses and need a key, so it cannot be built or verified here. The owner adds it, or draws on it, on a deployment with a key; the hand-editable fields are the always-working path (the earlier Neshan decisions: the map is a help, never a condition).
-- **Shipping reduced to one shop.** The owner asked to keep only in-city courier and shop pickup: the provider field offers only those two and the seed holds only courier, while the full provider tuple stays for older order snapshots and the lifecycle rules. The city and province fields are hidden (legacy), since the courier is priced by its zones and pickup needs no area.
-- **Owner decisions taken:** rings are concentric around one shop point; each ring has one flat fee; overlapping is resolved by the smallest covering ring; a point with no ring (or an address with no point) does not offer the courier.
+- **Shipping reduced to one shop.** The owner asked to keep only in-city courier and shop pickup: the provider field offers only those two and the seed holds only courier, while the full provider tuple stays for older order snapshots and the lifecycle rules.
+- **Owner decisions taken:** rings are concentric around one shop point; each ring has one flat fee. Chosen while building: the smallest covering ring wins; an address beyond the rings or without a point is not offered the courier, and the checkout asks for the missing point; the free-shipping sum also covers a ring fee.
+- **After the review:** an active courier must name its area (rings, or cities and provinces with one price), and rings need `NESHAN_WEB_KEY`. The city and province fields are shown again while there are no rings. The seed leaves the courier off.
 
 Blocked here: `api.neshan.org` and the Neshan map CDN are refused by the cloud proxy and no key is set, so the map's own rendering, drawing and geocoding are not run in this environment. The data model, the fee and availability logic, and the checkout integration are built and unit-tested; the owner verifies the live map on a deployment with a key.
 
@@ -501,13 +502,16 @@ The remote license kill-switch of `apps/web`, in one module `src/modules/license
 | License unit tests (`bun test src/modules/license`) | 19 pass, 0 fail: verify (signature, schema, shop, freshness, bad key), the grace/fail state machine, the latency map |
 | `apps/web` full `bun test` | 1,448 pass, 0 fail (1,429 before + 19) |
 | `check-types`, `lint`, `check-workspace-boundaries`, `check-cycles`, `check-nexload-adoption`, `check-doctrine-names`, `check-design-tokens` | exit 0 each |
-| `pnpm build:ci` | exit 0; the async root layout and the license imports build |
-| End-to-end over real HTTP with a real ed25519 key | `0 → normal`, `-1 → suspend`, `250 → delay(250)`; 7 h stale `→ delay(2000)`; 80 h stale `→ suspend`; a healthy body checked against another key `→ rejected:signature` |
+| `pnpm build:ci` | not seen to its end in that run; exit 0 in the review afterwards |
+| The pure helpers with a temporary script and a real ed25519 key (not the module, and no page) | `0 → normal`, `-1 → suspend`, `250 → delay(250)`; 7 h stale `→ delay(2000)`; 80 h stale `→ suspend`; a healthy body checked against another key `→ rejected:signature` |
 | No slowdown with `LICENSE_ENFORCE` off (rig, phone, vs the build before this module) | home LCP 3,176 → 3,152, listing 3,100 → 3,088, product 3,012 → 3,008, article 2,800 → 2,744, cart 2,752 → 2,796; scriptKb and CLS unchanged |
 
-- The verdict is a render-time input, not a per-request call: the poller and every cache purge resolve the state off the render path, and the layout reads a stored value with no `Date.now`, so a cached page stays static.
-- Health endpoints are route handlers under `app/api`, which no layout wraps, so suspend and delay never reach them.
-- Not executed, reasoned from the unit tests and the exhaustive `match`: the on-case render of the suspended page and the awaited delay inside a running production server. The threat model is commercial leverage, not DRM, so this was not built out to a full on-case e2e.
+**Correction.** A review ran this module with `LICENSE_ENFORCE=on` for the first time, on the production build: a verdict of `-1` changed no page. The state was a variable of the module, and the build made three copies of it. The awaited delay in the root layout also broke the render of stored pages. The repair, and what the same run shows now:
+
+- The state stands on `globalThis`. The layout asks a cached read with the tag `storefront` (`isShopSuspended`), and the delay moved to `realVisit()`, where pages for one visitor begin.
+- `-1`: the notice on all 13 kinds of pages that were asked, the login and a missing address too; health answers 200. `1500`: cart, checkout, orders and both result pages wait 1.5 s, stored pages do not. `0`: everything is back. No refused render in the log.
+- A restart after a suspension opens the shop again. An answer with another nonce is rejected 17 of 17 times; with short windows the shop then slows down and is suspended.
+- Limits: the grace time starts again with each restart, a suspended page answers 200, and the central server itself does not exist yet.
 
 ## Remaining route (re-phased 2026-12-31, after the license and courier-zone changes)
 

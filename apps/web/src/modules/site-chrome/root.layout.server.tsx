@@ -1,9 +1,8 @@
 import type { Metadata, Viewport } from "next";
 
 import { shopFont } from "@shop-font";
-import { match } from "ts-pattern";
 
-import { latencyMsFor, readLicenseState, SuspendedPage } from "@/modules/license/server";
+import { isShopSuspended, SuspendedPage } from "@/modules/license/server";
 import { BRAND_NAME, storeDescription, storeTitle } from "@/shared/lib";
 import "@/styles/globals.css";
 import { clientEnv, webEnv } from "@/shared/lib/server";
@@ -47,18 +46,8 @@ export const rootLayoutViewport: Viewport = {
 };
 
 export async function RootLayout({ children }: { children: React.ReactNode }) {
-  // The remote license verdict, read once off the per-visitor path: readLicenseState keeps no clock, so a cached render
-  // stays static. The latency is applied at render time only (a positive verdict), and a suspended shop shows the notice
-  // in place of the whole site. With enforcement off the state is always normal, so this is a no-op.
-  const licenseState = readLicenseState();
-  const licenseLatencyMs = latencyMsFor(licenseState);
-
-  if (licenseLatencyMs > 0) await new Promise((resolve) => setTimeout(resolve, licenseLatencyMs));
-
-  const content = match(licenseState)
-    .with({ kind: "suspend" }, () => <SuspendedPage />)
-    .with({ kind: "delay" }, { kind: "normal" }, () => children)
-    .exhaustive();
+  // A cached read, so a page stays stored; the license clears them all when this changes.
+  const isSuspended = await isShopSuspended();
 
   return (
     <html
@@ -70,7 +59,7 @@ export async function RootLayout({ children }: { children: React.ReactNode }) {
       lang="fa-IR"
     >
       <body className="bg-background text-foreground min-h-svh overflow-x-clip font-sans">
-        {content}
+        {isSuspended ? <SuspendedPage /> : children}
         <AnalyticsScript settings={clientEnv.analytics} />
       </body>
     </html>

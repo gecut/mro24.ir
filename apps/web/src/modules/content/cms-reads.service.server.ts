@@ -6,7 +6,7 @@ import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 
 import { isPossibleSlug, safeDecodeSlug } from "@/shared/lib";
-import { cms, isProductionBuild, logWebError } from "@/shared/lib/server";
+import { cms, isProductionBuild, logWebError, realVisit } from "@/shared/lib/server";
 import { isDefinedError } from "@nexload-sdk/payload-operations/errors";
 
 import type { LegalPageKey, SiteChrome } from "./site-chrome.types";
@@ -215,7 +215,7 @@ export async function getArticles(query: ArticlesQuery = {}) {
 /** The articles of a view that nobody else asks for. Not cached: free text of a visitor is no cache key. */
 export async function searchArticles(query: ArticlesQuery & { q?: string }) {
   // Only for a real visit, as in `getListing` of the shop.
-  await connection();
+  await realVisit();
 
   return readArticles(query);
 }

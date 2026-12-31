@@ -1,95 +1,92 @@
 import "server-only";
 import { CACHE_TAGS } from "@repo/contracts/cache-tags";
-import { match } from "ts-pattern";
 
 import { licenseEnv, logWebWarn, webEnv, webLogger } from "@/shared/lib/server";
 import { createRevalidator } from "@nexload-sdk/payload-revalidate";
 
-import type { LicenseState } from "./state.util";
-
 import { fetchSignedVerdict } from "./central-client.service.server";
-import { advanceLicenseState, readLicenseState, recordVerdict } from "./state.service.server";
+import { advanceLicenseState, licenseMemory } from "./state.service.server";
 import { verifyVerdict } from "./verify-verdict.util";
 
 const log = webLogger("license");
 
-function stateKey(state: LicenseState): string {
-  return match(state)
-    .with({ kind: "delay" }, ({ ms }) => `delay:${ms}`)
-    .with({ kind: "normal" }, { kind: "suspend" }, ({ kind }) => kind)
-    .exhaustive();
-}
+const since = (startedAt: number) => Math.round(performance.now() - startedAt);
 
-async function pullVerdict(startedAt: number): Promise<void> {
-  if (!licenseEnv.centralUrl || !licenseEnv.shopId || !licenseEnv.publicKeyBase64) {
+/** The value of a verified verdict, or undefined when there is none. Logs why. */
+async function pullValue(): Promise<number | undefined> {
+  const startedAt = performance.now();
+
+  try {
+    const nonce = crypto.randomUUID();
+    const signed = await fetchSignedVerdict(nonce);
+    const check = await verifyVerdict(signed.payload, signed.signature, {
+      nonce,
+      now: Date.now(),
+      publicKeyBase64: licenseEnv.publicKeyBase64,
+      shopId: licenseEnv.shopId,
+    });
+
+    if (check.ok) return check.verdict.value;
     logWebWarn(
-      { component: "license", durationMs: 0, event: "web.license.misconfigured" },
-      new Error("LICENSE_ENFORCE is on but the central URL, shop id or public key is missing"),
-      "The license check is on but not configured; the shop runs on its grace window",
-    );
-
-    return;
-  }
-
-  const signed = await fetchSignedVerdict(crypto.randomUUID());
-  const check = await verifyVerdict(signed.payloadText, signed.signatureBase64, {
-    now: Date.now(),
-    publicKeyBase64: licenseEnv.publicKeyBase64,
-    shopId: licenseEnv.shopId,
-  });
-
-  if (!check.ok) {
-    logWebWarn(
-      { component: "license", durationMs: Math.round(performance.now() - startedAt), event: "web.license.verdict_rejected", reason: check.reason },
+      { component: "license", durationMs: since(startedAt), event: "web.license.verdict_rejected", outcome: "failure", reason: check.reason },
       new Error(`The license verdict was rejected: ${check.reason}`),
       "A license verdict was rejected; the shop keeps its grace window",
     );
-
-    return;
-  }
-
-  recordVerdict(check.verdict.value, Date.now());
-  log.info(
-    { durationMs: Math.round(performance.now() - startedAt), event: "web.license.verdict_applied", outcome: "success", value: check.verdict.value },
-    "A new license verdict was applied",
-  );
-}
-
-/**
- * Fetches, verifies and records a verdict, then advances the grace clock and, when the applied state changed, clears the
- * cached storefront pages so they re-render with the new state. Best-effort: it never throws into its callers (the
- * poller and the revalidate door), and with enforcement off it does nothing.
- */
-export async function refreshVerdict(): Promise<void> {
-  if (!licenseEnv.enforce) return;
-
-  const startedAt = performance.now();
-  const before = stateKey(readLicenseState());
-
-  try {
-    await pullVerdict(startedAt);
   } catch (error) {
     logWebWarn(
-      { component: "license", durationMs: Math.round(performance.now() - startedAt), event: "web.license.refresh_failed" },
+      { component: "license", durationMs: since(startedAt), event: "web.license.refresh_failed", outcome: "failure" },
       error,
       "The license server could not be reached; the shop keeps its grace window",
     );
   }
 
-  // Always advance, even on a failed fetch, so a blocked central server still escalates over time.
-  advanceLicenseState(Date.now());
-  const after = stateKey(readLicenseState());
+  return undefined;
+}
 
-  if (after === before) return;
+/**
+ * Clears the stored pages when the shop is suspended or opens again. A delay clears none: it stands in no stored page. The first time after a start it always
+ * does: the pages on the disk may come from before a restart. A failed message is sent again by the next refresh.
+ */
+async function publishState(): Promise<void> {
+  const memory = licenseMemory();
+  const isSuspended = memory.applied.kind === "suspend";
+
+  if (memory.published === isSuspended) return;
+  const startedAt = performance.now();
 
   try {
     await createRevalidator({ secret: webEnv.revalidationSecret, url: webEnv.ownOrigin }).send({ tags: [CACHE_TAGS.storefront] });
-    log.info({ durationMs: 0, event: "web.license.state_changed", from: before, outcome: "success", to: after }, "The license state changed; the storefront pages were cleared");
+    memory.published = isSuspended;
+    log.info(
+      { durationMs: since(startedAt), event: "web.license.state_published", outcome: "success", state: memory.applied.kind },
+      "The storefront pages were cleared for the license state",
+    );
   } catch (error) {
     logWebWarn(
-      { component: "license", durationMs: 0, event: "web.license.revalidate_failed" },
+      { component: "license", durationMs: since(startedAt), event: "web.license.publish_failed", outcome: "failure" },
       error,
-      "The license state changed but the storefront pages could not be cleared",
+      "The storefront pages could not be cleared for the license state; the next refresh tries again",
     );
   }
+}
+
+async function refresh(): Promise<void> {
+  const value = await pullValue();
+
+  advanceLicenseState(Date.now(), value);
+  await publishState();
+}
+
+/**
+ * Asks for a verdict, applies it and clears the pages when the state changed. It never throws into its callers (the poller
+ * and the revalidate door). Calls that arrive during a refresh share it: an import sends many messages, and the message of
+ * `publishState` itself comes back through that door.
+ */
+export function refreshVerdict(): Promise<void> {
+  if (!licenseEnv.enforce) return Promise.resolve();
+  const memory = licenseMemory();
+
+  return memory.refresh ??= refresh().finally(() => {
+    memory.refresh = null;
+  });
 }

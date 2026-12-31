@@ -5,6 +5,7 @@ export { cms } from "./cms.adapter.server";
 export { licenseEnv, webEnv } from "./env.constants.server";
 export { knownListings, productSlugOf, rememberListing, rememberProductAddress } from "./known-addresses.service.server";
 export { logWebError, logWebWarn, webLogger, webTraceId } from "./logging.service.server";
+export { realVisit, setVisitDelay } from "./real-visit.service.server";
 export {
   articleJsonLd,
   articleMetadata,

@@ -3,12 +3,11 @@ import type { Metadata } from "next";
 import { navigation } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
-import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { getSiteChrome } from "@/modules/content/server";
 import { forwardedCookieHeader, hasSessionCookie } from "@/shared/lib";
-import { logWebError, serverApi, webTraceId } from "@/shared/lib/server";
+import { logWebError, realVisit, serverApi, webTraceId } from "@/shared/lib/server";
 
 import type { CartData } from "./_state.types";
 
@@ -54,7 +53,7 @@ async function loadSeedCart(traceId: string): Promise<CartData | null> {
 async function ServerCart() {
   // Only a visit reads the cart: many links lead here, and none of their prefetches may ask the API.
   await navigation();
-  await connection();
+  await realVisit();
   const [cookieStore, requestHeaders] = await Promise.all([cookies(), headers()]);
 
   if (forwardedCookieHeader(cookieStore.getAll()) === null) return <CartSeed cart={emptyCart} />;

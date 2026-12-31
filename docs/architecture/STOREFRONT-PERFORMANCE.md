@@ -39,11 +39,16 @@ leaves the stored page, changes only the results: a half-typed price, an open fo
   that part over it. Turn only `NOT_FOUND` into `null`, inside the cached function (`getProduct` in
   `apps/web/src/modules/catalog/storefront.service.server.ts` is the pattern).
 - **Read the CMS only through a cached function.** An uncached read breaks the prerender: the address answers 500.
-- **An uncached read on any page starts with `await connection()`.** Next.js also renders ahead for links and ends such a read
+- **An uncached read on any page starts with `await realVisit()`** (`shared/lib/real-visit.service.server.ts`; it calls `connection()`). Next.js also renders ahead for links and ends such a read
   halfway; the log would fill with errors of a healthy CMS (`getListing`).
 - **Log nothing outside a `"use cache"` function.** A log line reads the clock and a random id, and that breaks the prerender.
 - **`usePathname()` and `useSearchParams()` suspend** in a shell whose address is not known yet. For chrome use
   `PathnameBoundary`; for a form that needs one parameter use `useAddressParam`.
+- **Never wait on a timer in a layout or a stored page.** The prerender refuses it, and the old page stays. The license delays
+  a page only in `realVisit()`, so a stored page never waits; its suspension is a cached read in the root layout
+  (`isShopSuspended`) that carries the tag `storefront`, and a change clears every page once.
+- **State that two parts of the server share stands on `globalThis`.** The build puts a module into several bundles, so a
+  variable of the module is a separate one for `instrumentation.ts`, a route handler and a page.
 - **`catch` around a call of the API needs `unstable_rethrow(error)` first.** Next.js ends calls of a prerender with an error of
   its own.
 

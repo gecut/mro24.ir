@@ -1,6 +1,6 @@
 import "server-only";
 
-import { licenseEnv, webLogger } from "@/shared/lib/server";
+import { licenseEnv, logWebWarn, webLogger } from "@/shared/lib/server";
 
 import { refreshVerdict } from "./refresh-verdict.service.server";
 
@@ -11,6 +11,13 @@ import { refreshVerdict } from "./refresh-verdict.service.server";
  */
 export function startLicensePoll(): void {
   if (!licenseEnv.enforce) return;
+  if (!licenseEnv.centralUrl || !licenseEnv.shopId || !licenseEnv.publicKeyBase64) {
+    logWebWarn(
+      { component: "license", durationMs: 0, event: "web.license.config_rejected", outcome: "failure" },
+      new Error("LICENSE_ENFORCE is on but the central URL, shop id or public key is missing"),
+      "The license check is on but not configured; the shop runs on its grace window",
+    );
+  }
 
   void refreshVerdict();
 

@@ -1,10 +1,9 @@
 import { CACHE_TAGS } from "@repo/contracts/cache-tags";
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { connection } from "next/server";
 
 import { isPossibleSlug, safeDecodeSlug } from "@/shared/lib";
-import { cms, rememberProductAddress } from "@/shared/lib/server";
+import { cms, realVisit, rememberProductAddress } from "@/shared/lib/server";
 import { isDefinedError } from "@nexload-sdk/payload-operations/errors";
 
 import type { CatalogState } from "./_state.util";
@@ -104,7 +103,7 @@ export async function getListing(state: CatalogState, facets: Facets) {
 
   if (isSharedView(state, facets)) return getCatalog(query);
   // Only for a real visit: Next.js also renders ahead, and would end the read halfway with an error in the log.
-  await connection();
+  await realVisit();
 
   return readCatalog(query);
 }

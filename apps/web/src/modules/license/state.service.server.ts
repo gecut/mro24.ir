@@ -1,53 +1,73 @@
 import "server-only";
+import { CACHE_TAGS } from "@repo/contracts/cache-tags";
+import { cacheLife, cacheTag } from "next/cache";
 
-import { licenseEnv } from "@/shared/lib/server";
+import { licenseEnv, setVisitDelay } from "@/shared/lib/server";
 
 import type { LicenseState } from "./state.util";
 
+import { latencyMsFor } from "./apply-latency.util";
 import { DEGRADE_LATENCY_MS } from "./license.constants";
 import { resolveLicenseState } from "./state.util";
 
+type LicenseMemory = {
+  applied: LicenseState;
+  lastValidAt: null | number;
+  lastValue: null | number;
+  /** Whether the stored pages were last cleared for a suspended shop; null until the first time after a start. */
+  published: boolean | null;
+  /** The refresh that is under way, for callers that arrive meanwhile. */
+  refresh: null | Promise<void>;
+  startedAt: number;
+};
+
+const memoryKey = Symbol.for("web.license.memory");
+const shared = globalThis as { [memoryKey]?: LicenseMemory };
+
 /**
- * The in-memory license state of this process. It is the only place that reads the clock, and only off the render path:
- * the poller and the revalidate door call `recordVerdict`/`advanceLicenseState` with a time, and the layout calls
- * `readLicenseState`, which returns the last resolved state without a dynamic API so a cached render stays static.
+ * The license memory of this process. It stands on `globalThis`, because the build puts this module into several bundles
+ * (the poller, the revalidate door, the layout), and a variable of the module would be a separate one in each of them.
  */
+export function licenseMemory(): LicenseMemory {
+  return shared[memoryKey] ??= {
+    applied: { kind: "normal" },
+    lastValidAt: null,
+    lastValue: null,
+    published: null,
+    refresh: null,
+    startedAt: Date.now(),
+  };
+}
 
-const startedAt = Date.now();
+/** Resolves the state at `now`, with a new verified value or without one: a blocked central server still escalates over time. */
+export function advanceLicenseState(now: number, value?: number): LicenseState {
+  const memory = licenseMemory();
 
-let lastValue: number | null = null;
-let lastValidAt: number | null = null;
-let appliedState: LicenseState = { kind: "normal" };
-
-function config() {
-  return {
+  if (value !== undefined) {
+    memory.lastValue = value;
+    memory.lastValidAt = now;
+  }
+  memory.applied = resolveLicenseState({ ...memory, now }, {
     degradeLatencyMs: DEGRADE_LATENCY_MS,
     enforce: licenseEnv.enforce,
     graceMs: licenseEnv.graceMs,
     hardGraceMs: licenseEnv.hardGraceMs,
-  };
+  });
+
+  setVisitDelay(latencyMsFor(memory.applied));
+
+  return memory.applied;
 }
 
-function recompute(now: number): LicenseState {
-  appliedState = resolveLicenseState({ lastValidAt, lastValue, now, startedAt }, config());
+/**
+ * Whether the notice stands in place of the shop. A cached read with the tag of the whole storefront: it gives that tag to
+ * every page, also to one that reads nothing from the CMS, such as the login, so a new state clears all of them.
+ */
+export async function isShopSuspended(): Promise<boolean> {
+  "use cache";
 
-  return appliedState;
-}
+  cacheLife("content");
+  cacheTag(CACHE_TAGS.storefront);
 
-/** Stores a verified verdict and re-resolves the applied state. `now` comes from the caller, never from the render path. */
-export function recordVerdict(value: number, now: number): LicenseState {
-  lastValue = value;
-  lastValidAt = now;
-
-  return recompute(now);
-}
-
-/** Re-resolves the applied state at `now` without a new verdict, so a blocked central server still escalates over time. */
-export function advanceLicenseState(now: number): LicenseState {
-  return recompute(now);
-}
-
-/** The state the storefront should apply right now. Render-safe: it reads no clock and no dynamic API. */
-export function readLicenseState(): LicenseState {
-  return appliedState;
+  return licenseMemory().applied.kind === "suspend";
 }

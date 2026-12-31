@@ -92,6 +92,8 @@ services:
       NODE_OPTIONS: --max-old-space-size=576
       CMS_HEALTHCHECK_TOKEN: ${CMS_HEALTHCHECK_TOKEN:-}
       CDN_URL: ${CDN_URL:?CDN_URL is required}
+      # The CMS only asks if it is set: the rings of the courier need the map of the storefront.
+      NESHAN_WEB_KEY: ${NESHAN_WEB_KEY:-}
       WEB_URL: ${WEB_URL:-http://web:3000}
       MEILISEARCH_URL: ${MEILISEARCH_URL:-http://meilisearch:7700}
       MEILISEARCH_API_KEY: ${MEILISEARCH_API_KEY:-}
@@ -231,6 +233,14 @@ services:
       SITE_URL: ${SITE_URL:?SITE_URL is required}
       # Optional. Without it the address form has no map.
       NESHAN_WEB_KEY: ${NESHAN_WEB_KEY:-}
+      # Optional: the remote license of the vendor. `off` makes no call.
+      LICENSE_ENFORCE: ${LICENSE_ENFORCE:-off}
+      LICENSE_CENTRAL_URL: ${LICENSE_CENTRAL_URL:-}
+      LICENSE_SHOP_ID: ${LICENSE_SHOP_ID:-}
+      LICENSE_PUBLIC_KEY: ${LICENSE_PUBLIC_KEY:-}
+      LICENSE_POLL_INTERVAL_MS: ${LICENSE_POLL_INTERVAL_MS:-300000}
+      LICENSE_GRACE_MS: ${LICENSE_GRACE_MS:-21600000}
+      LICENSE_HARD_GRACE_MS: ${LICENSE_HARD_GRACE_MS:-259200000}
       WEB_REVALIDATION_SECRET: ${WEB_REVALIDATION_SECRET:?WEB_REVALIDATION_SECRET is required}
       WEB_HEALTHCHECK_TOKEN: ${WEB_HEALTHCHECK_TOKEN:-}
     healthcheck:

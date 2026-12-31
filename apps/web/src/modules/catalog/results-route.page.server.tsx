@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { isShopSuspended } from "@/modules/license/server";
+
 import { readCatalogState } from "./_state.util";
 import { ListingPage } from "./listing.page.server";
 import { listingMetadata } from "./metadata.service.server";
@@ -15,6 +17,9 @@ function toUrlSearchParams(params: SearchParams): URLSearchParams {
 }
 
 export async function generateResultsRouteMetadata({ searchParams }: ResultsRouteProps): Promise<Metadata> {
+  // A suspended page reads nothing of the visit, and Next.js refuses to store one whose metadata alone does.
+  if (await isShopSuspended()) return { robots: { follow: true, index: false } };
+
   return { ...await listingMetadata(readCatalogState(toUrlSearchParams(await searchParams))), robots: { follow: true, index: false } };
 }
 
