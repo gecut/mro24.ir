@@ -508,3 +508,13 @@ The remote license kill-switch of `apps/web`, in one module `src/modules/license
 - The verdict is a render-time input, not a per-request call: the poller and every cache purge resolve the state off the render path, and the layout reads a stored value with no `Date.now`, so a cached page stays static.
 - Health endpoints are route handlers under `app/api`, which no layout wraps, so suspend and delay never reach them.
 - Not executed, reasoned from the unit tests and the exhaustive `match`: the on-case render of the suspended page and the awaited delay inside a running production server. The threat model is commercial leverage, not DRM, so this was not built out to a full on-case e2e.
+
+## Remaining route (re-phased 2026-12-31, after the license and courier-zone changes)
+
+The path changed a lot (phases 8 and 9 were added). What is left, in order:
+
+- **R1 — Storefront end to end on the new shipping model.** Confirm in the browser: the address form takes a free city (the delivery area is open now that the courier has no city list), the checkout offers the courier with its zone fee for an address inside a ring and not for one beyond the rings, and pickup still works.
+- **R2 — Module smoke (old phase 7).** One pass per module: sign-in, cart, checkout, payment, orders, search, wishlist, stock alert, review, return, contact, and platform (a CMS edit reaches the storefront, health answers).
+- **R3 — Panel review (old phase 6).** A table of screen, role, result and fix, the courier zone form included.
+- **R4 — Close the look (old phase 4).** The checkable look leftovers and a fresh home measurement; mark the plan's phase-4 table rows.
+- **R5 — Handover (old phase 10).** The final report, and every check plus build:ci once more.
