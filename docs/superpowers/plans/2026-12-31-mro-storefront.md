@@ -239,7 +239,7 @@ Left-overs to clean before phase 4 closes:
 
 ### Continue in the cloud
 
-The owner moved the work to the cloud on 2026-12-31, before the end of phase 4. The rest of phase 4 and phases 5 to 8 run there. When the owner says "continue": read this plan, rebuild the environment, run the checks once and compare them with the log below, finish phase 4 against `docs/demo-archive`, then go on through phase 8.
+The owner moved the work to the cloud on 2026-12-31, before the end of phase 4. The rest of phase 4 and phases 5 to 9 run there. When the owner says "continue": read this plan, rebuild the environment, run the checks once and compare them with the log below, finish phase 4 against `docs/demo-archive`, then go on through phase 9.
 
 Commits and pushes go to `feat/mro-storefront` only (the cloud session of 2026-12-31 has its own branch, `feat/mro-storefront-n773de`). Every other hard stop holds: no pull request, no push to `main`, no image, no deploy, no real SMS or payment.
 
@@ -282,7 +282,7 @@ node scripts/stack/pair.cjs .stack/pair.png 2000 .stack/now/home-390.png .stack/
 
 `STEPS=$PWD/scripts/stack/steps/demo.cjs` fills its cart and opens its sheets. The folder leaves the repository when phase 4 is closed.
 
-The business context and the data design of DEMO are not in the archive. What phases 5 to 8 need from them stands in this plan: the data mapping, the features and the review focus.
+The business context and the data design of DEMO are not in the archive. What phases 5 to 9 need from them stands in this plan: the data mapping, the features and the review focus.
 
 #### Environment variables
 
@@ -333,9 +333,35 @@ One quick pass per module in the browser, on imported data or a separate `demo` 
 
 **Done when:** each row has evidence or a named blocker. Failures are fixed with a regression test.
 
-### Phase 8: handover
+### Phase 8: remote license kill-switch (apps/web)
 
-- Every check of phase 0 again, and `pnpm build:ci`.
+The vendor keeps remote control of a storefront after it runs on the customer's own server. A central vendor server returns one signed verdict number: `-1` shows a full-screen suspended page in place of the site, `0` is normal, `> 0` adds that many milliseconds of artificial server-render latency. The verdict is refreshed on every cache purge and on a periodic poll, and never on the per-visitor render path.
+
+Scope and threat model: the customer has root and the source, so a determined operator can patch the check out — that is out of scope and not worth more effort. The signature and the freshness window defeat only the cheap attacks: a fake local server that answers `0`, or a replay of a captured healthy answer. This is commercial leverage, not DRM.
+
+One self-contained module `apps/web/src/modules/license/`, server-only. No new runtime dependency: WebCrypto for the ed25519 check, `zod` for the payload. Feature and look split: the enforcement logic (`.util`, `.service.server`, `.job.server`) is apart from the suspended-page look (`.page` + token CSS). New behaviour gets its test first.
+
+- `verdict.schema.ts` (zod): `{ shopId: string, value: int ≥ -1, issuedAt: ISO, expiresAt: ISO, nonce: string }`.
+- `verify-verdict.util.ts` (+test): ed25519 over the exact payload text with the embedded public key, then freshness (`expiresAt` not past) and `shopId` match. Pure; rejects on any failure. Fixtures sign with a generated key pair.
+- `license-state.util.ts` (+test): the pure grace/fail machine. From the last verified value, the time of the last valid verdict, the boot time and `now`, it resolves `normal | delay(ms) | suspend`. Within `LICENSE_GRACE_MS` it keeps the last state; past it, it escalates to a degrade latency; past `LICENSE_HARD_GRACE_MS` it suspends. With `enforce` off it is always `normal`. With no verdict ever, the clock runs from boot.
+- `apply-latency.util.ts` (+test): the delay in ms to apply for a state.
+- `license-state.service.server.ts`: the in-memory singleton (last value, times, resolved state) and the only clock. The getter returns the stored resolved state and calls no dynamic API (`Date.now`, `crypto.randomUUID`), so a cached render stays static; time is read only off the render path, in record and poll.
+- `license-client.service.server.ts`: POST `{ shopId, nonce }` to `LICENSE_CENTRAL_URL`, short timeout, logged. External input, verified before trust.
+- `refresh-verdict.service.server.ts`: fetch → verify → record, always advance the state to now; if the applied state changed, revalidate `CACHE_TAGS.storefront` so cached pages re-render. Best-effort, never throws into callers.
+- `license-poll.job.server.ts`: a loop on `LICENSE_POLL_INTERVAL_MS`, started from `instrumentation.ts register()` beside `startWarmUp()`, nodejs-only, fire-and-forget, never delays boot or the health check.
+- `suspended.page.tsx` + `_suspended-notice.comp.tsx`: a full-screen server-rendered notice, design tokens only, white ground, RTL, Persian.
+
+Three seams: `instrumentation.ts` starts the poller; `revalidate.endpoint.server.ts` also kicks `void refreshVerdict()` on every purge; `root.layout.server.tsx` reads the state once and, with `match().exhaustive()`, renders the suspended page instead of the children for `suspend`, awaits the delay then the children for `delay`, or the children for `normal`. No network call in render. Health lives in route handlers under `app/api`, which no layout wraps, so suspend and delay never touch it.
+
+Env, added to the web t3 server schema (`env.constants.server.ts`), exposed as `licenseEnv`: `LICENSE_ENFORCE` (`off|on`, default `off`, so dev, test and CI are untouched), `LICENSE_CENTRAL_URL`, `LICENSE_SHOP_ID`, `LICENSE_PUBLIC_KEY` (base64 ed25519, not a secret), `LICENSE_POLL_INTERVAL_MS` (default 300000), `LICENSE_GRACE_MS` (default 21600000, 6h), `LICENSE_HARD_GRACE_MS` (default 259200000, 72h). The degrade latency is a named module constant. With `enforce` off the whole layer is a no-op: no poller, no fetch, no delay, never suspended. `docs/operations/NEW-SHOP.md` gets a line for these.
+
+Out of scope: enforcement in `apps/api`, per-request edge middleware, and any per-request network — the design already makes the per-visitor cost zero.
+
+**Done when:** the pure logic is unit-tested (verify, state machine, latency), the three seams are wired, `apps/web` `bun test`, `check-types`, `lint`, `check-workspace-boundaries`, `check-cycles`, `check-nexload-adoption`, `check-doctrine-names`, `check-design-tokens` and `build:ci` pass, and the storefront no-slowdown check shows the render path unchanged when `enforce` is off.
+
+### Phase 9: handover
+
+- Every check of phase 0 again, and `pnpm build:ci`, the license module (phase 8) among them: its unit tests, the adoption, cycle, boundary, doctrine-name and design-token checks, and the no-slowdown proof with `LICENSE_ENFORCE` off.
 - A backup and restore procedure for PostgreSQL and the media volumes, the restore proved once on a disposable database.
 - `docs/operations/LAUNCH-CHECKLIST.md`: environment variables, first admin account, import and sync commands, shipping, SMS, payment, map keys, legal texts, domain, backup, rollback, and who does each. The rate limits live in memory, so the API runs as one instance.
 - A list of the changes that would help every shop. The copy shares no Git history with the template, so changes move by cherry-pick or patch.
@@ -379,6 +405,9 @@ One quick pass per module in the browser, on imported data or a separate `demo` 
 | 2026-12-31 | The pickup method is in the seed `demo` only | Whether the real shop has a counter is for the owner to say |
 | 2026-12-31 | A production CMS takes the fixed login code only together with `CMS_TEST_ENVIRONMENT=true` | Feature 15: one wrong variable must not open every account |
 | 2026-12-31 | The cloud pays through a local stand-in for Zibal (`scripts/stack/zibal.mjs`) | The network of the cloud blocks `gateway.zibal.ir` |
+| 2026-12-31 | The license state is resolved off the render path (poll and purge), and the layout reads a stored value with no `Date.now` | A dynamic API in the render path would opt every page out of the static prerender, against the storefront speed doctrine |
+| 2026-12-31 | The license degrade latency is a module constant, not an env var | The deployment already chooses whether the layer runs; one tuned escalation value keeps the env list and the shape fixed |
+| 2026-12-31 | The signed verdict is verified over the exact payload text the central server sends | A re-serialization before the check could differ from the signed bytes and reject a valid verdict |
 
 ## Log
 
@@ -447,3 +476,20 @@ Run on an empty shop with the seed level `essential`.
 - «دخانیات»: all drafts.
 - Tests: 20 of the command, 4 of the stock count.
 - Checks of phase 0: exit 0 each. Tests: 3,699 pass, 0 fail (api 247, cms 1,652, web 1,437, contracts 83, observability 17, schema 263). `pnpm build:ci`: exit 0.
+
+### Phase 8
+
+The remote license kill-switch of `apps/web`, in one module `src/modules/license/`.
+
+| Check | Result |
+| --- | --- |
+| License unit tests (`bun test src/modules/license`) | 19 pass, 0 fail: verify (signature, schema, shop, freshness, bad key), the grace/fail state machine, the latency map |
+| `apps/web` full `bun test` | 1,448 pass, 0 fail (1,429 before + 19) |
+| `check-types`, `lint`, `check-workspace-boundaries`, `check-cycles`, `check-nexload-adoption`, `check-doctrine-names`, `check-design-tokens` | exit 0 each |
+| `pnpm build:ci` | exit 0; the async root layout and the license imports build |
+| End-to-end over real HTTP with a real ed25519 key | `0 → normal`, `-1 → suspend`, `250 → delay(250)`; 7 h stale `→ delay(2000)`; 80 h stale `→ suspend`; a healthy body checked against another key `→ rejected:signature` |
+| No slowdown with `LICENSE_ENFORCE` off (rig, phone, vs the build before this module) | home LCP 3,176 → 3,152, listing 3,100 → 3,088, product 3,012 → 3,008, article 2,800 → 2,744, cart 2,752 → 2,796; scriptKb and CLS unchanged |
+
+- The verdict is a render-time input, not a per-request call: the poller and every cache purge resolve the state off the render path, and the layout reads a stored value with no `Date.now`, so a cached page stays static.
+- Health endpoints are route handlers under `app/api`, which no layout wraps, so suspend and delay never reach them.
+- Not executed, reasoned from the unit tests and the exhaustive `match`: the on-case render of the suspended page and the awaited delay inside a running production server. The threat model is commercial leverage, not DRM, so this was not built out to a full on-case e2e.

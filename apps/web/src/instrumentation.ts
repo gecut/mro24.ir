@@ -15,6 +15,10 @@ export async function register (): Promise<void> {
   const { startWarmUp } = await import("@/modules/warm-up/server");
 
   startWarmUp();
+
+  const { startLicensePoll } = await import("@/modules/license/server");
+
+  startLicensePoll();
 }
 
 export const onRequestError: OnRequestError = async (
