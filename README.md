@@ -1,6 +1,6 @@
-# Nexload Commerce Kit
+# مستر اُ
 
-Neutral Persian/RTL shop template. It is not a shop: a shop is a copy of it with its own remote, made with [NEW-SHOP.md](docs/operations/NEW-SHOP.md). What every shop needs belongs here, what one shop needs in its copy. pnpm 10 + Turborepo workspace, built on the `@nexload-sdk/*` packages.
+The online hypermarket «مستر اُ»: one vendor, Persian, right to left. A copy of the Nexload Commerce Kit with its own remote; [NEW-SHOP.md](docs/operations/NEW-SHOP.md) says where the name, the colours, the logo and the pictures stand. pnpm 10 + Turborepo workspace, built on the `@nexload-sdk/*` packages.
 
 ```text
 apps/web -> apps/api -> apps/cms -> PostgreSQL

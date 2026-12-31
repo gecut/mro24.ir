@@ -7,7 +7,7 @@
 /* Tailwind CSS v4 Theme Tokens & Animations                                 */
 /* -------------------------------------------------------------------------- */
 @theme inline {
-  --font-sans: var(--font-vazirmatn), "Vazirmatn", Tahoma, sans-serif;
+  --font-sans: var(--font-peyda), Tahoma, sans-serif;
 
   --animate-marquee: marquee var(--duration) infinite linear;
   --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
@@ -147,9 +147,9 @@
     color-scheme: light;
 
     /* Storefront light theme */
-    /* The brand navy has its own name so a subtree that turns the accent white (tone-on-accent) */
+    /* The brand colour has its own name so a subtree that turns the accent white (tone-on-accent) */
     /* can still paint with it. */
-    --brand: #001b65;
+    --brand: #0c7e52;
     --accent: var(--brand);
     --accent-foreground: oklch(99.11% 0 0);
     /* Owner rule: the page is pure white in every state (DESIGN-SKILLS.md §1.1). */
@@ -157,9 +157,10 @@
     --background-secondary: #ffffff;
     --border: #dce3ec;
     --danger: #c8292e;
-    --event: #f46622;
-    --event-foreground: oklch(99.11% 0 0);
-    --event-soft-foreground: oklch(50% 0.16 40);
+    --event: #efb13b;
+    /* Dark, because white reaches only 1.9:1 on the gold. */
+    --event-foreground: #111111;
+    --event-soft-foreground: oklch(46% 0.1 75);
     --danger-foreground: oklch(99.11% 0 0);
     --default: #e9edf4;
     --default-foreground: #202638;
@@ -206,7 +207,7 @@
     --duration-slow: 320ms;
 
     /* Font Family */
-    --font-sans: var(--font-vazirmatn), "Vazirmatn", Tahoma, sans-serif;
+    --font-sans: var(--font-peyda), Tahoma, sans-serif;
   }
 
   @media (width >= 48rem) {
@@ -706,7 +707,7 @@
 
     & :where(h1, h2, h3, h4) {
       color: var(--foreground);
-      font-weight: 900;
+      font-weight: 800;
       line-height: 1.7;
       margin-block: 1.8em 0.65em;
     }

@@ -20,16 +20,16 @@ Everything stands in `packages/schema/src/modules/content/shop-identity.constant
 | `tagline` | After the name in the title of the home page |
 | `description` | Search engines, link previews, the first store settings |
 | `orderNumberPrefix` | The first letters of every order number |
-| `colors.brand` | Buttons, links, the home hero, the rail of the panel, the browser bar |
-| `colors.event` | Sales, waiting work, the ground of the app icon |
+| `colors.brand` | Buttons, links, the logo, the ground of the app icon, the browser bar |
+| `colors.event` | Sales, waiting work, the mark on the tile of the panel |
 
 CSS cannot import that file, so write the two colours once more in:
 
-- `apps/web/src/styles/globals.css`: `--brand` and `--event`. `--event-soft-foreground` below it is the dark tone of the event colour for discount chips: give it the hue of the new colour
-- `apps/cms/src/admin/theme/tokens.css`: `--accent` and `--event`
+- `apps/web/src/styles/globals.css`: `--brand` and `--event`. `--event-soft-foreground` below it is the dark tone of the event colour for discount chips: give it the hue of the new colour. `--event-foreground` is the text on the event colour: white or dark, whichever can be read
+- `apps/cms/src/admin/theme/tokens.css`: `--accent` and `--event`. `--rail` with its two text colours is the menu of the panel: the brand colour, or a darker tone of it when only pure white can be read on the brand
 - `apps/cms/src/admin/brand/global-error.page.client.tsx`: the brand colour, twice
 
-Then run `pnpm brand:build`, because the icons carry the colours too, and write the new values into the colour table of `docs/design/DESIGN-SYSTEM.md`. `pnpm brand:check` fails while the places differ, in notation too. White text stands on the brand colour, so choose one with a contrast of at least 4.5:1 to white. The panel writes dark numbers on the event colour, so choose a vivid one: too dark hides the numbers, too light hides the white mark of the app icon that stands on it.
+Then run `pnpm brand:build`, because the icons carry the colours too, and write the new values into the colour table of `docs/design/DESIGN-SYSTEM.md`. `pnpm brand:check` fails while the places differ, in notation too. White text stands on the brand colour, so choose one with a contrast of at least 4.5:1 to white. The panel writes dark numbers on the event colour, so choose a vivid one: too dark hides the numbers.
 
 The seed copies the name, the texts and the prefix into the store settings only once. In a database that has settings already, change them in the panel too.
 

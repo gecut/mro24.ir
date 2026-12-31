@@ -16,9 +16,9 @@ const styles = `
   p { margin: 0 0 24px; font-size: 15px; }
   button {
     min-height: 44px; padding: 0 24px; border: 0; border-radius: 10px;
-    background: #001b65; color: #ffffff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+    background: #0c7e52; color: #ffffff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
   }
-  button:focus-visible { outline: 2px solid #001b65; outline-offset: 2px; }
+  button:focus-visible { outline: 2px solid #0c7e52; outline-offset: 2px; }
 `;
 
 /** Loads the page again from the server: a new try of React alone would keep what is broken in the browser. */

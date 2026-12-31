@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 
 import { shopIdentity } from "@repo/contracts/shop-identity";
-import { Vazirmatn } from "next/font/google";
+import localFont from "next/font/local";
 
 import { BRAND_NAME, storeDescription, storeTitle } from "@/shared/lib";
 import "@/styles/globals.css";
@@ -9,11 +9,16 @@ import { clientEnv, webEnv } from "@/shared/lib/server";
 
 import { AnalyticsScript } from "./_analytics-script.comp.client";
 
-const vazirmatn = Vazirmatn({
+// Only the weights of the type steps in globals.css. Each file is preloaded, so a new weight slows the first paint.
+const peyda = localFont({
   display: "swap",
-  // The Latin file still comes when a page needs it, after what the first paint waits for.
-  subsets: ["arabic"],
-  variable: "--font-vazirmatn",
+  src: [
+    { path: "../../styles/fonts/peyda-regular.woff2", style: "normal", weight: "400" },
+    { path: "../../styles/fonts/peyda-semibold.woff2", style: "normal", weight: "600" },
+    { path: "../../styles/fonts/peyda-bold.woff2", style: "normal", weight: "700" },
+    { path: "../../styles/fonts/peyda-extrabold.woff2", style: "normal", weight: "800" },
+  ],
+  variable: "--font-peyda",
 });
 
 export const rootLayoutMetadata: Metadata = {
@@ -46,7 +51,7 @@ export const rootLayoutMetadata: Metadata = {
 
 export const rootLayoutViewport: Viewport = {
   colorScheme: "light",
-  // The brand navy (--brand) for the first paint, when the top banner or the
+  // The brand colour (--brand) for the first paint, when the top banner or the
   // home hero holds the top; the header then keeps it in step with the screen (useBrowserThemeColor).
   themeColor: shopIdentity.colors.brand,
   viewportFit: "cover",
@@ -55,7 +60,7 @@ export const rootLayoutViewport: Viewport = {
 export function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
-      className={`${vazirmatn.variable} light overflow-x-clip`}
+      className={`${peyda.variable} light overflow-x-clip`}
       // The page scrolls smoothly to an anchor; Next.js needs the mark to jump to the top on a navigation.
       data-scroll-behavior="smooth"
       data-theme="light"

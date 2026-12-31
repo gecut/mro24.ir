@@ -5,7 +5,7 @@ Execution contract for AI agents working under `apps/web`.
 ## Scope
 
 - Applies to all changes inside `apps/web`. The contract of the repository ([AGENTS.md](../../AGENTS.md)) applies too.
-- This is the storefront of a template. What only one shop needs belongs in the copy of that shop.
+- This is the storefront of the shop «مستر اُ».
 - Rendering, caching, tags, prefetching, warm-up, first load and measuring:
   [STOREFRONT-PERFORMANCE.md](../../docs/architecture/STOREFRONT-PERFORMANCE.md). Read it before you touch a route, a read of the CMS,
   a link or the layout.

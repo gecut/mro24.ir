@@ -12,7 +12,7 @@ This document is the compact cross-domain map for an LLM. Field-level truth rema
 
 ## Product and repository
 
-This repository is a template, not a shop: a neutral Persian/RTL shop that nobody buys from. A shop is a copy with its own remote. What every shop needs belongs here; what one shop needs belongs in its copy. A new shop starts with a copy; its name, colours, logo, pictures and texts change in the places that [NEW-SHOP.md](../operations/NEW-SHOP.md) lists. The repository is a pnpm/Turborepo workspace with three apps and shared packages:
+This repository is the shop «مستر اُ», an online hypermarket with one vendor: about 5,900 products of a warehouse, sold in Persian with prices in Toman. It is a copy of the Nexload Commerce Kit with its own remote. The name, colours, logo, pictures and texts stand in the places that [NEW-SHOP.md](../operations/NEW-SHOP.md) lists. The repository is a pnpm/Turborepo workspace with three apps and shared packages:
 
 | Area | Responsibility | Source of truth |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ An authenticated customer may submit a review only for a qualifying paid/process
 
 ## Frontend routes and content
 
-Storefront routes are under `apps/web/src/app/(storefront)`: landing `/`, the listings `/shop`, `/shop/page/[page]`, `/shop/c/[slug]`, `/shop/c/[slug]/page/[page]` and `/shop/results` for every filtered or searched view, product `/shop/[slug]`, the magazine `/blogs` with the same split, cart, checkout, payment result, auth, profile, `/preview/home` for the preview of the panel, about, contact, cooperation, the legal pages, and `/[slug]` for the pages of the CMS. Which of them are stored, and how, is in [STOREFRONT-PERFORMANCE.md](./STOREFRONT-PERFORMANCE.md). The receipt `/profile/orders/[id]/receipt` has its own route group `(print)` without header and footer. Shop filter state lives in the URL and supports desktop sidebar filters plus compact mobile controls. `apps/web/src/modules` owns feature UI; `src/shared` owns layout, API client, formatting and reusable UI. The site is Persian/RTL and uses HeroUI 3 with Solar Icons and the font Vazirmatn.
+Storefront routes are under `apps/web/src/app/(storefront)`: landing `/`, the listings `/shop`, `/shop/page/[page]`, `/shop/c/[slug]`, `/shop/c/[slug]/page/[page]` and `/shop/results` for every filtered or searched view, product `/shop/[slug]`, the magazine `/blogs` with the same split, cart, checkout, payment result, auth, profile, `/preview/home` for the preview of the panel, about, contact, cooperation, the legal pages, and `/[slug]` for the pages of the CMS. Which of them are stored, and how, is in [STOREFRONT-PERFORMANCE.md](./STOREFRONT-PERFORMANCE.md). The receipt `/profile/orders/[id]/receipt` has its own route group `(print)` without header and footer. Shop filter state lives in the URL and supports desktop sidebar filters plus compact mobile controls. `apps/web/src/modules` owns feature UI; `src/shared` owns layout, API client, formatting and reusable UI. The site is Persian/RTL and uses HeroUI 3 with Solar Icons and the font Peyda.
 
 CMS content is exposed through server-side CMS operations and cached storefront reads. Payload Admin is staff-authenticated and localized to Persian; collection access is separate from public read access.
 

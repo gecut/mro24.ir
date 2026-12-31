@@ -16,10 +16,10 @@
   --field-border: #8490a2;
   --border: #dce3ec;
 
-  /* Brand navy: actions and focus. Orange: only work that waits. */
-  --accent: #001b65;
+  /* Brand green: actions and focus. Gold: only work that waits. */
+  --accent: #0c7e52;
   --focus: var(--accent);
-  --event: #f46622;
+  --event: #efb13b;
 
   /* Status text */
   --danger: #c8292e;
@@ -27,9 +27,10 @@
   --warning-soft-foreground: #795525;
 
   /* Rail */
-  --rail: var(--accent);
-  --rail-text: #d6dcea;
-  --rail-group-title: #9aa6c8;
+  /* Darker than the brand green, on which only pure white can be read. */
+  --rail: #174d38;
+  --rail-text: #d6e8df;
+  --rail-group-title: #9fc7b4;
 
   /* Page frame */
   --page-edge: 32px;

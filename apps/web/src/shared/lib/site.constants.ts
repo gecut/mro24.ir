@@ -24,7 +24,7 @@ export const siteAssets = {
 
 /** The logo files that `pnpm brand:build` draws from `brand/mark.svg`. Vectors, so they skip `assets/source/`. */
 export const brandAssets = {
-  /** The bare mark in the event colour: the header logo on the white page. */
+  /** The bare mark in the brand colour: the header logo on the white page. */
   mark: "/brand/mark-color.svg",
   /** The bare mark in black, a mask for quiet placeholders. */
   markBlack: "/brand/mark-black.svg",

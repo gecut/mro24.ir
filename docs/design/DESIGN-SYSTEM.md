@@ -29,8 +29,8 @@ All tokens live in `apps/web/src/styles/globals.css`. The tables below document 
 | `--border`                        | `#dce3ec`                    | HeroUI default border colour; flat UI draws no decorative border with it        |
 | `--field-border`                  | `#8490a2`                    | Form-field boundaries, the flat exception (3.23:1 on white)                     |
 | `--separator`                     | `#e7ecf2`                    | Row hairlines of a data table only (flat exception 4)                           |
-| `--event`                         | `#f46622`                    | Event colour: borders and fills of moments (tier price, discount, added, saved) |
-| `--event-soft-foreground`         | `oklch(50% 0.16 40)`         | Event-colour text on white                                                      |
+| `--event`                         | `#efb13b`                    | Event colour: borders and fills of moments (tier price, discount, added, saved) |
+| `--event-soft-foreground`         | `oklch(46% 0.1 75)`          | Event-colour text on white                                                      |
 
 `--background-secondary` is defined by HeroUI 3.2.8 and redeclared as `#ffffff` in `globals.css`, because the owner rule forbids tinted page bands. Separate consecutive sections with spacing, not a band and not a hairline: text stands in space, and spacing separates. The event colour (`text-event-soft-foreground`, `border-event`, `bg-event`, `tone-event`) marks moments only and is never a button, a surface or a section.
 
@@ -108,7 +108,7 @@ Chip `color` conveys category or status; Chip `variant` controls visual strength
 
 ## Type
 
-The one font is Vazirmatn (`next/font`, in `apps/web/src/modules/site-chrome/root.layout.server.tsx`). Only the Arabic subset is preloaded; the browser loads the Latin file when a page needs it. Do not add a subset: each one competes with what the first paint waits for.
+The one font is Peyda (`next/font/local`, in `apps/web/src/modules/site-chrome/root.layout.server.tsx`; the files stand in `apps/web/src/styles/fonts`). Only the four weights of the type steps are there: 400, 600, 700 and 800, about 28 KB each, all preloaded. Do not add a weight: each one competes with what the first paint waits for. The admin panel keeps Vazirmatn.
 
 The six steps are value variables in `@theme static` (`--text-<step>`, `--text-<step>--line-height`, `--text-<step>--font-weight`). Markup uses only the `type-<step>` utilities. Never write `text-display`, `text-page-title`, `text-section-title`, `text-body`, `text-caption` or `text-label` in markup: tailwind-merge (in `cn` and in every HeroUI slot `className`) reads `text-<custom>` as a colour and drops it next to `text-muted`. The `type-` prefix is never merged.
 

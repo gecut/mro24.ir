@@ -15,7 +15,7 @@ const { mock } = (await import(bunTestSpecifier)) as { mock: ModuleMocker };
 mock.module("server-only", () => ({}));
 const realNextServer = await import("next/server");
 mock.module("next/server", () => ({ ...realNextServer, connection: () => Promise.resolve() }));
-mock.module("next/font/google", () => ({ Vazirmatn: () => ({ variable: "" }) }));
+mock.module("next/font/local", () => ({ default: () => ({ variable: "" }) }));
 mock.module("@/shared/lib/env.constants.server", () => ({
   webEnv: {
     apiInternalUrl: "https://api.shop.example/rpc",

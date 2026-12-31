@@ -2,7 +2,7 @@
 
 Execution contract for AI agents in this repository. `CLAUDE.md` imports this file.
 
-**This repository is a template, not a shop.** A shop is a copy of it with its own remote ([NEW-SHOP.md](docs/operations/NEW-SHOP.md)). What every shop needs belongs here; what one shop needs belongs in its copy. What to work on next: [ROADMAP.md](docs/ROADMAP.md).
+**This repository is the shop «مستر اُ», an online hypermarket with one vendor.** It began as a copy of the Nexload Commerce Kit and has its own remote. What the shop needs belongs here. A repair that helps every shop goes into the template too: the copy shares no Git history with it, so a change moves by cherry-pick or patch. Name, colours, logo and pictures: [NEW-SHOP.md](docs/operations/NEW-SHOP.md). What to work on next: [ROADMAP.md](docs/ROADMAP.md).
 
 ## 1. Source of truth
 

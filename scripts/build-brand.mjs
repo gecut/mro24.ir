@@ -31,7 +31,7 @@ const mark = (color) => svg(markSize, markSize, paint(color));
 function tile({ height = 512, radius = 0, share, width = 512 }) {
   const side = height * share;
   const place = `translate(${(width - side) / 2} ${(height - side) / 2}) scale(${side / Number(markSize)})`;
-  const ground = `<rect width="${width}" height="${height}" rx="${radius}" fill="${width === height ? event : brand}"/>`;
+  const ground = `<rect width="${width}" height="${height}" rx="${radius}" fill="${brand}"/>`;
 
   return svg(width, height, `${ground}<g transform="${place}">${paint("#ffffff")}</g>`);
 }
@@ -78,7 +78,7 @@ const files = {
   "apps/web/public": { ...icons, "icon.svg": rounded },
   "apps/web/public/brand": {
     "mark-black.svg": mark("#000000"),
-    "mark-color.svg": mark(event),
+    "mark-color.svg": mark(brand),
     "mark-white.svg": mark("#ffffff"),
     "tile.png": await png(rounded, 1024),
     "tile.svg": rounded,

@@ -2,77 +2,77 @@
   "/shop/about.png": [
     {
       "width": 320,
-      "url": "/_assets/shop/about-320-b146d8e41442a7d3.webp"
+      "url": "/_assets/shop/about-320-3be256a5e0557ab1.webp"
     },
     {
       "width": 640,
-      "url": "/_assets/shop/about-640-e8d926d9703069fc.webp"
+      "url": "/_assets/shop/about-640-cb831d30e78d58cb.webp"
     },
     {
       "width": 960,
-      "url": "/_assets/shop/about-960-649953e7999f9a48.webp"
+      "url": "/_assets/shop/about-960-46bed8707f793956.webp"
     },
     {
       "width": 1080,
-      "url": "/_assets/shop/about-1080-70d8f8c5796bfe42.webp"
+      "url": "/_assets/shop/about-1080-37d8c870e7a4b546.webp"
     }
   ],
   "/shop/banner-default.jpg": [
     {
       "width": 320,
-      "url": "/_assets/shop/banner-default-320-68c7d0e7ea0133a7.webp"
+      "url": "/_assets/shop/banner-default-320-e9cb2457fa4cff60.webp"
     },
     {
       "width": 640,
-      "url": "/_assets/shop/banner-default-640-6bc3a629f7562812.webp"
+      "url": "/_assets/shop/banner-default-640-2b5cda9e5b887e9b.webp"
     },
     {
       "width": 960,
-      "url": "/_assets/shop/banner-default-960-cacf9eb7104994dd.webp"
+      "url": "/_assets/shop/banner-default-960-4b43bea4a250e32c.webp"
     },
     {
       "width": 1280,
-      "url": "/_assets/shop/banner-default-1280-01c78168ecf14e0b.webp"
+      "url": "/_assets/shop/banner-default-1280-f1df2a2e57967dad.webp"
     },
     {
       "width": 1920,
-      "url": "/_assets/shop/banner-default-1920-5e552a9094050542.webp"
+      "url": "/_assets/shop/banner-default-1920-8e04d649399ed39c.webp"
     }
   ],
   "/shop/hero-main.png": [
     {
       "width": 320,
-      "url": "/_assets/shop/hero-main-320-33b54288fbf211c0.webp"
+      "url": "/_assets/shop/hero-main-320-debf00dc79651215.webp"
     },
     {
       "width": 640,
-      "url": "/_assets/shop/hero-main-640-adec0c87c89a38bc.webp"
+      "url": "/_assets/shop/hero-main-640-b7c6082277f1d071.webp"
     },
     {
       "width": 960,
-      "url": "/_assets/shop/hero-main-960-ea10b7f8dbe0caa9.webp"
+      "url": "/_assets/shop/hero-main-960-e340e626495ee3d6.webp"
     },
     {
       "width": 1080,
-      "url": "/_assets/shop/hero-main-1080-8b673c009e2eb381.webp"
+      "url": "/_assets/shop/hero-main-1080-1a010b137fb23e54.webp"
     }
   ],
   "/shop/hero-side.png": [
     {
       "width": 320,
-      "url": "/_assets/shop/hero-side-320-e03ae8976dc5360a.webp"
+      "url": "/_assets/shop/hero-side-320-d1156833f02d25ec.webp"
     },
     {
       "width": 640,
-      "url": "/_assets/shop/hero-side-640-3ef6ca0285e1809f.webp"
+      "url": "/_assets/shop/hero-side-640-10d49ebfb43bc5fb.webp"
     },
     {
       "width": 960,
-      "url": "/_assets/shop/hero-side-960-d2dd03012d22d60c.webp"
+      "url": "/_assets/shop/hero-side-960-2dc06cd4964880e6.webp"
     },
     {
       "width": 1080,
-      "url": "/_assets/shop/hero-side-1080-26c11a31e5346437.webp"
+      "url": "/_assets/shop/hero-side-1080-44d3ae2424a04702.webp"
     }
   ]
 }

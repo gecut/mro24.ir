@@ -19,7 +19,7 @@ The readers are shop support staff without technical knowledge. When a task leav
 4. **Nothing moves under the pointer.** No scroll and no layout shift between two clicks.
 5. **Appearance work changes no stored data.** No migration, no access rule, no option value. When such work seems to need one, ask the owner. A task that is about the data itself, such as a new field or status, follows "Check the schema" in section 3.
 
-Look: flat, light only, white page, navy for actions, orange only for work that waits. A page of an order or a request says the next step in one sentence and offers one main button. A disabled button says why. A help text promises only what the code does.
+Look: flat, light only, white page, the brand green for actions, gold only for work that waits. A page of an order or a request says the next step in one sentence and offers one main button. A disabled button says why. A help text promises only what the code does.
 
 ## 2. Where each thing lives
 
@@ -93,7 +93,7 @@ Red when wrong: the schema check, and `apps/cms/test/panel-texts.test.ts` for a 
 
 1. Add it in the entity with its Persian name.
 2. Decide its colour in `status-tones.constants.ts`. Grey needs no line. Orange (`waiting`) means that staff can act now.
-3. For orange, or for work in progress, add a row to `queues.constants.ts`. The menu, the start page and the list links follow from that row.
+3. For gold, or for work in progress, add a row to `queues.constants.ts`. The menu, the start page and the list links follow from that row.
 4. For an order or a return request, extend the `_next-step.util.ts` of its panel.
 5. Check the schema: a new value needs a migration, a new colour or queue does not.
 
