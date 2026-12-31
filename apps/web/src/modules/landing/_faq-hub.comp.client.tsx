@@ -3,12 +3,12 @@
 import { Accordion, Button, cn } from "@heroui/react";
 import { ArrowLeft } from "@solar-icons/react-perf/category/arrows/Linear";
 import { ChatRoundDots } from "@solar-icons/react-perf/category/messages/Linear";
+import { QuestionCircle } from "@solar-icons/react-perf/category/ui/Linear";
 import { useRouter } from "next/navigation";
 
 import type { ContactChannelWithIcon } from "@/modules/contact-channels";
 
 import { channelDisplayText } from "@/modules/contact-channels";
-import { BRAND_NAME, formatPaddedNumber } from "@/shared/lib";
 import { CmsRichText, Ltr, SectionHeader } from "@/shared/ui";
 
 import type { LandingData } from "./_data.types";
@@ -39,7 +39,7 @@ function SupportCard({ className = "", supportChannel }: SupportCardProps) {
             پاسخ سؤالتان را پیدا نکردید؟
           </h3>
           <p className="text-muted type-body mt-1">
-            پشتیبانی در انتخاب مدل و خرید راهنمایی‌تان می‌کند.
+            پشتیبانی در خرید راهنمایی‌تان می‌کند.
           </p>
         </div>
       </div>
@@ -78,11 +78,12 @@ export function FaqHub({ faqs: allFaqs, supportChannel }: FaqHubProps) {
 
   return (
     <div className="gap-block grid grid-cols-1 lg:grid-cols-12">
-      <div className="flex flex-col gap-6 lg:sticky lg:top-header-sticky lg:col-span-5 lg:self-start">
+      <div className="flex flex-col gap-6 lg:sticky lg:top-header-sticky lg:col-span-4 lg:self-start">
         <SectionHeader
-          description={`پاسخ به متداول‌ترین سوالات درباره نحوه سفارش، ارسال، اصالت کالا و خرید تعدادی در ${BRAND_NAME}.`}
+          className="max-sm:justify-center max-sm:text-center"
+          description="پاسخ پرسش‌های رایج درباره خرید، ارسال و پیگیری سفارش"
           id="faq-heading"
-          title="پرسش‌های پرتکرار"
+          title="سؤالات پرتکرار"
         />
 
         {categories.length > 1 ? (
@@ -99,40 +100,35 @@ export function FaqHub({ faqs: allFaqs, supportChannel }: FaqHubProps) {
         />
       </div>
 
-      <div className="flex flex-col lg:col-span-7">
+      <div className="flex flex-col lg:col-span-8">
         <Accordion
           allowsMultipleExpanded={false}
-          // Flat: the questions stand in space; spacing, not hairlines, separates them.
-          className="flex flex-col gap-1"
+          className="bg-surface-secondary rounded-surface flex flex-col gap-3 p-4 sm:p-6"
           hideSeparator
         >
-          {faqs.map((faq, index) => {
-            const formattedIndex = formatPaddedNumber(index + 1, 2);
-
-            return (
-              <Accordion.Item key={String(faq.id)} id={String(faq.id)}>
+          {faqs.map((faq) => (
+              <Accordion.Item key={String(faq.id)} className="bg-surface rounded-card" id={String(faq.id)}>
                 <Accordion.Heading>
-                  <Accordion.Trigger className="rounded-soft type-body flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-start font-semibold">
+                  <Accordion.Trigger className="rounded-card type-body flex w-full cursor-pointer items-center justify-between gap-4 p-4 text-start font-semibold sm:p-5">
                     <div className="flex items-center gap-3">
-                      <span className="text-muted type-label tabular-nums">
-                        {formattedIndex}
+                      <span aria-hidden="true" className="bg-accent text-accent-foreground rounded-soft size-control-sm grid shrink-0 place-items-center">
+                        <QuestionCircle className="size-5" />
                       </span>
                       <span className="text-foreground">{faq.question}</span>
                     </div>
 
-                    <Accordion.Indicator className="text-muted duration-base ms-auto me-0 shrink-0 transition-transform" />
+                    <Accordion.Indicator className="text-accent duration-base ms-auto me-0 shrink-0 transition-transform" />
                   </Accordion.Trigger>
                 </Accordion.Heading>
                 <Accordion.Panel>
-                  <Accordion.Body className="pt-0 pb-5">
+                  <Accordion.Body className="px-4 pt-0 pb-5 sm:ps-19 sm:pe-5">
                     <div className="rich-text type-body">
                       <CmsRichText data={faq.answer} />
                     </div>
                   </Accordion.Body>
                 </Accordion.Panel>
               </Accordion.Item>
-            );
-          })}
+          ))}
         </Accordion>
 
         <SupportCard

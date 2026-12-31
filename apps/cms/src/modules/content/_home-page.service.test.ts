@@ -13,7 +13,7 @@ const defaultPage = {
   sections: [
     { key: "categories", variant: "tiles" },
     { key: "offers", variant: "carousel" },
-    { key: "products", variant: "band" },
+    { key: "products", variant: "grid" },
     { key: "about", variant: "story" },
     { key: "bestSellers", variant: "carousel" },
     { key: "brands", variant: "marquee" },
