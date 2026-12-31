@@ -34,7 +34,7 @@ async function createShippingMethods({ admin, payload, summary }: SeedRuntime): 
     await payload.create({
       collection: "shipping-methods",
       context: SEED_CONTEXT,
-      data: { active: true, ...row, },
+      data: { ...row, },
       overrideAccess: true,
       user: admin,
     });

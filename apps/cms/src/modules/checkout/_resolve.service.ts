@@ -5,6 +5,7 @@ import {
   type CourierZones,
   type DeliveryArea,
   deliveryArea,
+  needsAddressPoint,
   resolveProvinceCode,
   type ShippingContext,
   shippingCost,
@@ -256,7 +257,8 @@ export async function resolveCheckout(
     point: address && address.lat != null && address.lng != null ? { lat: address.lat, lng: address.lng } : null,
     provinceCode: address ? resolveProvinceCode(address.province) : null,
   };
-  const shippingOptions = availableShippingMethods(shippingMethods.docs.map(toShippingOption), shippingContext);
+  const methods = shippingMethods.docs.map(toShippingOption);
+  const shippingOptions = availableShippingMethods(methods, shippingContext);
   const tax = computeTax({ discountedSubtotal, tax: settings.tax, });
 
   return {
@@ -266,6 +268,7 @@ export async function resolveCheckout(
     discount: discount.discount,
     discountResult: discount.result,
     items,
+    needsAddressPoint: needsAddressPoint(methods, shippingContext),
     settings,
     shippingContext,
     shippingOptions,

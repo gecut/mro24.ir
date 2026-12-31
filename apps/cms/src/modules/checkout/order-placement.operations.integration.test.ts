@@ -132,6 +132,10 @@ if (!payload) {
     // The shop is at 35.7,51.4: the inside point is about 1.1 km north (ring 1), the outside point about 22 km north.
     const inside = await createFixtureAddress(payload, customer, { lat: 35.71, lng: 51.4, });
     const outside = await createFixtureAddress(payload, customer, { lat: 35.9, lng: 51.4, });
+    const { cmsEnv, } = await import("@/shared/lib");
+
+    // Customers have a map: without one the panel refuses rings.
+    cmsEnv.hasNeshanMap = true;
     const courier = await createFixtureShippingMethod(payload, {
       courierZones: { originLat: 35.7, originLng: 51.4, rings: [{ feeAmount: 40_000, radiusKm: 3, }, { feeAmount: 70_000, radiusKm: 7, }], },
       freeAbove: NEVER_FREE,
@@ -146,6 +150,13 @@ if (!payload) {
     const far = await preview(payload, { addressId: outside.id, customer, });
 
     assert.equal(far.availableShippingMethods.some(({ id, }) => id === courier.id), false);
+    assert.equal(far.needsAddressPoint, false);
+
+    const unmarked = await createFixtureAddress(payload, customer);
+    const unknown = await preview(payload, { addressId: unmarked.id, customer, });
+
+    assert.equal(unknown.availableShippingMethods.some(({ id, }) => id === courier.id), false);
+    assert.equal(unknown.needsAddressPoint, true);
   });
 
   test("with a 10% exclusive tax the order adds the tax to the total and stores the snapshot", async () => {

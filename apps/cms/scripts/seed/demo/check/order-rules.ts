@@ -45,13 +45,6 @@ export const orderRules: readonly ShopRule[] = [
   },
   {
     broken: sql`
-      SELECT id FROM orders
-      WHERE status IN ('shipped', 'delivered') AND tracking_code IS NULL
-        AND shipping_method_snapshot_provider IN ('post', 'tipax')`,
-    rule: "a parcel of the post or Tipax has a tracking code",
-  },
-  {
-    broken: sql`
       SELECT id FROM (
         SELECT order_id AS id, created_at, lag(created_at) OVER (PARTITION BY order_id ORDER BY id) AS before,
           type::text AS type, row_number() OVER (PARTITION BY order_id ORDER BY id) AS place

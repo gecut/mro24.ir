@@ -43,6 +43,14 @@ export function trackingUrlTemplateField (options: { description?: string } = {}
   });
 }
 
+/** A courier without rings goes by the names of places; one with rings by the point of the address. */
+function hasNoRings (_data: unknown, siblingData: Partial<Record<string, unknown>>): boolean {
+  const { courierZones, provider } = siblingData as { courierZones?: { rings?: unknown } | null; provider?: unknown };
+  const rings = courierZones?.rings;
+
+  return provider !== "pickup" && !(Array.isArray(rings) ? rings.length > 0 : Boolean(rings));
+}
+
 const maximumBelowMinimumMessage = "«حداکثر مبلغ سفارش» باید از «حداقل مبلغ سفارش» بیشتر باشد.";
 
 // A bound pair where the maximum does not exceed the minimum matches no order, so the method would hide silently.
@@ -59,7 +67,7 @@ export const shippingMethodEntity = defineEntity({
   fields: {
     code: field.text({
       lowercase: true,
-      payload: { index: true, label: "کد داخلی", unique: true, admin: { description: "یک نام کوتاه انگلیسی و غیرتکراری؛ مثلاً post.", }, },
+      payload: { index: true, label: "کد داخلی", unique: true, admin: { description: "یک نام کوتاه انگلیسی و غیرتکراری؛ مثلاً courier.", }, },
       required: true,
       trim: true,
     }),
@@ -100,16 +108,15 @@ export const shippingMethodEntity = defineEntity({
       labels: provinceLabels,
       payload: {
         label: "استان‌های زیر پوشش",
-        admin: { condition: () => false, description: "خالی یعنی همه استان‌ها.", },
+        admin: { condition: hasNoRings, description: "تا وقتی حلقه‌ای نساخته‌اید، پیک فقط به این استان‌ها و شهرها می‌رود.", },
       },
       values: PROVINCE_CODES,
     }),
-    // Legacy, kept for the policy fallback and older data: the courier is priced by its map zones below, not by a city
-    // list, and pickup needs no area, so neither province nor city is shown any more.
+    // A courier with rings ignores both lists, and a pickup needs no area: the form shows them only while they count.
     cities: cityListField({
       admin: {
-        condition: () => false,
-        description: "بعد از نام هر شهر Enter بزنید. خالی یعنی همه شهرها. مشتری شهرش را از همین فهرست انتخاب می‌کند.",
+        condition: hasNoRings,
+        description: "بعد از نام هر شهر Enter بزنید. خالی یعنی همه شهرهای استان‌های بالا. مشتری شهرش را از همین فهرست انتخاب می‌کند.",
       },
       label: "شهرهای زیر پوشش",
       maxLength: addressBounds.city.maxLength,
@@ -120,7 +127,7 @@ export const shippingMethodEntity = defineEntity({
         label: "محدوده‌های پیک",
         admin: {
           condition: (_data, siblingData) => siblingData.provider === "courier",
-          description: "محل فروشگاه را روی نقشه بگذارید و برای هر حلقه، شعاع و هزینه‌ی ارسال را بنویسید. مشتری هزینه‌ی حلقه‌ای را می‌پردازد که نقطه‌ی نشانی‌اش داخل آن است.",
+          description: "عرض و طول جغرافیایی فروشگاه را بنویسید و برای هر حلقه، شعاع و هزینه‌ی ارسال را. مشتری هزینه‌ی حلقه‌ای را می‌پردازد که نقطه‌ی نشانی‌اش داخل آن است.",
         },
       },
       fields: {
@@ -157,7 +164,7 @@ export const shippingMethodEntity = defineEntity({
       },
     }),
     price: canonicalMoney(
-      "price", { overrides: { label: "هزینه ارسال", admin: { description: "مبلغی که مشتری برای ارسال می‌پردازد.", }, }, }
+      "price", { overrides: { label: "هزینه ارسال", admin: { description: "مبلغی که مشتری برای ارسال می‌پردازد. اگر پیک حلقه داشته باشد، هزینه حلقه جای آن را می‌گیرد.", }, }, }
     ),
     freeAbove: canonicalMoney(
       "freeAbove", {

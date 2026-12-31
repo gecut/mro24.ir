@@ -140,7 +140,7 @@ export async function createFixtureAddress(
   });
 }
 
-/** An active prepaid post method for every province at 50,000 Toman; `input` overrides any rule. */
+/** An active prepaid courier for the province of the fixture addresses at 50,000 Toman; `input` overrides any rule. */
 export async function createFixtureShippingMethod(
   payload: Payload,
   input: Partial<Pick<
@@ -158,6 +158,7 @@ export async function createFixtureShippingMethod(
       paymentMode: "prepaid",
       price: 50_000,
       provider: "courier",
+      provinces: ["tehran"],
       title: "پیک",
       ...input,
     },

@@ -7,7 +7,7 @@ import { Shop } from "@solar-icons/react-perf/category/shopping/Linear";
 import { Delivery } from "@solar-icons/react-perf/category/ui/Linear";
 import { match } from "ts-pattern";
 
-import { RadioTile, ShippingAmount, StatusMessage } from "@/shared/ui";
+import { LinkButton, RadioTile, ShippingAmount, StatusMessage } from "@/shared/ui";
 
 type ShippingPaymentMode = NonNullable<
   ComponentProps<typeof ShippingAmount>["paymentMode"]
@@ -32,6 +32,8 @@ export type CheckoutShippingOptionsProps = {
   /** No method brings the goods to the chosen address. */
   isUnreachable?: boolean;
   methods: ReadonlyArray<CheckoutShippingOption>;
+  /** The address has no point on the map yet, so nobody knows if the courier reaches it. */
+  needsPoint?: boolean;
   onAddAddress: () => void;
   onChange: (shippingMethodId: string) => void;
   value: string;
@@ -45,6 +47,7 @@ export function CheckoutShippingOptions({
   isDisabled = false,
   isUnreachable = false,
   methods,
+  needsPoint = false,
   onAddAddress,
   onChange,
   value,
@@ -53,13 +56,16 @@ export function CheckoutShippingOptions({
     <div className="mt-4 grid justify-items-start gap-3">
       <StatusMessage
         className="w-full"
-        title="به این نشانی ارسال نداریم"
+        title={needsPoint ? "محل این نشانی روی نقشه مشخص نیست" : "به این نشانی ارسال نداریم"}
         tone="warning"
       >
-        {methods.length === 0
-          ? "نشانی دیگری انتخاب کنید یا با پشتیبانی تماس بگیرید."
-          : "نشانی دیگری انتخاب کنید یا سفارش را حضوری بگیرید."}
+        {needsPoint
+          ? "هزینه پیک از محل نشانی حساب می‌شود. نشانی را ویرایش کنید و نقطه آن را روی نقشه بگذارید."
+          : methods.length === 0
+            ? "نشانی دیگری انتخاب کنید یا با پشتیبانی تماس بگیرید."
+            : "نشانی دیگری انتخاب کنید یا سفارش را حضوری بگیرید."}
       </StatusMessage>
+      {needsPoint ? <LinkButton href="/profile/addresses">ویرایش نشانی</LinkButton> : null}
       <Button isDisabled={isDisabled} onPress={onAddAddress} size="sm" variant="secondary">
         ثبت نشانی دیگر
       </Button>

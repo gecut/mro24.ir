@@ -27,14 +27,15 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+  // The old type is built anew: a value that was added to a type cannot be used in the same transaction.
   await db.execute(sql`
-   ALTER TYPE "public"."enum_shipping_methods_provider" ADD VALUE 'post' BEFORE 'courier';
-  ALTER TYPE "public"."enum_shipping_methods_provider" ADD VALUE 'tipax' BEFORE 'courier';
-  ALTER TYPE "public"."enum_shipping_methods_provider" ADD VALUE 'freight' BEFORE 'pickup';
-  ALTER TYPE "public"."enum_shipping_methods_provider" ADD VALUE 'other';
-  ALTER TABLE "shipping_methods_courier_zones_rings" DISABLE ROW LEVEL SECURITY;
+   ALTER TABLE "shipping_methods" ALTER COLUMN "provider" DROP DEFAULT;
+  ALTER TABLE "shipping_methods" ALTER COLUMN "provider" SET DATA TYPE text;
+  DROP TYPE "public"."enum_shipping_methods_provider";
+  CREATE TYPE "public"."enum_shipping_methods_provider" AS ENUM('post', 'tipax', 'courier', 'freight', 'pickup', 'other');
+  ALTER TABLE "shipping_methods" ALTER COLUMN "provider" SET DATA TYPE "public"."enum_shipping_methods_provider" USING "provider"::"public"."enum_shipping_methods_provider";
+  ALTER TABLE "shipping_methods" ALTER COLUMN "provider" SET DEFAULT 'other'::"public"."enum_shipping_methods_provider";
   DROP TABLE "shipping_methods_courier_zones_rings" CASCADE;
-  ALTER TABLE "shipping_methods" ALTER COLUMN "provider" SET DEFAULT 'other';
   ALTER TABLE "shipping_methods" DROP COLUMN "courier_zones_origin_lat";
   ALTER TABLE "shipping_methods" DROP COLUMN "courier_zones_origin_lng";`)
 }

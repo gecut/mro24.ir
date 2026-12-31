@@ -68,3 +68,13 @@ test("an address out of reach leads to another one, and a pickup stays on offer"
   assert.ok(html.includes("ثبت نشانی دیگر"));
   assert.equal(radioInputs(html).length, 1);
 });
+
+test("an address without a point is told to set one, not that the shop does not come", () => {
+  const html = renderToStaticMarkup(
+    <CheckoutShippingOptions isUnreachable methods={[]} needsPoint onAddAddress={() => {}} onChange={() => {}} value="" />,
+  );
+
+  assert.ok(html.includes("محل این نشانی روی نقشه مشخص نیست"));
+  assert.ok(!html.includes("به این نشانی ارسال نداریم"));
+  assert.ok(html.includes('href="/profile/addresses"'));
+});

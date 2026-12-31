@@ -71,6 +71,7 @@ export const checkoutHandlers: CheckoutHandlers = {
         discountedSubtotal: checkout.discountResult.discountedSubtotal,
         discountResult: checkout.discountResult,
         finalAmount,
+        needsAddressPoint: checkout.needsAddressPoint,
         selectedAddressId: checkout.address?.id ?? null,
         selectedShippingMethodId: shipping?.id ?? null,
         shippingAmount,

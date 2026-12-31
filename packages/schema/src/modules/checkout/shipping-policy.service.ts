@@ -42,9 +42,9 @@ export function courierRingFee(zones: CourierZones, point: GeoPoint): number | n
   return covering ? covering.feeAmount : null;
 }
 
-/** The rings a method prices by, or null: only a courier with at least one ring. */
-function activeCourierZones(method: ShippingTerms): CourierZones | null {
-  if (method.courierZones === null || method.courierZones.rings.length === 0) return null;
+/** The rings a method prices by, or null. Rings that stay on a method after it became a pickup count for nothing. */
+function activeCourierZones(method: Pick<ShippingTerms, "courierZones" | "provider">): CourierZones | null {
+  if (method.provider !== "courier" || method.courierZones === null || method.courierZones.rings.length === 0) return null;
 
   return method.courierZones;
 }
@@ -97,16 +97,25 @@ function reachesAddress(method: ShippingTerms, context: ShippingContext): boolea
   return method.cities.some((name) => cityKey(name) === key);
 }
 
-/** Whether the address and the goods of an order allow the method. */
-export function isShippingMethodOffered(method: ShippingTerms, context: ShippingContext): boolean {
-  const { discountedSubtotal, itemCount } = context;
-
-  if (needsAddress(method) && !reachesAddress(method, context)) return false;
+/** Whether the amount and the number of goods are inside the limits of the method. */
+function fitsOrder(method: ShippingTerms, { discountedSubtotal, itemCount }: ShippingContext): boolean {
   if (method.minimumOrderAmount !== null && discountedSubtotal < method.minimumOrderAmount) return false;
   if (method.maximumOrderAmount !== null && discountedSubtotal > method.maximumOrderAmount) return false;
   if (method.minimumItemCount !== null && itemCount < method.minimumItemCount) return false;
 
   return true;
+}
+
+/** Whether the address and the goods of an order allow the method. */
+export function isShippingMethodOffered(method: ShippingTerms, context: ShippingContext): boolean {
+  return (!needsAddress(method) || reachesAddress(method, context)) && fitsOrder(method, context);
+}
+
+/** Whether a courier waits only for the point of the address: nobody can say yet if it is inside the rings. */
+export function needsAddressPoint(methods: readonly ShippingRule[], context: ShippingContext): boolean {
+  return context.hasAddress
+    && context.point === null
+    && methods.some((method) => method.active && activeCourierZones(method) !== null && fitsOrder(method, context));
 }
 
 /** Active methods that match the context, sorted by sortOrder, then id. */
@@ -160,9 +169,13 @@ export type DeliveryArea = {
   isClosed: boolean;
 };
 
-/** Where the active methods deliver; null while none of them names its cities. */
-export function deliveryArea(methods: ReadonlyArray<Pick<ShippingRule, "active" | "cities" | "provider">>): DeliveryArea | null {
-  const deliveries = methods.filter((method) => method.active && needsAddress(method));
+/** Where the active methods deliver; null while none of them names its cities. A courier with rings asks for a point, not for a city. */
+export function deliveryArea(
+  methods: ReadonlyArray<Pick<ShippingRule, "active" | "cities" | "courierZones" | "provider">>,
+): DeliveryArea | null {
+  const deliveries = methods
+    .filter((method) => method.active && needsAddress(method))
+    .map((method) => ({ cities: activeCourierZones(method) === null ? method.cities : [], }));
   const names = deliveries.flatMap(({ cities }) => cities);
 
   if (names.length === 0) return null;

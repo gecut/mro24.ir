@@ -1763,7 +1763,7 @@ export interface PaymentRefund {
   createdAt: string;
 }
 /**
- * روش‌هایی که مشتری برای ارسال سفارش انتخاب می‌کند، با هزینه و استان‌های هر کدام.
+ * روش‌هایی که مشتری برای ارسال سفارش انتخاب می‌کند، با هزینه و محدوده هر کدام.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "shipping-methods".
@@ -1783,7 +1783,7 @@ export interface ShippingMethod {
    */
   title: string;
   /**
-   * یک نام کوتاه انگلیسی و غیرتکراری؛ مثلاً post.
+   * یک نام کوتاه انگلیسی و غیرتکراری؛ مثلاً courier.
    */
   code: string;
   provider: 'courier' | 'pickup';
@@ -1793,7 +1793,7 @@ export interface ShippingMethod {
    */
   deliveryEstimate: string;
   /**
-   * مبلغی که مشتری برای ارسال می‌پردازد.
+   * مبلغی که مشتری برای ارسال می‌پردازد. اگر پیک حلقه داشته باشد، هزینه حلقه جای آن را می‌گیرد.
    */
   price: number;
   /**
@@ -1805,7 +1805,7 @@ export interface ShippingMethod {
    */
   paymentMode: 'prepaid' | 'pay-on-delivery';
   /**
-   * محل فروشگاه را روی نقشه بگذارید و برای هر حلقه، شعاع و هزینه‌ی ارسال را بنویسید. مشتری هزینه‌ی حلقه‌ای را می‌پردازد که نقطه‌ی نشانی‌اش داخل آن است.
+   * عرض و طول جغرافیایی فروشگاه را بنویسید و برای هر حلقه، شعاع و هزینه‌ی ارسال را. مشتری هزینه‌ی حلقه‌ای را می‌پردازد که نقطه‌ی نشانی‌اش داخل آن است.
    */
   courierZones?: {
     originLat?: number | null;
@@ -1828,7 +1828,7 @@ export interface ShippingMethod {
       | null;
   };
   /**
-   * خالی یعنی همه استان‌ها.
+   * تا وقتی حلقه‌ای نساخته‌اید، پیک فقط به این استان‌ها و شهرها می‌رود.
    */
   provinces?:
     | (
@@ -1866,7 +1866,7 @@ export interface ShippingMethod {
       )[]
     | null;
   /**
-   * بعد از نام هر شهر Enter بزنید. خالی یعنی همه شهرها. مشتری شهرش را از همین فهرست انتخاب می‌کند.
+   * بعد از نام هر شهر Enter بزنید. خالی یعنی همه شهرهای استان‌های بالا. مشتری شهرش را از همین فهرست انتخاب می‌کند.
    */
   cities?: string[] | null;
   /**

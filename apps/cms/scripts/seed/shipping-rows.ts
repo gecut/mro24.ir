@@ -1,9 +1,10 @@
 /**
- * The shipping methods that a new shop starts with. The shop sends only by in-city courier; its fee is set per map zone
- * in the panel, and the flat price here is the fallback until the owner draws the zones.
+ * The shipping methods that a new shop starts with. The shop sends only by in-city courier. It starts switched off, because
+ * only the owner can say where it goes and for how much: the panel turns it on with rings, cities or provinces.
  */
 export const seedShippingRows = [
   {
+    active: false,
     code: "courier",
     paymentMode: "prepaid",
     provider: "courier",

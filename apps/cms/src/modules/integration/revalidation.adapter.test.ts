@@ -197,7 +197,7 @@ test("a store settings change sends one tag", async (t,) => {
 },);
 
 test("shipping methods and the commerce policy tell the storefront nothing: it caches neither", () => {
-  assert.deepEqual([ShippingMethods.hooks, CommercePolicyGlobal.hooks], [undefined, undefined],);
+  assert.deepEqual([ShippingMethods.hooks?.afterChange, ShippingMethods.hooks?.afterDelete, CommercePolicyGlobal.hooks], [undefined, undefined, undefined],);
 },);
 
 test("articles keep the publication stamp hook", () => {

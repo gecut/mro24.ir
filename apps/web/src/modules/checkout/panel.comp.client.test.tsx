@@ -54,6 +54,7 @@ function state(options: {
       })),
       discountAmount: 0,
       finalAmount: 1_000_000 + options.shippingAmount,
+      needsAddressPoint: false,
       selectedShippingMethodId: options.shippingMethodId === "" ? null : Number(options.shippingMethodId),
       shippingAmount: options.shippingAmount,
       subtotal: 1_000_000,

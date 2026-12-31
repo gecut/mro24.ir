@@ -6,6 +6,7 @@ import {
   courierRingFee,
   deliveryArea,
   freeShippingGap,
+  needsAddressPoint,
   resolveProvinceCode,
   type ShippingContext,
   shippingCost,
@@ -212,4 +213,26 @@ test("the free-above rule still zeroes a zoned courier fee", () => {
 
   assert.equal(shippingCost(zoned, { ...context, discountedSubtotal: 150_000, point: near }), 0);
   assert.equal(shippingCost(zoned, { ...context, discountedSubtotal: 50_000, point: near }), 40_000);
+});
+
+test("rings that stay on a method after it became a pickup charge nothing", () => {
+  const pickup: ShippingRule = { ...rule, courierZones: zones, price: 0, provider: "pickup" };
+
+  assert.equal(shippingCost(pickup, { ...context, point: near }), 0);
+  assert.deepEqual(ids(availableShippingMethods([pickup], { ...context, point: far })), [1]);
+});
+
+test("a city list behind the rings closes no city", () => {
+  assert.equal(deliveryArea([{ ...rule, cities: ["کرج"], courierZones: zones }]), null);
+});
+
+test("only an address without a point waits for one, and only while a courier with rings fits the order", () => {
+  const zoned: ShippingRule = { ...rule, courierZones: zones };
+
+  assert.equal(needsAddressPoint([zoned], context), true);
+  assert.equal(needsAddressPoint([zoned], { ...context, point: far }), false);
+  assert.equal(needsAddressPoint([zoned], { ...context, hasAddress: false }), false);
+  assert.equal(needsAddressPoint([rule], context), false);
+  assert.equal(needsAddressPoint([{ ...zoned, active: false }], context), false);
+  assert.equal(needsAddressPoint([{ ...zoned, minimumOrderAmount: 900_000 }], context), false);
 });

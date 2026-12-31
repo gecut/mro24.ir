@@ -16,6 +16,8 @@ for (const app of await readdir(join(root, "apps"))) {
 const explicitlyShared = new Set([
   "CMS_URL",
   "CUSTOMER_ASSERTION_SECRET",
+  // Public: it reaches the browser. The CMS only asks if it is set.
+  "NESHAN_WEB_KEY",
   "PAYMENT_SERVICE_TOKEN",
   "SITE_URL",
   "SMS_SERVICE_TOKEN",

@@ -134,6 +134,7 @@ export function CheckoutPanel({
               isDisabled={!can.choose}
               isUnreachable={shipping.isUnreachable}
               methods={preview.availableShippingMethods}
+              needsPoint={shipping.needsPoint}
               onAddAddress={() => setFormOpen(true)}
               onChange={shipping.choose}
               value={shipping.id}

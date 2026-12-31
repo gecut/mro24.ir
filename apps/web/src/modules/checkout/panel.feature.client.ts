@@ -408,6 +408,8 @@ export function useCheckoutPanel(initial: CheckoutState) {
       isUnreachable: selectedAddress !== undefined
         && preview !== null
         && preview.availableShippingMethods.every(({ provider }) => provider === "pickup"),
+      /** The courier waits for the point of the chosen address on the map. */
+      needsPoint: preview?.needsAddressPoint ?? false,
       selected: selectedShipping,
     },
     /** The placed order whose payment did not start. */

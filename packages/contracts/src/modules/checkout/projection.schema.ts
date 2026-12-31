@@ -33,6 +33,8 @@ export const checkoutPreviewSchema = z.object({
   discountedSubtotal: moneyAmountSchema,
   discountResult: discountEvaluationResultSchema,
   finalAmount: moneyAmountSchema,
+  /** A courier with rings waits for the point of the chosen address on the map. */
+  needsAddressPoint: z.boolean(),
   selectedAddressId: addressEntity.idSchema.nullable(),
   selectedShippingMethodId: shippingMethodEntity.idSchema.nullable(),
   shippingAmount: moneyAmountSchema,
