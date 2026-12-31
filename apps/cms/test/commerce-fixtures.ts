@@ -117,7 +117,7 @@ export async function createFixtureCustomer(payload: Payload): Promise<Customer>
 export async function createFixtureAddress(
   payload: Payload,
   customer: Customer,
-  input: { city?: string; isDefault?: boolean } = {},
+  input: { city?: string; isDefault?: boolean; lat?: number; lng?: number } = {},
 ): Promise<Address> {
   return payload.create({
     collection: "addresses",
@@ -127,6 +127,8 @@ export async function createFixtureAddress(
       city: input.city ?? "تهران",
       customer: customer.id,
       isDefault: input.isDefault ?? false,
+      lat: input.lat ?? null,
+      lng: input.lng ?? null,
       plaque: "1",
       postalCode: "1234567890",
       province: "تهران",
@@ -143,7 +145,7 @@ export async function createFixtureShippingMethod(
   payload: Payload,
   input: Partial<Pick<
     ShippingMethod,
-    "cities" | "freeAbove" | "maximumOrderAmount" | "minimumItemCount" | "minimumOrderAmount" | "paymentMode" | "price" | "provider" | "provinces" | "title"
+    "cities" | "courierZones" | "freeAbove" | "maximumOrderAmount" | "minimumItemCount" | "minimumOrderAmount" | "paymentMode" | "price" | "provider" | "provinces" | "title"
   >> = {},
 ): Promise<ShippingMethod> {
   return payload.create({
