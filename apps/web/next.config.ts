@@ -63,7 +63,7 @@ const nextConfig: NextConfig = {
     pagesBufferLength: 2,
   },
   turbopack: {
-    resolveAlias: hasShopFont ? { "@shop-font": "./src/styles/fonts/peyda.constants.ts" } : {},
+    resolveAlias: hasShopFont ? { "@shop-font": "./src/modules/site-chrome/_peyda-font.constants.ts" } : {},
     root: path.resolve(process.cwd(), "../.."),
   },
   cacheComponents: true,

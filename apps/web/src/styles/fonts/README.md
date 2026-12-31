@@ -10,5 +10,5 @@ To build with Peyda, get the licensed files from the owner and put them here **b
 - `peyda-extrabold.woff2` (800)
 - `peyda-black.woff2` (900)
 
-`next.config.ts` looks for all four when it starts and picks `peyda.constants.ts` or `vazirmatn.constants.ts`. The image of
+`next.config.ts` looks for all four when it starts and picks `_peyda-font.constants.ts` or `_free-font.constants.ts` in `src/modules/site-chrome`. The image of
 the web app is built from a checkout, so a workflow that publishes it has to fetch the files from a private place first.

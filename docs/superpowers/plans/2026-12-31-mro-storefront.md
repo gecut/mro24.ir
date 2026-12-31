@@ -216,7 +216,7 @@ An empty "Closed" cell in the table is open work. In detail:
 | Skeletons, breadcrumb, toast, empty states | Open | |
 | Pages that DEMO lacks | Open | Payment result, order detail, receipt, returns, notifications, legal pages, password reset, errors |
 
-Not run since the look changed: the browser tests, the rig, `check-cycles` and `check-workspace-boundaries`, photos at 768 px and photos of the account. The unit tests, types, lint, design tokens and a production build of `apps/web` pass.
+Not run since the look changed: the browser tests, the rig, photos at 768 px of the open rows and photos of the account. In a clean clone without the Peyda files every check of phase 0 passes, with `pnpm build:ci` and 3,681 unit tests (api 247, cms 1,652, web 1,419, contracts 83, observability 17, schema 263).
 
 Differences from DEMO that are decided:
 
