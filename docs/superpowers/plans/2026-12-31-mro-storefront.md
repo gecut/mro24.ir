@@ -194,6 +194,12 @@ One quick pass per module in the browser, on imported data or a separate `demo` 
 | 2026-12-31 | `.enola/hooks.json` stays uncommitted | A hook of the machine writes it at every session start |
 | 2026-12-31 | Test purchases use the sandbox of Zibal, not the mock gateway | The API pays only with a `zibal` method, and changing that is no approved feature |
 | 2026-12-31 | The speed comparison of phase 4 measures "before" again, from a worktree of the baseline commit | `STOREFRONT-PERFORMANCE.md` allows only numbers of the same day and machine |
+| 2026-12-31 | The icon stands on the brand green, not on the gold | White on gold has a contrast of 1.91, white on the green 5.09 |
+| 2026-12-31 | The rail of the panel is the dark green `#174d38` of DEMO, and the panel keeps its font | The font of the panel belongs to no visitor, and Peyda has no figures made for tables |
+| 2026-12-31 | Peyda in the weights 400, 600, 700 and 800 | These are the weights that DEMO uses |
+| 2026-12-31 | `ROADMAP.md` starts empty | Its entries were the plans of the template |
+| 2026-12-31 | The description of the shop does not name fruit | No group of the warehouse holds any |
+| 2026-12-31 | The pictures of the hero and of the about section are small images of DEMO, enlarged | No input has larger ones. The owner can replace them, and slides come from the panel |
 
 ## Log
 
@@ -224,3 +230,9 @@ Speed of the phone, middle value of the runs. Phase 4 measures "before" again on
 | Cart | 2,256 | 2,324 | 120 | 0 | 16 | 509 |
 
 What the purchase taught: `payments.createAttempt` takes only a method of the type `zibal`, and a test pins that. The mock gateway can be stored, but the storefront never pays with it, so a local purchase needs the sandbox and the network.
+
+### Phase 1
+
+Every check of phase 0 again: exit 0. Tests: 3,583 pass, 0 fail. `pnpm build:ci`: exit 0. «فروشگاه نمونه» stands only in two tests, in `NEW-SHOP.md` and in this plan.
+
+**Open for the owner:** Peyda is a commercial font, and its files stand in a public repository. Confirm that the licence allows this before the first push, or name another font.
