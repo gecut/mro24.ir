@@ -1,0 +1,64 @@
+# Launch list of the shop
+
+What stands between this repository and the first real order, in the order of the work. **(owner)** marks a decision or an account that only the owner has. How a step is done stands in the linked document; here stands that it is needed and how you see that it is done.
+
+## 1. Decisions of the owner
+
+| Question | Why it is open | Until then |
+| --- | --- | --- |
+| Do the prices stand in Toman or in Rial? | The shop shows Toman and the gateway gets Rial ([rules](../architecture/CURRENCY-AND-PRICING.md)) | Toman |
+| Which cities, at what price, and free from what sum? | The seed holds sample rows. A method can name provinces and cities | The sample rows must not go live |
+| Can customers take an order at the shop? | It needs a counter and its hours | No pickup method |
+| When is an online order entered in the warehouse program? | The stock sync is right only when it is entered at the shipping ([why](./WAREHOUSE.md#stock)) | At the shipping |
+| May «دخانیات» be sold online? | A question of law | Drafts, without a category |
+| Legal texts, return period, contact details, trust badges | Nobody else can state them | The legal pages answer "not found" |
+
+## 2. Accounts and keys (owner)
+
+- [ ] Server with Docker Engine 25 or newer, PostgreSQL 17, a domain for the shop, the API, the panel and the pictures, each with TLS.
+- [ ] Kavenegar account with credit, and **every template of [SMS.md](./SMS.md#11-templates) approved under its name**, `order-ready` for pickups included.
+- [ ] Zibal merchant, with the domain of the callback and the address of the server registered there ([PAYMENTS.md](./PAYMENTS.md#4-operator-setup)).
+- [ ] Neshan: a web key for the map (`NESHAN_WEB_KEY`, limited to the domain) and a server key for the address of a point (`NESHAN_API_KEY`). Without them customers write the address by hand.
+- [ ] The four Peyda files in the folder of the fonts before the images are built ([README](../../apps/web/src/styles/fonts/README.md)), or the decision to stay with Vazirmatn.
+
+## 3. Environment
+
+- [ ] Every variable that `docker-compose.prod.yml` marks as required, with new secrets of at least 32 characters, different for each name.
+- [ ] `SITE_URL`, `PUBLIC_WEB_URL`, `PAYMENT_CALLBACK_URL` and `PAYMENT_RESULT_URL` are `https` addresses of the shop, and `API_ALLOWED_ORIGINS` names the shop only.
+- [ ] `API_TRUSTED_PROXY_HEADER` names the header that the proxy sets. A wrong one gives every visitor the same rate limit, or lets each choose its own.
+- [ ] `CMS_TEST_OTP_ENABLED` and `CMS_TEST_ENVIRONMENT` are unset.
+- [ ] **One instance of the API.** The rate limits live in its memory: with two, every limit counts double.
+- [ ] The secrets and the seal key are in a password manager.
+
+## 4. First start
+
+- [ ] Empty database, migration, `seed essential`, first admin account at once: [V2-RELEASE.md](./V2-RELEASE.md). Not `catalog`: it is sample content.
+- [ ] Service account for the API with its four scopes. Without it the cart answers with an error.
+- [ ] SMS provider, payment method, admin phones and the switches of the events in the panel. New switches start off, «آماده تحویل» too.
+- [ ] Shipping methods of the shop in place of the sample rows.
+- [ ] Contact channels, legal pages, return rules, trust badges, slides of the home page.
+
+## 5. Goods
+
+- [ ] `warehouse` without `--write`, and somebody reads the report. Then `--write`, then `--sync-stock --exported-at …` ([WAREHOUSE.md](./WAREHOUSE.md)).
+- [ ] The rows that the report names: bad barcodes, price gaps, proposed brands.
+- [ ] Photos, then publish. A product without a photo works and shows a neutral picture.
+- [ ] Search key and one full rebuild ([meilisearch.md](./meilisearch.md)).
+
+## 6. Test on the server
+
+- [ ] A sign-in with a real SMS, one order of a small sum with a real card, its receipt, its message, all steps in the panel, and its refund.
+- [ ] A payment that is cancelled at the gateway: the order waits, and the same order can be paid again.
+- [ ] The site from a phone on a mobile network, the map, and an address outside the area.
+- [ ] A changed price in the panel reaches the page in seconds.
+- [ ] The liveness and readiness addresses of each service are in the monitoring ([HEALTH-AND-INVALIDATION.md](./HEALTH-AND-INVALIDATION.md)).
+
+## 7. Backup and way back
+
+- [ ] The nightly backup runs, leaves the server, and one was restored: [BACKUP.md](./BACKUP.md).
+- [ ] The tag of the running images is written down before every release. Way back: start that tag again. If the release brought a migration that the old image does not know, restore the backup of before the release as well.
+
+## 8. Day one
+
+- [ ] Somebody watches the start page of the panel: waiting orders, failed messages, payments that need a look.
+- [ ] Staff know what «آماده تحویل» means for a pickup and that only an admin cancels.
