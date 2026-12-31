@@ -14,7 +14,7 @@
       "@/*": ["./src/*"],
       "#/*": ["./public/*"],
       "@test/*": ["./test/*"],
-      "@shop-font": ["./src/styles/fonts/vazirmatn.constants.ts"]
+      "@shop-font": ["./src/modules/site-chrome/_free-font.constants.ts"]
     },
     "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,
