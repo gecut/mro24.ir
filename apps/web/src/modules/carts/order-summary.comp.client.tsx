@@ -80,13 +80,13 @@ export function CartOrderSummary({
   return (
     <section
       aria-labelledby="cart-summary-title"
-      className="form-card bg-surface-secondary/60 rounded-surface grid gap-5 p-5 sm:p-6"
+      className="form-card bg-surface-secondary rounded-surface grid gap-5 p-5 sm:p-6"
     >
       <h2
-        className="type-body text-foreground font-semibold"
+        className="type-section-title text-foreground"
         id="cart-summary-title"
       >
-        خلاصه سفارش
+        خلاصه سبد خرید
       </h2>
 
       <dl className="type-body grid gap-2.5">

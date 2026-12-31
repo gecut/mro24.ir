@@ -1,4 +1,4 @@
-import { requireSession } from "@/shared/lib/server";
+import { requireSession, webEnv } from "@/shared/lib/server";
 import { FreshVisit } from "@/shared/ui";
 
 import { AddressesPage } from "./addresses.page.client";
@@ -9,7 +9,7 @@ export async function AccountAddressesRoutePage() {
 
   return (
     <FreshVisit memberId={memberId}>
-      <AddressesPage initial={await loadAddresses()} />
+      <AddressesPage initial={await loadAddresses()} mapKey={webEnv.neshanWebKey} />
     </FreshVisit>
   );
 }

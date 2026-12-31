@@ -22,7 +22,7 @@ export function CartCheckoutBar({ checkout, payable }: CartCheckoutBarProps) {
     // reserve the bar's height after the footer.
     // flat-exception: floating layer. The bar floats over the page, so it takes shadow-overlay and no edge line.
     <div
-      className="z-sticky-bar bg-background/95 shadow-overlay purchase-bar-safe-padding fixed inset-x-0 bottom-0 flex items-center justify-between gap-3 px-6 pt-3 backdrop-blur-md lg:hidden"
+      className="z-sticky-bar bg-background/95 shadow-overlay purchase-bar-safe-padding fixed inset-x-0 bottom-0 flex items-center justify-between gap-3 px-4 pt-3 backdrop-blur-md lg:hidden"
       data-mobile-purchase-bar=""
     >
       <div className="min-w-0">

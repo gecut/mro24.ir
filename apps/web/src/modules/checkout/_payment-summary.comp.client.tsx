@@ -56,7 +56,7 @@ export function CheckoutPaymentSummary({
   const discountForm = useReturnedFocus<HTMLFormElement>(isPreviewPending);
 
   return (
-    <aside className="form-card rounded-surface bg-surface-secondary text-surface-foreground p-5 md:p-7 lg:sticky lg:top-header-sticky">
+    <aside className="form-card rounded-surface bg-surface-secondary text-surface-foreground p-5 sm:p-6 lg:sticky lg:top-header-sticky lg:col-span-4">
       <SectionHeader title="خلاصه پرداخت" />
       <dl
         aria-busy={isPreviewPending}
@@ -69,7 +69,7 @@ export function CheckoutPaymentSummary({
           </dd>
         </div>
         {preview.discountAmount > 0 ? (
-          <div className="text-success-soft-foreground flex justify-between">
+          <div className="text-accent flex justify-between">
             <dt>تخفیف</dt>
             <dd className="font-semibold">
               − <Money amount={preview.discountAmount} />

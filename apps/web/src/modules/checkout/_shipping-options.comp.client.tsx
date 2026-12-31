@@ -3,6 +3,7 @@
 import type { ComponentProps } from "react";
 
 import { RadioGroup } from "@heroui/react";
+import { Delivery } from "@solar-icons/react-perf/category/ui/Linear";
 import { match } from "ts-pattern";
 
 import { RadioTile, ShippingAmount, StatusMessage } from "@/shared/ui";
@@ -23,8 +24,6 @@ export type CheckoutShippingOption = {
 };
 
 export type CheckoutShippingOptionsProps = {
-  /** As `CheckoutAddressOptions`: `soft` in the checkout card, `option` on the open builder page. */
-  appearance?: "option" | "soft";
   /** The choice is made, for example because the order is already placed. */
   isDisabled?: boolean;
   methods: ReadonlyArray<CheckoutShippingOption>;
@@ -38,7 +37,6 @@ export type CheckoutShippingOptionsProps = {
  * above stays usable so the customer can choose another address.
  */
 export function CheckoutShippingOptions({
-  appearance = "soft",
   isDisabled = false,
   methods,
   onChange,
@@ -59,7 +57,7 @@ export function CheckoutShippingOptions({
   return (
     <RadioGroup
       aria-label="روش ارسال"
-      className={`${appearance === "option" ? "mt-3" : "mt-5"} grid gap-3`}
+      className="tone-on-soft mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
       isDisabled={isDisabled}
       name="shipping"
       onChange={onChange}
@@ -68,16 +66,15 @@ export function CheckoutShippingOptions({
       {methods.map((method) => (
         <RadioTile
           key={String(method.id)}
-          appearance={appearance}
-          className={
-            appearance === "option"
-              ? "flex items-center justify-between gap-5 p-4"
-              : "bg-surface data-[hovered=true]:not-data-[selected=true]:bg-surface/70 flex items-center justify-between gap-5 p-4"
-          }
+          appearance="option"
+          className="flex flex-col items-stretch justify-between gap-3 p-4"
           radius="card"
           value={String(method.id)}
         >
           <span>
+            <span aria-hidden="true" className="bg-accent/10 text-accent rounded-soft mb-3 grid size-9 place-items-center">
+              <Delivery className="size-4.5" />
+            </span>
             <strong className="block">{method.title}</strong>
             {method.description ? (
               <span className="type-caption text-muted mt-1 block">

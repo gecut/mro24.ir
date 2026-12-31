@@ -227,6 +227,8 @@ services:
       API_INTERNAL_URL: ${INTERNAL_API_URL:-http://api:3002/rpc}
       CMS_URL: ${INTERNAL_CMS_URL:-http://cms:3001}
       SITE_URL: ${SITE_URL:?SITE_URL is required}
+      # Optional. Without it the address form has no map.
+      NESHAN_WEB_KEY: ${NESHAN_WEB_KEY:-}
       WEB_REVALIDATION_SECRET: ${WEB_REVALIDATION_SECRET:?WEB_REVALIDATION_SECRET is required}
       WEB_HEALTHCHECK_TOKEN: ${WEB_HEALTHCHECK_TOKEN:-}
     healthcheck:

@@ -29,6 +29,7 @@
     "@heroui/react": "3.2.8",
     "@heroui/styles": "3.2.8",
     "@internationalized/date": "^3.12.4",
+    "@neshan-maps-platform/maplibre-sdk": "6.16.0",
     "@nexload-sdk/healthcheck": "6.0.0",
     "@nexload-sdk/healthcheck-next": "4.0.0",
     "@nexload-sdk/healthcheck-node": "4.0.0",

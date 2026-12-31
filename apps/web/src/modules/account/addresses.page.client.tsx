@@ -9,11 +9,17 @@ import type { AddressPayload } from "./address.schema";
 import type { AccountAddress } from "./profile.types";
 
 import { AddressList } from "./_address-list.comp.client";
-import { AddressFormDialog } from "./address-form-dialog.comp.client";
 import { useAccountAddresses } from "./addresses.feature.client";
 import { ConfirmActionDialog } from "./confirm-action-dialog.comp.client";
+import { DeferredAddressFormDialog } from "./deferred-address-form-dialog.comp.client";
 
-export function AddressesPage({ initial }: { initial: AccountAddress[] }) {
+export type AddressesPageProps = {
+  initial: AccountAddress[];
+  /** The key of the map in the browser; null hides the map from the address form. */
+  mapKey: null | string;
+};
+
+export function AddressesPage({ initial, mapKey }: AddressesPageProps) {
   const { addresses, clearNotice, explanation, isSaving, notice, pendingAddressId, remove, save, setDefault } = useAccountAddresses(initial);
   const [editingAddress, setEditingAddress] = useState<AccountAddress | null>(
     null,
@@ -71,12 +77,13 @@ export function AddressesPage({ initial }: { initial: AccountAddress[] }) {
         pendingAddressId={pendingAddressId}
       />
 
-      <AddressFormDialog
+      <DeferredAddressFormDialog
         key={`${modalOpen}-${editingAddress?.id ?? "new"}`}
         address={editingAddress}
         error={refusal}
         isOpen={modalOpen}
         isPending={isSaving}
+        mapKey={mapKey}
         onOpenChange={setModalOpen}
         onSubmit={saveAddress}
       />

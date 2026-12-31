@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { getSiteChrome } from "@/modules/content/server";
-import { requireSession } from "@/shared/lib/server";
+import { requireSession, webEnv } from "@/shared/lib/server";
 import { FreshVisit, PageHeader, RouteLoading } from "@/shared/ui";
 
 import { CheckoutPanel } from "./panel.comp.client";
@@ -25,12 +25,12 @@ async function SignedInCheckout() {
     <div className="pb-section pt-header-clear">
       <div className="site-container">
         <PageHeader
-          className="mb-8"
+          className="mb-6"
           description="نشانی، روش ارسال و مبلغ نهایی را مرور کنید؛ سپس برای پرداخت به درگاه منتقل می‌شوید."
           title="تسویه حساب"
         />
         <FreshVisit memberId={memberId}>
-          <CheckoutPanel initial={initial} legalLinks={legalLinks} />
+          <CheckoutPanel initial={initial} legalLinks={legalLinks} mapKey={webEnv.neshanWebKey} />
         </FreshVisit>
       </div>
     </div>

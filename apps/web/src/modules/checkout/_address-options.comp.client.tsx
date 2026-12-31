@@ -17,11 +17,6 @@ export type CheckoutAddressOption = {
 
 export type CheckoutAddressOptionsProps = {
   addresses: ReadonlyArray<CheckoutAddressOption>;
-  /**
-   * `soft` (default): white tiles inside the checkout's grey form card. `option`: the open-page
-   * builder look (`RadioTile` `option`), solid accent once selected.
-   */
-  appearance?: "option" | "soft";
   /** The choice is made, for example because the order is already placed. */
   isDisabled?: boolean;
   onChange: (addressId: string) => void;
@@ -31,7 +26,6 @@ export type CheckoutAddressOptionsProps = {
 /** One selectable tile per saved address. */
 export function CheckoutAddressOptions({
   addresses,
-  appearance = "soft",
   isDisabled = false,
   onChange,
   value,
@@ -39,7 +33,7 @@ export function CheckoutAddressOptions({
   return (
     <RadioGroup
       aria-label="نشانی تحویل"
-      className={`${appearance === "option" ? "mt-3" : "mt-5"} grid gap-3 sm:grid-cols-2`}
+      className="tone-on-soft mt-4 grid gap-3 sm:grid-cols-2"
       isDisabled={isDisabled}
       name="address"
       onChange={onChange}
@@ -48,12 +42,8 @@ export function CheckoutAddressOptions({
       {addresses.map((address) => (
         <RadioTile
           key={String(address.id)}
-          appearance={appearance}
-          className={
-            appearance === "option"
-              ? "block p-4"
-              : "bg-surface data-[hovered=true]:not-data-[selected=true]:bg-surface/70 block p-4"
-          }
+          appearance="option"
+          className="block p-4"
           radius="card"
           value={String(address.id)}
         >
@@ -62,9 +52,7 @@ export function CheckoutAddressOptions({
               <span className="flex items-center justify-between gap-3">
                 <strong>{address.label || address.receiverName}</strong>
                 {isSelected ? (
-                  <CheckCircle
-                    className={`${appearance === "option" ? "text-current" : "text-accent"} size-5`}
-                  />
+                  <CheckCircle aria-hidden="true" className="size-5" />
                 ) : null}
               </span>
               <span className="type-caption text-muted mt-2 block">
