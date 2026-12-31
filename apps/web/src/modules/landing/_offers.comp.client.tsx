@@ -26,7 +26,7 @@ export function OffersSection({ offers }: OffersSectionProps) {
       <div className="bg-accent focus-on-accent grid grid-cols-1 gap-4 py-6 md:gap-6 md:py-10">
         <div className="site-container flex flex-wrap items-center justify-between gap-3">
           <Countdown endsAt={running.endsAt} />
-          <SectionLink href="/shop/results?onSale=true" tone="ink">
+          <SectionLink href="/shop/results?onSale=1" tone="ink">
             مشاهده همه تخفیف‌ها
           </SectionLink>
         </div>
