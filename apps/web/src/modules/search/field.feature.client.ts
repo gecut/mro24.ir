@@ -5,46 +5,32 @@ import { useState } from "react";
 
 import { catalogResultsHref } from "@/shared/lib";
 
-import { addRecentSearch, clearRecentSearches, readRecentSearches } from "./_recent-searches.util";
 import { useSuggestions } from "./_suggestions.feature.client";
+import { shownResults } from "./_suggestions.util";
 
-type SearchFieldOptions = {
-  /** The text of a field that was there before this one. */
-  initialQuery?: string;
-  /** How many products the look has room for. */
-  pageSize: number;
-};
-
-/** A search field of the shop: its text, the products suggested for it, the searches of before and the way to all results. */
-export function useSearchField({ initialQuery = "", pageSize }: SearchFieldOptions) {
+/** The live search of the shop: its text, the products found for it and the ways on. `pageSize`: how many products the look has room for. */
+export function useSearchField({ pageSize }: { pageSize: number }) {
   const router = useRouter();
-  const [query, setQuery] = useState(initialQuery);
-  const [terms, setTerms] = useState<string[]>([]);
-  const suggestions = useSuggestions(query, pageSize);
-
-  /** Opens all results of the text, or the whole shop without one. */
-  function submit() {
-    const term = query.trim();
-
-    addRecentSearch(term);
-    router.push(term === "" ? "/shop" : catalogResultsHref({ q: term }));
-  }
+  const [query, setQuery] = useState("");
+  const term = query.trim();
+  const results = shownResults(useSuggestions(query, pageSize));
 
   return {
-    /** Before the link of a suggestion is followed: remembers the text that found it. */
-    chooseSuggestion: () => void addRecentSearch(query),
-    query,
-    /** The searches of before, newest first. They are read when the look opens, because another field may have added one. */
-    recent: {
-      clear: () => {
-        clearRecentSearches();
-        setTerms([]);
-      },
-      read: () => setTerms(readRecentSearches()),
-      terms,
+    /** Opens the product of a result and starts the next search empty. */
+    openProduct: (slug: string) => {
+      setQuery("");
+      router.push(`/shop/${slug}`);
     },
+    query,
+    /** What the shop has for the text, or null without a text and until the first answer. The last results stay while the next ones are on their way. */
+    results: term === "" ? null : results,
     setQuery,
-    submit,
-    suggestions,
+    /** Opens all results of the text; false without one. */
+    showAll: () => {
+      if (term === "") return false;
+      router.push(catalogResultsHref({ q: term }));
+
+      return true;
+    },
   };
 }

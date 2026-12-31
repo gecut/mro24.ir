@@ -42,6 +42,6 @@ export const calls = {
   rejectReturn: callOf("returns.reject", cmsOperations.returns.reject),
   settleRefund: callOf("payments.settleRefund", cmsOperations.payments.settleRefund),
   submitContact: callOf("inquiries.submitContact", cmsOperations.inquiries.submitContact),
-  submitReview: callOf("reviews.submit", cmsOperations.reviews.submit),
-  submitSupplier: callOf("inquiries.submitSupplierApplication", cmsOperations.inquiries.submitSupplierApplication),
+  submitOrderReview: callOf("reviews.submitForOrder", cmsOperations.reviews.submitForOrder),
+  submitShopReview: callOf("reviews.submitForShop", cmsOperations.reviews.submitForShop),
 };

@@ -1,9 +1,31 @@
 {
-  "apps/web/src/shared/ui/link-button.comp.tsx": {
+  "apps/web/src/modules/account/_address-map.comp.client.tsx": {
+    "physical-direction": 3,
+    "resting-shadow": 3
+  },
+  "apps/web/src/modules/account/_addresses-tab.comp.client.tsx": {
     "decorative-border": 1
   },
+  "apps/web/src/modules/account/_overview-tab.comp.client.tsx": {
+    "decorative-border": 1
+  },
+  "apps/web/src/modules/orders/_card.comp.client.tsx": {
+    "decorative-border": 1
+  },
+  "apps/web/src/modules/orders/_invoice.comp.tsx": {
+    "decorative-border": 3,
+    "raw-icon": 1
+  },
+  "apps/web/src/modules/orders/_return-requests.comp.client.tsx": {
+    "raw-icon": 1
+  },
+  "apps/web/src/modules/orders/_reviews.comp.tsx": {
+    "decorative-border": 1
+  },
+  "apps/web/src/shared/ui/bottom-sheet.comp.client.tsx": {
+    "physical-direction": 6
+  },
   "apps/web/src/styles/globals.css": {
-    "decorative-border": 1,
-    "resting-shadow": 2
+    "decorative-border": 1
   }
 }

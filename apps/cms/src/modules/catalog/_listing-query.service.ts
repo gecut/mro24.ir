@@ -29,8 +29,6 @@ async function readBrandKeys(req: PayloadRequest): Promise<BrandKey[]> {
 
 /** One condition per filter of the input. Only active categories are known to the shop. */
 function conditions(input: ListingInput, patterns: string[], brandKeys: BrandKey[]): SQL[] {
-  const tags = [...new Set(input.tags)];
-
   return [
     sql`product.status = 'published'`,
     // Each word is in the name of the product or in the name of its brand.
@@ -52,15 +50,6 @@ function conditions(input: ListingInput, patterns: string[], brandKeys: BrandKey
     ...(input.brands.length === 0
       ? []
       : [sql`product.brand_id IN (SELECT id FROM brands WHERE slug IN (${textList(input.brands)}))`]),
-    // The product needs every tag; a tag that does not exist fits no product.
-    ...(tags.length === 0
-      ? []
-      : [sql`(
-          SELECT count(DISTINCT tag.id)
-          FROM product_tags AS link
-          JOIN tags AS tag ON tag.id = link.tag_id
-          WHERE link.product_id = product.id AND tag.slug IN (${textList(tags)})
-        ) = ${tags.length}::int`]),
     ...(input.inStock ? [sql`offer.in_stock`] : []),
     ...(input.onSale ? [sql`offer.on_sale`] : []),
     ...(input.minimumPrice === undefined && input.maximumPrice === undefined ? [] : [sql`offer.in_price_range`]),
@@ -72,6 +61,7 @@ function listingOrder(sort: ListingInput["sort"]): SQL {
   const first = match(sort)
     .with("newest", () => [])
     .with("best-selling", () => [sql`sales_score DESC`])
+    .with("popular", () => [sql`popularity_score DESC`, sql`sales_score DESC`])
     .with("price-asc", () => [sql`minimum_price ASC NULLS LAST`])
     .with("price-desc", () => [sql`minimum_price DESC NULLS LAST`])
     .exhaustive();
@@ -107,26 +97,26 @@ function productOffers(input: ListingInput, now: Date): SQL {
 }
 
 /**
- * The products that fit, as `listed`, which the statement reads twice: for the number and for the page. Offers, words
- * and tags are worked out for every product of the shop, so those lists are built once. In every other list each read
+ * The products that fit, as `listed`, which the statement reads twice: for the number and for the page. Offers and words
+ * are worked out for every product of the shop, so those lists are built once. In every other list each read
  * stands alone, and the page comes straight from the index of its order.
  */
 function listedProducts(input: ListingInput, fits: SQL, now: Date): SQL {
   if (needsOffers(input)) {
     return sql`
       ${productOffers(input, now)}, listed AS MATERIALIZED (
-        SELECT product.id, product.created_at, product.sales_score, offer.minimum_price
+        SELECT product.id, product.created_at, product.sales_score, product.popularity_score, offer.minimum_price
         FROM products AS product
         LEFT JOIN offer ON offer.product_id = product.id
         WHERE ${fits}
       )
     `;
   }
-  const isBuiltOnce = input.tags.length > 0 || input.query !== undefined;
+  const isBuiltOnce = input.query !== undefined;
 
   return sql`
     listed AS ${isBuiltOnce ? sql`MATERIALIZED` : sql`NOT MATERIALIZED`} (
-      SELECT product.id, product.created_at, product.sales_score
+      SELECT product.id, product.created_at, product.sales_score, product.popularity_score
       FROM products AS product
       WHERE ${fits}
     )

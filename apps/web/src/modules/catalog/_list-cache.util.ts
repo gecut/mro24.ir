@@ -8,10 +8,7 @@ type ListQuery = {
   sort?: CatalogState["sort"];
 };
 
-type KnownChoices = {
-  brands: ReadonlyArray<{ slug: string }>;
-  tags: ReadonlyArray<{ slug: string }>;
-};
+type KnownChoices = { brands: ReadonlyArray<{ slug: string }> };
 
 const sharedPageLimit = 20;
 
@@ -23,7 +20,7 @@ export function listTags({ inStock = false, onSale = false, sort = "newest" }: L
     ...(byPrice ? [CACHE_TAGS.productPrices] : []),
     // The sale filter shows only what is in stock.
     ...(inStock || onSale ? [CACHE_TAGS.productStock] : []),
-    ...(sort === "best-selling" ? [CACHE_TAGS.productSales] : []),
+    ...(sort === "best-selling" || sort === "popular" ? [CACHE_TAGS.productSales] : []),
   ];
 }
 
@@ -32,9 +29,7 @@ export function listTags({ inStock = false, onSale = false, sort = "newest" }: L
  * gives a new view each time: cached, one visitor could push every page of the shop out of the memory.
  */
 export function isSharedView(state: CatalogState, known: KnownChoices): boolean {
-  if (state.q !== "" || state.min !== null || state.max !== null) return false;
-  if (state.page > sharedPageLimit || state.brand.length + state.tag.length > 1) return false;
+  if (state.q !== "" || state.min !== null || state.max !== null || state.page > sharedPageLimit) return false;
 
-  return state.brand.every((slug) => known.brands.some((brand) => brand.slug === slug))
-    && state.tag.every((slug) => known.tags.some((tag) => tag.slug === slug));
+  return state.brand === null || known.brands.some(({ slug }) => slug === state.brand);
 }

@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-export type TimeLeft = { days: number; hours: number; minutes: number; seconds: number };
+export type TimeLeft = { hours: number; minutes: number; seconds: number };
 
 const second = 1_000;
 
@@ -12,13 +12,12 @@ function everySecond(notify: () => void) {
   return () => clearInterval(timer);
 }
 
-/** The whole seconds from `now` until `endsAt`, as days, hours, minutes and seconds; zeros from the end on. */
+/** The whole seconds from `now` until `endsAt`, as hours, minutes and seconds; zeros from the end on. A long sale has more than 24 hours. */
 export function timeLeft(endsAt: string, now: number): TimeLeft {
   const total = Math.max(0, Math.ceil((Date.parse(endsAt) - now) / second));
 
   return {
-    days: Math.floor(total / 86_400),
-    hours: Math.floor((total % 86_400) / 3_600),
+    hours: Math.floor(total / 3_600),
     minutes: Math.floor((total % 3_600) / 60),
     seconds: total % 60,
   };

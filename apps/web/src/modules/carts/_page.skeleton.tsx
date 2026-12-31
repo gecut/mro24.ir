@@ -1,28 +1,46 @@
-import { CartTitle } from "./_title.comp";
+import { Skeleton } from "@heroui/react";
 
-/** Mirrors the cart (title, lines, summary). It stands from the click until the cart is there, so nothing changes in between. */
+/** Mirrors the lines and the summary. It stands from the click until the cart is there. */
 export function CartPageSkeleton() {
   return (
-    <div aria-busy="true" className="page-loading-min-height pt-header-clear pb-section">
-      <div className="site-container">
-        <span className="sr-only" role="status">
-          در حال دریافت سبد خرید…
-        </span>
-        <header className="mb-6 grid gap-1">
-          <CartTitle />
-          <div aria-hidden="true" className="min-h-control-sm flex items-center motion-safe:animate-pulse">
-            <div className="bg-surface-secondary rounded-soft-sm h-5 w-40" />
+    <div aria-busy="true" aria-label="در حال بارگذاری سبد خرید" className="grid grid-cols-1 gap-6 lg:grid-cols-12" role="status">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:col-span-8 lg:content-start">
+        {[0, 1, 2, 3].map((index) => (
+          <div key={index} className="flex flex-col justify-between gap-4 rounded-2xl bg-default/60 p-4">
+            <div className="flex items-center gap-3.5">
+              <Skeleton className="h-20 w-24 shrink-0 rounded-[8px]" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Skeleton className="h-4 w-4/5 rounded-lg" />
+                <Skeleton className="h-3.5 w-1/2 rounded-lg" />
+                <Skeleton className="h-3.5 w-2/5 rounded-lg" />
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Skeleton className="h-9 flex-1 rounded-[8px]" />
+              <Skeleton className="size-9 shrink-0 rounded-[8px]" />
+            </div>
           </div>
-        </header>
-        <div aria-hidden="true" className="grid items-start gap-6 motion-safe:animate-pulse lg:grid-cols-12" data-page-frame="">
-          <div className="grid gap-3 md:grid-cols-2 lg:col-span-8">
-            {[0, 1].map((index) => (
-              <div key={index} className="bg-surface-secondary rounded-card h-50" />
-            ))}
-          </div>
-          <div className="bg-surface-secondary rounded-surface h-96 lg:col-span-4" />
-        </div>
+        ))}
       </div>
+
+      <aside className="h-fit space-y-4 rounded-3xl bg-default/60 p-6 lg:col-span-4">
+        <Skeleton className="h-6 w-32 rounded-lg" />
+        <div className="space-y-3">
+          <div className="flex justify-between">
+            <Skeleton className="h-4 w-24 rounded-lg" />
+            <Skeleton className="h-4 w-20 rounded-lg" />
+          </div>
+          <div className="flex justify-between">
+            <Skeleton className="h-4 w-28 rounded-lg" />
+            <Skeleton className="h-4 w-16 rounded-lg" />
+          </div>
+          <div className="flex justify-between pt-2">
+            <Skeleton className="h-5 w-20 rounded-lg" />
+            <Skeleton className="h-5 w-24 rounded-lg" />
+          </div>
+        </div>
+        <Skeleton className="h-12 w-full rounded-lg" />
+      </aside>
     </div>
   );
 }

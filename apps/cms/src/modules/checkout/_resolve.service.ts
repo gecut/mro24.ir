@@ -3,10 +3,7 @@ import type { PayloadRequest } from "payload";
 import {
   availableShippingMethods,
   type CourierZones,
-  type DeliveryArea,
-  deliveryArea,
   needsAddressPoint,
-  resolveProvinceCode,
   type ShippingContext,
   shippingCost,
 } from "@repo/schema/checkout/shipping-policy";
@@ -20,20 +17,6 @@ import type { ResolveCheckoutOptions, ResolvedCheckout, ResolvedItem, ShippingOp
 
 import { resolveDiscountEvaluation } from "./discount.service";
 import { computeTax } from "./tax-policy.util";
-
-/** Where the shop delivers now; null while no method names its cities. */
-export async function readDeliveryArea(req: PayloadRequest): Promise<DeliveryArea | null> {
-  const methods = await req.payload.find({
-    collection: "shipping-methods",
-    depth: 0,
-    overrideAccess: false,
-    pagination: false,
-    req,
-    where: { active: { equals: true, }, },
-  });
-
-  return deliveryArea(methods.docs.map(toShippingOption));
-}
 
 /** The courier rings of a stored method, or null when it is not a courier with a shop point and at least one ring. */
 function toCourierZones(method: ShippingMethod): CourierZones | null {
@@ -63,7 +46,6 @@ function toShippingOption(method: ShippingMethod): ShippingOption {
     paymentMode: method.paymentMode,
     price: method.price,
     provider: method.provider,
-    provinces: method.provinces ?? [],
     sortOrder: method.sortOrder ?? 0,
   };
 }
@@ -143,9 +125,6 @@ export async function resolveCheckout(
   if (!cart) throw new Error("ACTIVE_CART_NOT_FOUND");
   if (address && relationId(address.customer) !== Number(customerId)) {
     throw new Error("ADDRESS_OWNER_MISMATCH");
-  }
-  if (!customer.firstName?.trim() || !customer.lastName?.trim()) {
-    throw new Error("CUSTOMER_PROFILE_INCOMPLETE");
   }
 
   const cartItems = await req.payload.find({
@@ -255,7 +234,6 @@ export async function resolveCheckout(
     hasAddress: address !== null,
     itemCount: items.reduce((sum, { quantity, }) => sum + quantity, 0),
     point: address && address.lat != null && address.lng != null ? { lat: address.lat, lng: address.lng } : null,
-    provinceCode: address ? resolveProvinceCode(address.province) : null,
   };
   const methods = shippingMethods.docs.map(toShippingOption);
   const shippingOptions = availableShippingMethods(methods, shippingContext);

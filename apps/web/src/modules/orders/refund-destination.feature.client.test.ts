@@ -3,6 +3,8 @@ import test from "node:test";
 
 import { refusal, runFeature } from "@test/run-feature";
 
+import type { ToastMessage } from "@/shared/lib";
+
 import type { OrderRefund } from "./_api.types";
 
 import { useOrderRefundDestination } from "./refund-destination.feature.client";
@@ -19,16 +21,17 @@ const refund: OrderRefund = {
 
 function run(answers: Record<string, unknown>, refunds = [refund]) {
   const submitted: string[] = [];
+  const told: ToastMessage[] = [];
   const page = runFeature(
-    () => useOrderRefundDestination({ onSubmitted: async () => void submitted.push("submitted"), orderId: 7, refunds }),
+    () => useOrderRefundDestination({ onSubmitted: async () => void submitted.push("submitted"), orderId: 7, refunds, tell: (message) => void told.push(message) }),
     { answers },
   );
 
-  return page.then((opened) => ({ page: opened, submitted }));
+  return page.then((opened) => ({ page: opened, submitted, told }));
 }
 
 test("the account goes to the first refund that waits for one, in the form the shop stores", async () => {
-  const { page, submitted } = await run(
+  const { page, submitted, told } = await run(
     { "POST /orders/7/refunds/32/destination": {} },
     [{ ...refund, hasDestination: true }, { ...refund, id: 32 }, { ...refund, id: 33 }],
   );
@@ -45,6 +48,7 @@ test("the account goes to the first refund that waits for one, in the form the s
     path: "/orders/7/refunds/32/destination",
   }]);
   assert.deepEqual(submitted, ["submitted"]);
+  assert.equal(told[0]?.title, "اطلاعات حساب ثبت شد");
   assert.equal(page.now.isPending, false);
   await page.close();
 });
@@ -52,7 +56,6 @@ test("the account goes to the first refund that waits for one, in the form the s
 test("nothing is asked when no refund waits for an account", async () => {
   const { page } = await run({}, [{ ...refund, hasDestination: true }, { ...refund, status: "paid" }]);
 
-  assert.equal(page.now.isNeeded, false);
   await page.act(({ submit }) => submit());
   assert.equal(page.calls.length, 0);
   await page.close();
@@ -77,7 +80,7 @@ test("wrong fields are named and nothing is sent; another kind of account starts
 });
 
 test("a refused account says why and keeps what was written", async () => {
-  const { page, submitted } = await run({ "POST /orders/7/refunds/31/destination": refusal(409, "CONFLICT", "این بازگشت وجه انجام شده است.") });
+  const { page, submitted, told } = await run({ "POST /orders/7/refunds/31/destination": refusal(409, "CONFLICT", "این بازگشت وجه انجام شده است.") });
 
   await page.act(({ setHolderName, setKind, setValue }) => {
     setKind("cardNumber");
@@ -87,7 +90,7 @@ test("a refused account says why and keeps what was written", async () => {
   await page.act(({ submit }) => submit());
 
   assert.deepEqual(page.calls[0]?.body, { cardNumber: "6037997500000006", holderName: "مریم رضایی" });
-  assert.deepEqual(page.now.notice, { text: "این بازگشت وجه انجام شده است.", tone: "danger" });
+  assert.equal(told[0]?.description, "این بازگشت وجه انجام شده است.");
   assert.equal(page.now.values.value, "6037997500000006");
   assert.deepEqual(submitted, []);
   assert.equal(page.now.isPending, false);

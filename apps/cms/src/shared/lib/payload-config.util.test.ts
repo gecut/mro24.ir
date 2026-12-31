@@ -206,8 +206,8 @@ test("payload config mounts the SDK payment and SMS operations side by side unde
 
 // The table of design section 2.2, written out here so that the test can disagree with the code.
 const menuGroups = {
-  "محصولات و تخفیف": ["product-variants", "categories", "brands", "tags", "media", "discounts"],
-  "محتوای سایت": ["articles", "article-categories", "pages", "faqs", "home-page", "navigation", "contact-channels", "legal-pages"],
+  "محصولات و تخفیف": ["product-variants", "categories", "brands", "media", "discounts"],
+  "محتوای سایت": ["articles", "article-categories", "faqs", "home-page", "contact-info", "legal-pages"],
   "پرداخت و بازگشت وجه": [
     "order-refunds",
     "payment-invoices",
@@ -224,7 +224,7 @@ const menuGroups = {
     "sms-settings",
   ],
   "کاربران و دسترسی": ["staff", "service-accounts"],
-  "گزارش‌های فنی": ["notifications", "sms-messages", "payment-verifications", "payment-tasks", "payment-events"],
+  "گزارش‌های فنی": ["sms-messages", "payment-verifications", "payment-tasks", "payment-events"],
 };
 
 test("payload config groups the admin nav by task", async () => {
@@ -259,10 +259,9 @@ test("the menu shows the six groups in their order", async () => {
   assert.deepEqual([...new Set(groups)], Object.keys(menuGroups));
 });
 
-test("support does not see the five pages of B3", async () => {
+test("support does not see the four pages of B3", async () => {
   const config = await configPromise;
   const adminPages = [
-    "notifications",
     "store-settings",
     "commerce-policy",
     "legal-pages",
@@ -315,7 +314,7 @@ test("the daily pages have the names of the menu", async () => {
   const config = await configPromise;
   const namesOf = (slug: string) => config.collections.find((collection) => collection.slug === slug)?.labels;
 
-  assert.deepEqual(namesOf("reviews"), { plural: "نظرها", singular: "نظر" });
+  assert.deepEqual(namesOf("reviews"), { plural: "نظرات مشتریان", singular: "نظر" });
   assert.deepEqual(namesOf("inquiries"), { plural: "پیام‌ها", singular: "پیام" });
 });
 

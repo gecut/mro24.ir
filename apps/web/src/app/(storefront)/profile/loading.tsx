@@ -1,1 +1,1 @@
-export { AccountContentSkeleton as default } from "@/modules/account";
+export { DashboardSkeleton as default } from "@/modules/account";

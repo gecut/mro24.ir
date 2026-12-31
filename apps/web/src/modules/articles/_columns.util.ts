@@ -1,0 +1,4 @@
+/** Cuts a long list into columns of `size`, in its own order. */
+export function chunkIntoColumns<Item>(items: readonly Item[], size: number): Item[][] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size));
+}

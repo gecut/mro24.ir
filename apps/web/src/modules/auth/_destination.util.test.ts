@@ -1,45 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { authDestination, passwordResetHref, signInHref } from "./_destination.util";
+import { signInTarget } from "./_destination.util";
 
-test("authDestination returns the profile page when nothing else applies", () => {
-  assert.equal(
-    authDestination({ requiresProfileCompletion: false, returnUrl: null }),
-    "/profile",
-  );
+test("after the sign-in the visitor goes where they came from", () => {
+  assert.equal(signInTarget("/checkout?step=2"), "/checkout?step=2");
+  assert.equal(signInTarget("/authors"), "/authors");
 });
 
-test("authDestination returns the return url for a complete profile", () => {
-  assert.equal(
-    authDestination({ requiresProfileCompletion: false, returnUrl: "/cart" }),
-    "/cart",
-  );
+test("without a return address, or with one that leads elsewhere, the dashboard opens", () => {
+  for (const returnTo of [null, "", "https://evil.example", "//evil.example", "/.//evil.example"]) assert.equal(signInTarget(returnTo), "/profile");
 });
 
-test("authDestination sends an incomplete profile to the completion page", () => {
-  assert.equal(
-    authDestination({ requiresProfileCompletion: true, returnUrl: null }),
-    "/auth/complete-profile",
-  );
-});
-
-test("authDestination keeps the encoded return url on the completion page", () => {
-  assert.equal(
-    authDestination({
-      requiresProfileCompletion: true,
-      returnUrl: "/shop?page=2",
-    }),
-    "/auth/complete-profile?return=%2Fshop%3Fpage%3D2",
-  );
-});
-
-test("the ways between the sign-in and a forgotten password keep the encoded return url", () => {
-  assert.equal(
-    passwordResetHref("/shop?page=2"),
-    "/auth/reset-password?return=%2Fshop%3Fpage%3D2",
-  );
-  assert.equal(passwordResetHref(null), "/auth/reset-password");
-  assert.equal(signInHref("/shop?page=2"), "/auth?return=%2Fshop%3Fpage%3D2");
-  assert.equal(signInHref(null), "/auth");
+test("the sign-in page never returns to itself", () => {
+  for (const returnTo of ["/auth", "/auth?return=%2Fshop", "/auth/verify"]) assert.equal(signInTarget(returnTo), "/profile");
 });

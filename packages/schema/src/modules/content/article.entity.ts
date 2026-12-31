@@ -2,7 +2,7 @@ import * as z from "zod";
 
 import { defineEntity, field } from "@nexload-sdk/payload-schema";
 
-import { canonicalJalaliDate, canonicalSlug } from "../fields/index";
+import { canonicalJalaliDate, canonicalSlug, textListField } from "../fields/index";
 
 const { slug, slugLock, } = canonicalSlug({
   source: "title",
@@ -59,6 +59,21 @@ export const articleEntity = defineEntity({
       nullable: true,
       payload: { label: "تصویر اصلی مقاله", maxDepth: 1, },
       relationTo: "media",
+    }),
+    featured: field.boolean({
+      defaultValue: false,
+      payload: {
+        admin: { description: "در فهرست مقاله‌ها و صفحه اصلی، اول از همه دیده می‌شود.", },
+        index: true,
+        label: "مقاله منتخب",
+      },
+    }),
+    hashtags: textListField({
+      description: "بعد از هر کلمه Enter بزنید. پایین مقاله با # دیده می‌شود.",
+      label: "هشتگ‌ها",
+      maxLength: 40,
+      maxRows: 10,
+      placeholder: "مثلاً تغذیه",
     }),
     author: field.relationship({
       nullable: true,

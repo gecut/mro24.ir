@@ -6,12 +6,10 @@ import {
   articleTags,
   brandTags,
   categoryTags,
-  contactChannelsTags,
+  contactInfoTags,
   faqTags,
   globalTags,
   importTags,
-  navigationTags,
-  pageTags,
   productDocumentTags,
   productLinkTags,
   productMediaTags,
@@ -21,7 +19,6 @@ import {
   smsSettingsTags,
   stockChangeTags,
   storeSettingsTags,
-  tagCollectionTags,
   variantTags,
 } from "./cache-tags.util";
 
@@ -135,7 +132,7 @@ test("a photo clears the product that shows it, and the one that showed it befor
   assert.deepEqual(productMediaTags({ product: 8, }, { product: 7, },), ["product-id:8", "product-card:8", ...shownProduct],);
 },);
 
-test("a link to a category or a tag clears the page and the lists, and no card, which shows neither", () => {
+test("a link to a category clears the page and the lists, and no card, which does not show it", () => {
   assert.deepEqual(productLinkTags({ product: 7, },), ["product-id:7", "products"],);
   assert.deepEqual(productLinkTags({ product: 8, }, { product: { id: 7, }, },), ["product-id:8", "product-id:7", "products"],);
 },);
@@ -171,14 +168,12 @@ test("new numbers of sales clear the lists of the best sellers", () => {
   assert.deepEqual(salesScoreTags(), ["product-sales"],);
 },);
 
-test("a review clears the reviews of its product and the rating on its page and its card", () => {
-  assert.deepEqual(reviewTags({ product: 7, },), ["reviews:7", ...shownProduct],);
-  assert.deepEqual(reviewTags({ product: { id: 7, }, },), ["reviews:7", ...shownProduct],);
+test("a review clears the home page and the reviews under each product of its order", () => {
+  assert.deepEqual(reviewTags([7, 8],), ["testimonials", "reviews:7", "reviews:8"],);
+  assert.deepEqual(reviewTags([],), ["testimonials"],);
 },);
 
-test("a page and an article clear their old and their new address", () => {
-  assert.deepEqual(pageTags({ slug: "terms", },), ["page:terms"],);
-  assert.deepEqual(pageTags({ slug: "terms", }, { slug: "rules", },), ["page:terms", "page:rules"],);
+test("an article clears its old and its new address", () => {
   assert.deepEqual(articleTags({ slug: "care", }, { slug: "care", },), ["articles", "article:care"],);
   assert.deepEqual(articleTags({ slug: "care", }, { slug: "wash", },), ["articles", "article:care", "article:wash"],);
 },);
@@ -186,11 +181,9 @@ test("a page and an article clear their old and their new address", () => {
 test("what stands on many pages has one tag", () => {
   assert.deepEqual(brandTags(), ["brands"],);
   assert.deepEqual(categoryTags(), ["categories"],);
-  assert.deepEqual(tagCollectionTags(), ["tags"],);
   assert.deepEqual(articleCategoryTags(), ["article-categories"],);
   assert.deepEqual(faqTags(), ["faqs"],);
-  assert.deepEqual(navigationTags(), ["navigation"],);
-  assert.deepEqual(contactChannelsTags(), ["contact-channels"],);
+  assert.deepEqual(contactInfoTags(), ["contact-info"],);
   assert.deepEqual(storeSettingsTags(), ["store-settings"],);
   assert.deepEqual(smsSettingsTags(), ["sms-settings"],);
   assert.deepEqual(globalTags("home-page",), ["global:home-page"],);

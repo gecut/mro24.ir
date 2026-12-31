@@ -6,4 +6,5 @@ export * from "./city-list.util";
 export * from "./ltr-text.util";
 export * from "./search-key.util";
 export * from "./semantic-fields.util";
+export * from "./text-list.util";
 export * from "./virtual-full-name.util";

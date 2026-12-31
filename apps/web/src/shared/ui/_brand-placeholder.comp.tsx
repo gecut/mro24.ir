@@ -41,7 +41,7 @@ export function BrandPlaceholder({ alt }: BrandPlaceholderProps) {
           className="bg-accent/25 block aspect-square w-1/2"
           style={maskStyle(brandAssets.markBlack)}
         />
-        <span className="type-label text-accent max-w-full opacity-50 truncate font-semibold">{BRAND_NAME}</span>
+        <span className="text-[11px] font-bold text-accent max-w-full opacity-50 truncate font-semibold">{BRAND_NAME}</span>
       </div>
     </div>
   );

@@ -1,24 +1,23 @@
-import { customerEntity, reviewEntity } from "@repo/schema";
+import { reviewEntity } from "@repo/schema";
 import * as z from "zod";
 
-/** The public rating of a product: the approved-review average and count, `null` without approved reviews. */
-export const ratingSummarySchema = z.object({
-  average: z.number().min(1)
-    .max(5),
-  count: z.number().int()
-    .positive(),
+import { isoTimestampSchema } from "../../shared/lib/index";
+
+/** An approved review as everybody reads it. */
+export const reviewProjectionSchema = z.object({
+  authorName: z.string().min(1),
+  body: z.string().min(1),
+  city: z.string().nullable(),
+  createdAt: isoTimestampSchema,
+  id: reviewEntity.idSchema,
+  /** True for the review of an order; the form of the home page asks nobody for one. */
+  isBuyer: z.boolean(),
+  rating: reviewEntity.fields.rating.schema,
 });
 
-export const reviewProjectionSchema = z.object({
-  body: reviewEntity.fields.body.schema,
-  id: reviewEntity.idSchema,
-  rating: reviewEntity.fields.rating.schema,
-  reviewer: z.object({
-    displayName: z.string().trim()
-      .min(1)
-      .nullable(),
-    id: customerEntity.idSchema,
-  }),
-  title: reviewEntity.fields.title.schema,
-  verifiedPurchase: reviewEntity.fields.verifiedPurchase.schema,
+/** A review as the customer who wrote it reads it, with the decision of staff. */
+export const ownReviewSchema = reviewProjectionSchema.pick({ body: true, createdAt: true, id: true, rating: true, }).extend({
+  status: reviewEntity.fields.status.schema,
 });
+
+export type OwnReview = z.infer<typeof ownReviewSchema>;

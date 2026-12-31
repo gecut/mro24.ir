@@ -68,16 +68,7 @@ function createServerCart({ apply, serverCartRef, stateRef }: CartServerSyncInpu
     return line ? change(() => browserApi.cart.removeItem({ itemId: line.id })) : known;
   }
 
-  async function clear(): Promise<CartData> {
-    const cart = await change(() => browserApi.cart.clear({}));
-
-    // It runs beside the line queue, so a read that began meanwhile may still answer with the old lines.
-    loader.changing();
-
-    return cart;
-  }
-
-  return { clear, lineQueue, loader };
+  return { lineQueue, loader };
 }
 
 /** Server sync of the cart: its calls, the first load, the seed, the other tabs, and a sign-in or sign-out. */
@@ -148,8 +139,7 @@ export function useCartServerSync({
     else seed(emptyCart);
   }, [calls, seed, stateRef]);
 
-  const clear = useCallback(() => calls().clear(), [calls]);
   const lineQueue = useCallback(() => calls().lineQueue, [calls]);
 
-  return { clear, ensureReady, lineQueue, loadFirst, refreshCart, seed };
+  return { ensureReady, lineQueue, loadFirst, refreshCart, seed };
 }

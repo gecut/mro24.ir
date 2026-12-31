@@ -9,10 +9,10 @@ import { timeLeft, useLandingCountdown } from "./countdown.feature.client";
 
 const end = "2026-01-03T00:00:00.000Z";
 
-test("the time left is whole days, hours, minutes and seconds, and never less than nothing", () => {
-  assert.deepEqual(timeLeft(end, Date.parse("2026-01-01T01:02:03.000Z")), { days: 1, hours: 22, minutes: 57, seconds: 57 });
-  assert.deepEqual(timeLeft(end, Date.parse(end) - 1), { days: 0, hours: 0, minutes: 0, seconds: 1 });
-  assert.deepEqual(timeLeft(end, Date.parse(end) + 5_000), { days: 0, hours: 0, minutes: 0, seconds: 0 });
+test("the time left is whole hours, minutes and seconds, and never less than nothing", () => {
+  assert.deepEqual(timeLeft(end, Date.parse("2026-01-01T01:02:03.000Z")), { hours: 46, minutes: 57, seconds: 57 });
+  assert.deepEqual(timeLeft(end, Date.parse(end) - 1), { hours: 0, minutes: 0, seconds: 1 });
+  assert.deepEqual(timeLeft(end, Date.parse(end) + 5_000), { hours: 0, minutes: 0, seconds: 0 });
 });
 
 test("the stored page holds no time, and the browser counts down every second", async () => {

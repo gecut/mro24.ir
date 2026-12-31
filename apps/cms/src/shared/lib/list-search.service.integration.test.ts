@@ -26,7 +26,7 @@ if (!payload) {
     payload.create({
       collection: "inquiries",
       context,
-      data: { fullName: "فرستنده آزمایشی", kind: "contact", message: "متن آزمایشی پیام", phone, status: "new" },
+      data: { fullName: "فرستنده آزمایشی", message: "متن آزمایشی پیام", phone, status: "new" },
       overrideAccess: true,
     });
 

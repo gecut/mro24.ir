@@ -13,7 +13,7 @@ const link = element("a");
 const jump = element("a", 'a[href^="#"]');
 const heart = element("button");
 const question = element("button", "#faq button[aria-expanded]");
-const filter = element("button", "#faq [role=radio]");
+const arrow = element("button", "[aria-roledescription=carousel] button");
 const searchField = element("input");
 const photo = element();
 
@@ -24,8 +24,8 @@ test("a link to another page and a button that changes something do nothing", ()
   assert.equal(isKeyBlocked(heart, " "), true);
 });
 
-test("the arrow of the hero, a question and the filter of the questions still work", () => {
-  for (const control of [jump, question, filter]) {
+test("a jump, a question and the arrow of the slides still work", () => {
+  for (const control of [jump, question, arrow]) {
     assert.equal(isPressBlocked(control), false);
     assert.equal(isKeyBlocked(control, "Enter"), false);
     assert.equal(isKeyBlocked(control, " "), false);

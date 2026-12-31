@@ -1,6 +1,6 @@
 import type { RequiredDataFromCollectionSlug } from "payload";
 
-import type { Address } from "../../generated/payload-types";
+import type { Address, Customer } from "../../generated/payload-types";
 import type { CheckoutHandlers } from "./order-placement.types";
 import type { ResolvedCheckout, ResolvedItem, ShippingOption } from "./resolution.types";
 
@@ -15,19 +15,19 @@ type OrderTotals = {
   shippingAmount: number;
 };
 
-/** The address as an order keeps it. */
-export function toAddressSnapshot(address: Address) {
+/** The address as an order keeps it: an address has no receiver of its own, so the customer takes the goods. */
+export function toAddressSnapshot(address: Address, receiver: Pick<Customer, "firstName" | "lastName" | "phone">) {
   return {
     addressLine: address.addressLine,
     city: address.city,
     lat: address.lat ?? null,
     lng: address.lng ?? null,
-    plaque: address.plaque,
-    postalCode: address.postalCode,
-    province: address.province,
-    recipientFirstName: address.recipientFirstName,
-    recipientLastName: address.recipientLastName,
-    recipientPhone: address.recipientPhone,
+    plaque: address.plaque ?? null,
+    postalCode: address.postalCode ?? null,
+    province: address.province ?? null,
+    recipientFirstName: receiver.firstName ?? "",
+    recipientLastName: receiver.lastName ?? "",
+    recipientPhone: receiver.phone,
     unit: address.unit ?? null,
   };
 }
@@ -76,7 +76,7 @@ export function toOrderData(
       Date.now() + settings.paymentTimeoutMinutes * 60_000,
     ).toISOString(),
     // Payload cannot read a group that is null, so a pickup leaves it out.
-    ...(address === null ? {} : { shippingAddressSnapshot: toAddressSnapshot(address), }),
+    ...(address === null ? {} : { shippingAddressSnapshot: toAddressSnapshot(address, checkout.customer), }),
     shippingAmount,
     shippingMethodSnapshot: {
       code: shipping.method.code,

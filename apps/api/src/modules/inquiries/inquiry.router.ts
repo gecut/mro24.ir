@@ -20,17 +20,4 @@ export const inquiryRouter = {
 
     return cms.operations.inquiries.submitContact(input);
   }),
-  submitSupplierApplication: publicProcedures.inquiries.submitSupplierApplication.handler(({ context, errors, input, }) => {
-    const identity = requestClientIdentity(context);
-
-    if (!consumeRateLimit(
-      `supplier-client:${identity}`, 5, 24 * 60 * 60_000
-    ) || !consumeRateLimit(
-      `supplier-inquiry:${identity}:${phoneRateKey(input.phone)}`, 3, 24 * 60 * 60_000
-    )) {
-      throw errors.RATE_LIMITED();
-    }
-
-    return cms.operations.inquiries.submitSupplierApplication(input);
-  }),
 };

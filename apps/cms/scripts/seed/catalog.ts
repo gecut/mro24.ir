@@ -1,8 +1,6 @@
 import type { PayloadRequest } from "payload";
 
-import type { Brand, Category, Media, Product, ProductVariant, Tag } from "@/generated/payload-types";
-
-import { EMPTY_REVIEW_AGGREGATES } from "@/modules/reviews";
+import type { Brand, Category, Media, Product, ProductVariant } from "@/generated/payload-types";
 
 import type { SeedClock } from "./seed-clock";
 import type { SeedRuntime } from "./seed-helpers";
@@ -20,7 +18,7 @@ import {
   SEED_CONTEXT,
   upsert,
 } from "./seed-helpers";
-import { seedCategories, seedMedia, seedTags } from "./taxonomy";
+import { seedCategories, seedMedia } from "./taxonomy";
 
 export type SeedCatalog = {
   categoriesByTitle: Map<string, Category>
@@ -31,7 +29,6 @@ export type SeedCatalog = {
 
 type ProductLinks = Pick<SeedCatalog, "categoriesByTitle" | "mediaByPath"> & {
   brandsBySlug: Map<string, Brand>
-  tagsByTitle: Map<string, Tag>
 };
 
 const NEW_PRODUCTS = 4;
@@ -42,7 +39,7 @@ export function productAgeDays(index: number): number {
 }
 
 /**
- * Brands, categories, tags and products. A later run brings the texts, prices and links of these products back to the
+ * Brands, categories and products. A later run brings the texts, prices and links of these products back to the
  * source and touches no other product. What the staff switch or count (status, stock, active, on the home page) and
  * what the shop counts (reviews, sales) is written only when the row is created.
  */
@@ -54,9 +51,8 @@ export async function seedCatalog(
 ): Promise<SeedCatalog> {
   const mediaByPath = await seedMedia(runtime, products, posts);
   const categoriesByTitle = await seedCategories(runtime, products, mediaByPath);
-  const tagsByTitle = await seedTags(runtime, products);
   const brandsBySlug = await seedBrandRows(runtime);
-  const links = { brandsBySlug, categoriesByTitle, mediaByPath, tagsByTitle, };
+  const links = { brandsBySlug, categoriesByTitle, mediaByPath, };
   const productsBySlug = new Map<string, Product>();
   const variantsByProductSlug = new Map<string, ProductVariant[]>();
 
@@ -93,7 +89,7 @@ async function seedProduct(
       slugLock: false,
       title: source.title,
     },
-    { ...EMPTY_REVIEW_AGGREGATES, salesScore: 0, status: "draft", },
+    { popularityScore: 0, salesScore: 0, status: "draft", },
     req,
   );
   const variants = await seedProductVariants(runtime, req, product, source);
@@ -120,7 +116,7 @@ async function seedProductLinks(
   req: PayloadRequest,
   product: Product,
   source: SourceProduct,
-  { categoriesByTitle, mediaByPath, tagsByTitle }: ProductLinks,
+  { categoriesByTitle, mediaByPath }: ProductLinks,
 ): Promise<void> {
   for (const [sortOrder, key] of seedCategoryKeys(source).entries()) {
     const category = requiredMapValue(categoriesByTitle, key).id;
@@ -131,18 +127,6 @@ async function seedProductLinks(
       { and: [{ product: { equals: product.id, }, }, { category: { equals: category, }, }], },
       { category, product: product.id, },
       { sortOrder, },
-      req,
-    );
-  }
-  for (const title of source.tags) {
-    const tag = requiredMapValue(tagsByTitle, title).id;
-
-    await upsert(
-      runtime,
-      "product-tags",
-      { and: [{ product: { equals: product.id, }, }, { tag: { equals: tag, }, }], },
-      { product: product.id, tag, },
-      {},
       req,
     );
   }

@@ -31,11 +31,11 @@ if (signed.requiresProfileCompletion) await rpc("customers/completeProfile", { f
 const variants = await (await fetch(`${CMS}/api/product-variants?where[active][equals]=true&where[stockQuantity][greater_than]=3&where[product.status][equals]=published&limit=1&depth=0`, { headers: staff })).json();
 await rpc("cart/clear"); await rpc("cart/setItem", { quantity: 2, variantId: variants.docs[0].id });
 const isPickup = process.env.BUY_METHOD === "pickup";
-const address = isPickup ? null : await rpc("customers/createAddress", { label: "خانه", addressLine: "خیابان آزادی", city: "تهران", province: "تهران", plaque: "۱۰", postalCode: "1234567890", phone, recipientPhone: phone, receiverName: "آزمون خرید", fullAddress: "خیابان آزادی پلاک ۱۰", recipientFirstName: "آزمون", recipientLastName: "خرید", ...(process.env.BUY_POINT ? { position: { lat: 35.6997, lng: 51.338 } } : {}) });
+const address = isPickup ? null : await rpc("customers/createAddress", { label: "خانه", addressLine: "خیابان آزادی", city: "تهران", ...(process.env.BUY_POINT ? { position: { lat: 35.6997, lng: 51.338 } } : {}) });
 const where = address === null ? {} : { addressId: address.id };
 const preview = await rpc("checkout/preview", where);
 const rows = await (await fetch(`${CMS}/api/shipping-methods?limit=50&depth=0`, { headers: staff })).json();
-const wanted = rows.docs.find(({ code }) => code === (process.env.BUY_METHOD ?? "post"));
+const wanted = rows.docs.find(({ code }) => code === (process.env.BUY_METHOD ?? "courier"));
 const method = preview.availableShippingMethods.find(({ id }) => id === wanted?.id);
 if (!method) throw new Error("the checkout does not offer this method");
 const chosen = await rpc("checkout/preview", { ...where, shippingMethodId: method.id });

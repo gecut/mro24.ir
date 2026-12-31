@@ -5,13 +5,13 @@ export type PreviewNoticeProps = {
   title: string;
 };
 
-/** A short message in place of the page, on the panel of the hero. */
+/** A short message in place of the page. */
 export function PreviewNotice({ description, isLoading = false, title }: PreviewNoticeProps) {
   return (
-    <section className="site-container pt-header-clear pb-section" data-landing-hero="" role={isLoading ? "status" : undefined}>
-      <div className="bg-accent text-accent-foreground rounded-surface landing-hero-min-height flex flex-col items-center justify-center p-6 text-center">
-        <h1 className="type-page-title max-w-xl text-balance">{title}</h1>
-        <p className="type-body mt-3 max-w-lg text-pretty">{description}</p>
+    <section className="mx-auto max-w-7xl px-4 pt-4 pb-8 sm:px-6" role={isLoading ? "status" : undefined}>
+      <div className="space-y-2 rounded-3xl bg-default/60 p-10 text-center">
+        <h1 className="text-lg font-black text-foreground sm:text-2xl">{title}</h1>
+        <p className="text-xs leading-relaxed text-muted sm:text-sm">{description}</p>
       </div>
     </section>
   );

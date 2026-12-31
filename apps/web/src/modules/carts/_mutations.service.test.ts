@@ -27,7 +27,6 @@ const emptyCart = {
 } as unknown as CartData;
 
 function mutations(options: {
-  clear?: () => Promise<CartData>;
   /** `false`: the cart cannot be read. A promise: it is being read again. */
   ready?: boolean | Promise<boolean>;
   send?: () => Promise<CartData>;
@@ -48,11 +47,9 @@ function mutations(options: {
       apply: (action: CartAction) => {
         state = cartReducer(state, action);
       },
-      clear: options.clear ?? (() => Promise.resolve(emptyCart)),
       ensureReady: () => Promise.resolve(options.ready ?? true),
       lineQueue: () => queue,
       nextSequence: () => ++sequence,
-      onClearing: () => {},
       readableError: readableApiError,
       readState: () => state,
     }),
@@ -103,15 +100,6 @@ test("a quantity change on a cart that could not load answers the load error", a
 
   assert.deepEqual(await cart.updateQuantity(7, 2), {
     message: "ارتباط با سرویس فروشگاه برقرار نشد.",
-    ok: false,
-  });
-});
-
-test("a clear the API rejects answers the readable failure", async () => {
-  const { cart } = mutations({ clear: () => Promise.reject(outOfStock) });
-
-  assert.deepEqual(await cart.clearCart(), {
-    message: "درخواست با وضعیت فعلی سازگار نیست.",
     ok: false,
   });
 });

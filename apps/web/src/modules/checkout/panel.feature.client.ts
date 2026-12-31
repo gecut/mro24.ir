@@ -4,29 +4,47 @@ import { ORPCError } from "@orpc/client";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { match } from "ts-pattern";
 
-import type { AddressPayload } from "@/modules/account/features";
-import type { Notice } from "@/shared/lib";
+import type { Notice, Tell } from "@/shared/lib";
 
-import { type CartData, discountStep, useCart } from "@/modules/carts/features";
+import { type CartData, useCart } from "@/modules/carts/features";
 import { browserApi, readableApiError, useVisitEvent } from "@/shared/lib/client";
 
 import type { ConfirmedOrder } from "./_place-and-pay.service";
 import type { CheckoutAddress, CheckoutCart, CheckoutPreview, CheckoutPreviewFailure, CheckoutState } from "./_state.types";
 
+import { type CheckoutDraft, readCheckoutDraft, writeCheckoutDraft } from "./_draft.service";
 import { noteMaxLength, noteOf } from "./_note.util";
 import { useCheckoutPayment } from "./_payment.feature.client";
 import { previewFailure } from "./_preview-failure.util";
 import { emptyCheckoutState, readCheckoutState, resolveCheckoutState } from "./_state.service";
+import { useCheckoutSteps } from "./_steps.feature.client";
 
 const danger = (text: string): Notice => ({ text, tone: "danger" });
 
 /** The goods and their counts, to tell whether two carts are the same. */
 const goodsOf = ({ items }: Pick<CartData, "items">) => items.map(({ quantity, variant }) => `${variant.id}:${quantity}`).sort().join(" ");
 
+export type CheckoutCustomer = {
+  id: string;
+  /** Null for a member who gave no name yet. */
+  name: null | string;
+  phone: string;
+};
+
+export type CheckoutPanelOptions = {
+  customer: CheckoutCustomer;
+  initial: CheckoutState;
+  /** Says what an action did. */
+  tell: Tell;
+};
+
 export type CheckoutPanelFeature = ReturnType<typeof useCheckoutPanel>;
 
-/** The checkout: the address, the way of sending, a note, a discount code, the amounts for them, and the payment. */
-export function useCheckoutPanel(initial: CheckoutState) {
+/**
+ * The checkout in its two steps. The details: the receiver, the address, the way of sending, a note and a discount code. The
+ * payment: one order for the amounts that the customer saw, and the gateway.
+ */
+export function useCheckoutPanel({ customer, initial, tell }: CheckoutPanelOptions) {
   const [addresses, setAddresses] = useState<CheckoutAddress[]>(
     initial.addresses,
   );
@@ -46,13 +64,10 @@ export function useCheckoutPanel(initial: CheckoutState) {
   /** What is being read: the whole checkout, or the amounts for a new choice. */
   const [reading, setReading] = useState<"all" | "amounts" | null>(null);
   const [message, setMessage] = useState<Notice | null>(null);
-  const [discountError, setDiscountError] = useState<string | undefined>();
-  const [discountNotice, setDiscountNotice] = useState<string | null>(null);
   const [waitingOrderId, setWaitingOrderId] = useState(initial.waitingOrderId);
   const [note, setNote] = useState("");
-  const [isSavingAddress, setSavingAddress] = useState(false);
-  const [addressRefusal, setAddressRefusal] = useState<null | string>(null);
   const { cart: shopCart, pendingItemIds, refreshCart } = useCart();
+  const steps = useCheckoutSteps({ memberName: customer.name, tell });
   const lastRead = useRef(0);
   // A ref beside `reading`, because a press can come before the page is drawn again.
   const isReading = useRef(false);
@@ -115,7 +130,6 @@ export function useCheckoutPanel(initial: CheckoutState) {
     setMessage(null);
     // The first state is priced without a code, so a code of before is no longer applied.
     setAppliedDiscountCode(undefined);
-    setDiscountNotice(null);
     try {
       const state = await resolveCheckoutState(browserApi);
 
@@ -125,6 +139,10 @@ export function useCheckoutPanel(initial: CheckoutState) {
     } finally {
       read.end();
     }
+  }
+
+  function tellWrongCode(description: string) {
+    tell({ description, title: "کد تخفیف نامعتبر است", tone: "danger" });
   }
 
   /**
@@ -175,7 +193,7 @@ export function useCheckoutPanel(initial: CheckoutState) {
           isNewDiscountCode: requireAppliedDiscount && Boolean(nextDiscountCode),
         });
         match(failure.target)
-          .with("discount", () => setDiscountError(failure.text))
+          .with("discount", () => tellWrongCode(failure.text))
           .with("page", () => setMessage(danger(failure.text)))
           .exhaustive();
       }
@@ -186,28 +204,28 @@ export function useCheckoutPanel(initial: CheckoutState) {
     }
   }
 
-  const { action: discountAction, canSubmit: hasDiscountStep, code: nextDiscountCode } = discountStep(discountInput, appliedDiscountCode ?? null);
-
-  /** Applies the code in the field, or takes the applied one off when the field is empty or still holds it. */
+  /** Applies the code in the field; an empty field takes the applied one off. */
   async function submitDiscount() {
-    if (isLocked() || isReading.current || !hasDiscountStep) return;
-    setDiscountError(undefined);
-    setDiscountNotice(null);
-    const code = nextDiscountCode ?? undefined;
-    const nextPreview = await updatePreview(addressId, shippingMethodId, nextDiscountCode, {
-      requireAppliedDiscount: Boolean(code),
-    });
+    if (isLocked() || isReading.current) return;
+    const code = discountInput.trim();
+
+    if (code === "" && appliedDiscountCode === undefined) {
+      tellWrongCode("کد تخفیف را وارد کنید.");
+
+      return;
+    }
+    const nextPreview = await updatePreview(addressId, shippingMethodId, code || null, { requireAppliedDiscount: code !== "" });
 
     if (!nextPreview) return;
-    if (code && nextPreview.discountResult.status !== "applied") {
-      setDiscountError("این کد برای سبد فعلی قابل استفاده نیست.");
+    if (code !== "" && nextPreview.discountResult.status !== "applied") {
+      tellWrongCode("این کد برای سبد فعلی قابل استفاده نیست.");
 
       return;
     }
     resetCheckoutIntent();
-    setAppliedDiscountCode(code);
-    setDiscountInput(code ?? "");
-    setDiscountNotice(code ? "کد تخفیف اعمال شد." : "کد تخفیف حذف شد.");
+    setAppliedDiscountCode(code || undefined);
+    setDiscountInput(code);
+    tell(code === "" ? { title: "کد تخفیف حذف شد", tone: "info" } : { title: "کد تخفیف اعمال شد", tone: "success" });
   }
 
   /** After a refused total: the new amounts for the same choices. The customer reads them and presses pay again. */
@@ -227,7 +245,6 @@ export function useCheckoutPanel(initial: CheckoutState) {
       applyCheckoutState(nextState);
       if (discountCode && nextState.preview?.discountResult.status !== "applied") {
         setAppliedDiscountCode(undefined);
-        setDiscountNotice(null);
       }
       setMessage({
         text: "مبلغ سفارش تغییر کرده است و هنوز سفارشی ثبت نشده است. مبلغ تازه را ببینید و دوباره تأیید کنید.",
@@ -247,7 +264,7 @@ export function useCheckoutPanel(initial: CheckoutState) {
   const selectedShipping = preview?.availableShippingMethods.find((item) => String(item.id) === shippingMethodId);
   /** The customer takes the goods at the shop, so the order needs no address. */
   const isPickup = selectedShipping?.provider === "pickup";
-  const { isLocked, isPending, pay, resetCheckoutIntent, unpaidOrderId } = useCheckoutPayment({
+  const payment = useCheckoutPayment({
     confirmed: preview && selectedShipping && (isPickup || selectedAddress)
       ? {
           ...(selectedAddress && !isPickup ? { addressId: selectedAddress.id } : {}),
@@ -261,6 +278,26 @@ export function useCheckoutPanel(initial: CheckoutState) {
     onRefused: showEmptiedCart,
     setMessage,
   });
+  const { isPending, resetCheckoutIntent, unpaidOrderId } = payment;
+  /** Nothing changes while a press to go on or to pay is on its way, and once the order is placed. */
+  const isLocked = () => steps.isBusy() || payment.isLocked();
+
+  /** Why nothing is sent to the chosen address; null when a method does. A pickup may be offered all the same. */
+  function shippingProblem(): null | string {
+    if (preview === null || preview.availableShippingMethods.some(({ provider }) => provider !== "pickup")) return null;
+    if (selectedAddress === undefined) return "برای دیدن روش ارسال، ابتدا آدرس تحویل خود را ثبت کنید.";
+
+    return preview.needsAddressPoint
+      ? "این آدرس نقطه‌ای روی نقشه ندارد؛ آن را ویرایش کنید یا آدرس دیگری انتخاب کنید."
+      : "به این آدرس ارسال نداریم؛ آدرس دیگری انتخاب کنید.";
+  }
+
+  /** What the order still needs before the press, beside the name. */
+  function missingChoice(noAddress: string): null | string {
+    if (selectedAddress === undefined && !isPickup) return noAddress;
+
+    return selectedShipping === undefined ? shippingProblem() ?? "لطفاً روش ارسال را انتخاب کنید." : null;
+  }
 
   /** The goods of the cart changed on this page, such as a suggestion that was added: the amounts are read again. */
   const readChangedCart = useEffectEvent((goods: string) => {
@@ -296,42 +333,37 @@ export function useCheckoutPanel(initial: CheckoutState) {
   );
 
   // The placed order keeps its address, method and code, and its cart is gone, so no new preview can be read.
-  const canChoose = !isPending && unpaidOrderId === null;
+  const canChoose = !isPending && !steps.isChecking && unpaidOrderId === null;
 
   /** The amounts on the page may belong to an earlier choice while new ones are read, so nothing is paid then. */
   async function payShownAmount() {
-    if (!isReading.current) await pay();
+    if (isReading.current || payment.isPending) return;
+    // A placed order is complete: only its payment is left.
+    const missing = () => (unpaidOrderId === null ? missingChoice("لطفاً پیش از پرداخت، آدرس تحویل را ثبت یا انتخاب کنید.") : null);
+
+    if (await steps.readyToPay(missing)) await payment.pay();
   }
 
   function chooseAddress(nextId: string) {
-    if (isLocked()) return;
+    const chosen = addresses.find(({ id }) => String(id) === nextId);
+
+    if (isLocked() || chosen === undefined) return;
     setAddressId(nextId);
     resetCheckoutIntent();
     void updatePreview(nextId, shippingMethodId);
+    tell({ description: [chosen.label, chosen.city].filter(Boolean).join(" — "), title: "آدرس تحویل انتخاب شد", tone: "info" });
   }
 
-  /** Saves an address and chooses it, without leaving the checkout. True as soon as the shop has it. */
-  async function addAddress(payload: AddressPayload): Promise<boolean> {
-    if (isLocked() || isSavingAddress) return false;
-    setSavingAddress(true);
-    setAddressRefusal(null);
-    try {
-      const saved = await browserApi.customers.createAddress(payload);
-      const options = [...addresses, saved];
+  /** Chooses an address that was saved a moment ago. */
+  function takeAddress(saved: CheckoutAddress) {
+    const options = [...addresses.filter(({ id }) => id !== saved.id), saved];
 
-      setAddresses(options);
-      setAddressId(String(saved.id));
-      resetCheckoutIntent();
-      void updatePreview(String(saved.id), shippingMethodId, undefined, { options });
-
-      return true;
-    } catch (error) {
-      setAddressRefusal(readableApiError(error));
-
-      return false;
-    } finally {
-      setSavingAddress(false);
-    }
+    setAddresses(options);
+    // The placed order keeps its own address.
+    if (isLocked()) return;
+    setAddressId(String(saved.id));
+    resetCheckoutIntent();
+    void updatePreview(String(saved.id), shippingMethodId, undefined, { options });
   }
 
   function chooseShipping(nextId: string) {
@@ -340,6 +372,53 @@ export function useCheckoutPanel(initial: CheckoutState) {
     resetCheckoutIntent();
     void updatePreview(addressId, nextId);
   }
+
+  const draft: CheckoutDraft = {
+    appliedCode: appliedDiscountCode ?? "",
+    codeInput: discountInput,
+    note,
+    recipientName: steps.recipient.input,
+    shippingMethodId,
+    step: steps.step,
+  };
+  const draftText = JSON.stringify(draft);
+  const [isRestored, setRestored] = useState(false);
+
+  const restoreDraft = useEffectEvent(() => {
+    const stored = readCheckoutDraft(customer.id);
+
+    setRestored(true);
+    // An empty cart may have become an order, and that order needs none of it.
+    if (stored === null || cart.items.length === 0) return;
+    steps.restore(stored);
+    setNote(stored.note);
+    setDiscountInput(stored.codeInput);
+    if (stored.appliedCode === "" && (stored.shippingMethodId === "" || stored.shippingMethodId === shippingMethodId)) return;
+    void updatePreview(addressId, stored.shippingMethodId, stored.appliedCode || null).then((nextPreview) => {
+      if (nextPreview?.discountResult.status === "applied") setAppliedDiscountCode(stored.appliedCode);
+    });
+  });
+
+  useEffect(() => {
+    let isLatest = true;
+
+    // After the effect, because the draft changes the state of this page at once.
+    queueMicrotask(() => {
+      if (isLatest) restoreDraft();
+    });
+
+    return () => {
+      isLatest = false;
+    };
+  }, []);
+
+  const keepDraft = useEffectEvent(() => {
+    if (cart.items.length > 0 && !payment.isLocked()) writeCheckoutDraft(customer.id, draft);
+  });
+
+  useEffect(() => {
+    if (isRestored) keepDraft();
+  }, [draftText, isRestored]);
 
   /** Why there are no amounts to show. A conflict cannot be read away: the cart has to change. */
   function failureNow(): Omit<CheckoutPreviewFailure, "message"> & { message: null | string } {
@@ -350,37 +429,29 @@ export function useCheckoutPanel(initial: CheckoutState) {
 
   return {
     address: {
-      add: addAddress,
       choose: chooseAddress,
       id: addressId,
-      isSaving: isSavingAddress,
       options: addresses,
-      /** Why the last new address was not saved; it belongs to the open form. */
-      refusal: addressRefusal,
+      selected: selectedAddress,
+      take: takeAddress,
     },
     can: {
-      /** False from the press to pay until the shop refused it, and for good once the order is placed. */
+      /** False from a press to go on until its answer, and for good once the order is placed. */
       choose: canChoose,
-      // Zero methods for the chosen address leave no method: another address brings one. It stays true while a payment is
-      // on its way: `isPending` says that, and a button that is disabled loses the focus.
-      pay: reading === null && selectedShipping !== undefined,
+      // It stays true while a payment is on its way: `isPending` says that, and a button that is disabled loses the focus.
+      pay: reading === null,
     },
     cart,
     discount: {
-      /** What `submit` does with the code in the field. */
-      action: discountAction,
-      /** False also when there is no code to apply or to take off. */
-      canSubmit: canChoose && reading === null && hasDiscountStep,
-      error: discountError,
+      canSubmit: canChoose && reading === null,
       input: discountInput,
-      notice: discountNotice,
       setInput: (value: string) => {
-        if (isLocked()) return;
-        setDiscountInput(value);
-        setDiscountError(undefined);
+        if (!isLocked()) setDiscountInput(value);
       },
       submit: submitDiscount,
     },
+    /** A press to go on or to pay is being checked. */
+    isChecking: steps.isChecking,
     /** The whole checkout is read again. */
     isLoading: reading === "all",
     /** A payment is on its way; it stays so while the browser leaves for the gateway. */
@@ -400,17 +471,28 @@ export function useCheckoutPanel(initial: CheckoutState) {
     notice: message,
     pay: payShownAmount,
     reload: load,
+    recipient: {
+      ...steps.recipient,
+      phone: customer.phone,
+      setInput: (value: string) => {
+        if (!isLocked()) steps.recipient.setInput(value);
+      },
+    },
     shipping: {
       choose: chooseShipping,
       id: shippingMethodId,
       isPickup,
-      /** An address is chosen, and no method brings the goods there; a pickup may still be offered. */
-      isUnreachable: selectedAddress !== undefined
-        && preview !== null
-        && preview.availableShippingMethods.every(({ provider }) => provider === "pickup"),
-      /** The courier waits for the point of the chosen address on the map. */
-      needsPoint: preview?.needsAddressPoint ?? false,
+      /** Why no method brings the goods to the address, in one sentence. */
+      problem: shippingProblem(),
       selected: selectedShipping,
+    },
+    step: {
+      /** Back to the details. */
+      edit: () => {
+        if (!isLocked()) steps.edit();
+      },
+      now: steps.step,
+      proceed: () => (payment.isLocked() ? undefined : steps.proceed(() => missingChoice("لطفاً یک آدرس تحویل انتخاب یا ثبت کنید."))),
     },
     /** The placed order whose payment did not start. */
     unpaidOrderId,

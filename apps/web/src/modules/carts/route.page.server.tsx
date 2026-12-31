@@ -5,16 +5,20 @@ import { cookies, headers } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 
-import { getSiteChrome } from "@/modules/content/server";
-import { forwardedCookieHeader, hasSessionCookie } from "@/shared/lib";
-import { logWebError, realVisit, serverApi, webTraceId } from "@/shared/lib/server";
+import { getLandingData } from "@/modules/content/server";
+import { forwardedCookieHeader } from "@/shared/lib";
+import { logWebError, logWebWarn, realVisit, serverApi, webTraceId } from "@/shared/lib/server";
+import { Breadcrumb, SectionHeading } from "@/shared/ui";
 
 import type { CartData } from "./_state.types";
+import type { SuggestedProduct } from "./suggestions.feature.client";
 
 import { CartPageSkeleton } from "./_page.skeleton";
 import { CartPage } from "./cart.page.client";
 import { CartSeed } from "./seed.comp.client";
 
+/** More than the grid shows, because a product of the cart leaves the list. */
+const popularProducts = 12;
 const emptyCart: CartData = { id: "", items: [], subtotal: 0 };
 
 export const cartRouteMetadata: Metadata = {
@@ -61,37 +65,46 @@ async function ServerCart() {
   return <CartSeed cart={await loadSeedCart(webTraceId(requestHeaders))} />;
 }
 
-// Cookie presence only, no `auth.me`: the cart must render while the CMS is down, and `/checkout` verifies the session.
-// `getSiteChrome` falls back on a CMS failure, so the empty cart's category chips and the purchase notes never block the page.
-async function CartWithSessionState() {
-  await navigation();
-  const [cookieStore, { categories, productPage }] = await Promise.all([
-    cookies(),
-    getSiteChrome(),
-  ]);
-  const visitorCookies = cookieStore.getAll();
+/** What sells best, then the newest of the first shelf. Without an answer the part stays empty and the cart is shown all the same. */
+async function loadPopularProducts(): Promise<SuggestedProduct[]> {
+  const startedAt = performance.now();
 
-  return (
-    <CartPage
-      categories={categories}
-      notes={productPage.purchaseNotes}
-      initial={{
-        isAuthenticated: hasSessionCookie(visitorCookies),
-        isEmpty: forwardedCookieHeader(visitorCookies) === null,
-      }}
-    />
-  );
+  try {
+    const { bestSellers, firstShelf } = await getLandingData();
+    const byId = new Map([...bestSellers, ...(firstShelf?.products ?? [])].map((product) => [product.id, product]));
+
+    return [...byId.values()].slice(0, popularProducts);
+  } catch (error) {
+    unstable_rethrow(error);
+    logWebWarn(
+      { component: "cart", durationMs: performance.now() - startedAt, event: "web.cart.popular_failed" },
+      error,
+      "Popular products unavailable; the cart is shown without them",
+    );
+
+    return [];
+  }
+}
+
+// Cookie presence only, no `auth.me`: the cart must render while the CMS is down, and the press to go on checks the session.
+async function CartWithCookies() {
+  await navigation();
+  const [cookieStore, popular] = await Promise.all([cookies(), loadPopularProducts()]);
+
+  return <CartPage isEmpty={forwardedCookieHeader(cookieStore.getAll()) === null} popular={popular} />;
 }
 
 export function CartRoutePage() {
   return (
-    <>
+    <div className="mx-auto max-w-7xl space-y-6 px-4 pb-28 sm:px-6 md:pb-10" data-page-frame="">
       <Suspense fallback={null}>
         <ServerCart />
       </Suspense>
+      <Breadcrumb items={[{ href: "/", label: "خانه" }, { label: "سبد خرید" }]} />
+      <SectionHeading as="h1" title="سبد خرید" />
       <Suspense fallback={<CartPageSkeleton />}>
-        <CartWithSessionState />
+        <CartWithCookies />
       </Suspense>
-    </>
+    </div>
   );
 }

@@ -1,27 +1,15 @@
-import { mapPosition, streetLine } from "@/modules/orders";
+import { mapPosition } from "@/modules/orders";
 
 import type { Address } from "../../generated/payload-types";
 
 /** A stored address as the address and checkout operations return it. */
 export function toAddress(address: Address) {
-  const receiverName = `${address.recipientFirstName} ${address.recipientLastName}`.trim();
-
   return {
     addressLine: address.addressLine,
     city: address.city,
-    fullAddress: streetLine(address),
     id: address.id,
     isDefault: address.isDefault ?? false,
     label: address.label ?? null,
-    phone: address.recipientPhone,
-    plaque: address.plaque,
     position: mapPosition(address),
-    postalCode: address.postalCode,
-    province: address.province,
-    receiverName,
-    recipientFirstName: address.recipientFirstName,
-    recipientLastName: address.recipientLastName,
-    recipientPhone: address.recipientPhone,
-    unit: address.unit ?? null,
   };
 }

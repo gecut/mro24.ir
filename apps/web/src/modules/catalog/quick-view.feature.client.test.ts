@@ -19,6 +19,8 @@ test("a product is read when its sheet opens, and again the next time", async ()
   await page.act(({ open }) => open("tea"));
   assert.deepEqual(page.now.view, { kind: "ready", product: { id: 1 } });
   await page.act(({ open }) => open(null));
+  // The sheet leaves the screen with its product.
+  assert.equal(page.now.view.kind, "ready");
   await page.act(({ open }) => open("tea"));
 
   assert.equal(page.calls.length, 2);

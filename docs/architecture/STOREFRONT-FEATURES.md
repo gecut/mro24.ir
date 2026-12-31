@@ -12,7 +12,7 @@ A shop gets its own look, from nothing if it must, and keeps every feature. So t
 
 **A new look edits no functionality. New behaviour goes into the functionality first, with its test; then the look calls it.** A change of the look that seems to need a change of a feature means that the feature gives too little: add the value or the command to the feature, with its test, and use it.
 
-A `.util` that only measures or places a part of the present look belongs to the look and may go with it: the brand row of the home page (`landing/_brand-row.util.ts`), the panel and the sheet of the search.
+A `.util` that only measures or places a part of the present look belongs to the look and may go with it: the drag of the slides on the home page (`landing/_hero-drag.util.ts`).
 
 ### Parts of the look files that stay
 
@@ -56,7 +56,7 @@ A command that the look must react to returns whether it was done: `if (await ca
 **A new feature.**
 
 1. Write the test against the hook in `<what>.feature.client.test.ts` with `runFeature` of `apps/web/test/run-feature.tsx`: it runs the hook in a browser without a page, answers the API by method and path, and tells of every call, change of address and question to sign in. `keptPage` hides the page and shows it again, as Next.js does with back and forward: a wait that outlives its page must end there.
-2. Write `<what>.feature.client.ts`. `modules/orders/detail.feature.client.ts` is the example.
+2. Write `<what>.feature.client.ts`. `modules/orders/card.feature.client.ts` is the example.
 3. Write the look on top. When a rule needs a connection that nobody would miss, such as a control that rests during a request, draw the look in a test with `runLook` of `apps/web/test/run-look.tsx` and press it.
 
 **A press that needs an account.** The feature opens the gate with `useAccountGate()` and goes on in `onSignedIn`; the look does nothing.
@@ -67,16 +67,15 @@ A command that the look must react to returns whether it was done: `if (await ca
 
 Some features need a place in the page, and nothing fails when it is missing:
 
-- **Cart.** The part that shows the cart beside the page calls `useCartOpener(open)`. Without it `openCart` and `addItem` open nothing. The cart button of the header spreads `cartFocusReturnProps("trigger")`, and the control that takes the place of the add button spreads `cartFocusReturnProps("replacement")`; without them the focus is lost when the cart closes.
-- **A bar fixed to the bottom of the phone.** The bottom navigation has `data-bottom-navigation`, its row of the cart `data-cart-bar`, and the purchase bar of the cart page `data-mobile-purchase-bar`. `globals.css` reads them for `--bottom-bar-height`, keeps room under the footer and moves the contact button. `data-mobile-filter-bar` marks the filters of the listing for the browser tests and holds no room.
+- **Cart.** The cart is a page; nothing opens beside the page. `CartProvider` stands around every page, and the page of the cart puts `ServerCart` in, so the cart that the server read is there without a call.
+- **A bar fixed to the bottom of the phone.** The bottom navigation holds the row of the cart. It hides on no page, and a page that needs room under it brings its own padding. `data-mobile-filter-bar` marks the filters of the listing for the browser tests and holds no room.
 - **Quick view.** The link of a card keeps the address of the product and opens `quickViewOverlay(product)` only on a plain press.
 - **Skeletons.** The first block of a page and of its skeleton has `data-page-frame`; the browser tests compare the two.
-- **Search.** The look calls `chooseSuggestion()` before a suggestion is followed, and `recent.read()` when the search opens.
 - **Links that a feature handles** (checkout, member pages, filters). A press with Ctrl, Cmd, Shift, Alt or the middle button stays with the browser.
-- **Listing.** `ResultsArrival` stands with the results. The heading of the results has `data-focus-key="results"` and `tabIndex={-1}`, and each control that changes the list has a `data-focus-key` of its own, so the focus comes back after the results change. The search field takes `identity` of `useCatalogStatus` as its `key`.
-- **Questions of the home page.** `modules/landing/_preview-guard.util.ts` lets the presses through that match `#faq`; keep that id, and open the answers with `button[aria-expanded]` or `role="radio"`, or the preview in the panel blocks them.
+- **Listing.** `ResultsArrival` stands with the results. The heading of the results has `data-focus-key="results"` and `tabIndex={-1}`, and each control that changes the list has a `data-focus-key` of its own, so the focus comes back after the results change.
+- **Home page.** `modules/landing/_preview-guard.util.ts` lets the presses on the questions and on the slides through; keep the id `faq` with `button[aria-expanded]`, and `aria-roledescription="carousel"`, or the preview in the panel blocks them.
 - **Member pages.** `<FreshVisit>` stays around every page with data of the visitor, and around the sign-in pages.
-- **Reviews.** The feature opens and closes the form (`form.isOpen`), because a sign-in and a sent review do it too.
+- **Review of an order.** The feature opens and closes the form (`onOpenChange`), because a sign-in and a sent review do it too. The sheet stays mounted, so the words are still there after a sign-in.
 - **Return of goods.** `useOrderReturnForm` has `check()` beside `send()`: a missing item leads the focus to the group of items. The look follows `asksForItem` and `asksForQuantity` and never counts the items itself: after a conflict a single item can still wait to be chosen.
 - **Account gate.** It passes `sentCodesRef` of `useAccountGateRequest` to the sign-in inside it. Without it a gate that is opened again cannot use the code that was already sent, and the shop refuses another one for a minute.
 - **Requests that lock the page.** The feature refuses a change while a payment or a sign-in is on its way; `can.choose` and `canSwitch` tell the look, so that it shows it.
@@ -84,7 +83,7 @@ Some features need a place in the page, and nothing fails when it is missing:
 - **Need of a sign-in.** A list gives `needsSignIn` beside its message, also when it still shows its items. The look offers the sign-in by that and never by the words of the message.
 - **Inline sign-in.** `onRecognised` comes as soon as the visitor is a member, before the name is asked. From then on the look shows no way back to the question before.
 - **An open question.** What the shop refuses stands in the dialog (`cancel.refusal` of an order, `error` of `ConfirmActionDialog`); a message on the page is hidden behind it. Call `cancel.start()` when the question opens.
-- **Checkout.** With an empty cart and a `waitingOrderId` the look leads to that order, not to the shop. `shipping.isPickup` takes the place of the address: the order needs none. `shipping.isUnreachable` says that no method delivers to the chosen address: the look says so and leads to another one, while a pickup stays on offer. With `shipping.needsPoint` the reason is a missing point: the look asks for it and leads to the addresses. A pickup is never chosen for the customer.
+- **Checkout.** With an empty cart and a `waitingOrderId` the look leads to the dashboard, not to the empty cart. `shipping.isPickup` takes the place of the address: the order needs none. `shipping.problem` says in one sentence why no method delivers to the address (none chosen, no point, too far): it stands in the place of the methods, while a pickup stays on offer. A pickup is never chosen for the customer. `notice` stays beside the button to pay, because it tells of a changed total or of an order that waits for its payment; every other message goes through `tell`. A new address comes back from the sheet through `address.take(saved)`.
 - **City of an address.** `cityChoice` is the list of the cities that the shop delivers to, or null when no active method limits its cities. `writesCity` says whether the customer writes the name of the city. Show both when both apply.
 - **Status of an order.** Take the words from `orderStatusLabel(status, isPickup)`: a pickup is «آماده تحویل» where a parcel is «ارسال‌شده».
 
@@ -98,56 +97,49 @@ Some features need a place in the page, and nothing fails when it is missing:
 
 | Module | File | Hook | A visitor |
 | --- | --- | --- | --- |
-| `account` | `address-form.feature.client.ts` | `useAccountAddressForm` | fills in one address and gets an error at every wrong field; picks the city from the list of the shop when a shipping method limits its cities; a point on the map fills what is still empty, and the form works without it |
-|  | `addresses.feature.client.ts` | `useAccountAddresses` | saves, deletes and picks the default of their addresses |
-|  | `delivery-address.feature.client.ts` | `useDeliveryAddress` | sees and changes the delivery address from any page; a guest signs in first |
-|  | `notifications.feature.client.ts` | `useAccountNotifications` | reads notifications page by page and marks one or all as read; a press during a request does nothing |
-|  | `overview.feature.client.ts` | `useAccountOverview` | sees the account summary with the latest name and phone, and signs out |
-|  | `password-change.feature.client.ts` | `useAccountPasswordChange` | changes the password, or sets a first one with a code |
+| `account` | `address-form.feature.client.ts` | `useAddressForm` | fills in the title, the city and the address of one address; a point on the map fills what is not typed yet, and the form works without the map |
+|  | `dashboard-tabs.feature.client.ts` | `useDashboardTabs` | opens a tab of the dashboard; a link opens a tab or one order, and a reload keeps it |
+|  | `delivery-address.feature.client.ts` | `useDeliveryAddress` | sees and changes the delivery address from any page and in the dashboard, and deletes an address; a guest signs in first |
+|  | `password-change.feature.client.ts` | `useAccountPasswordChange` | changes the password with the old one, or sets a first one with a code |
 |  | `phone-change.feature.client.ts` | `useAccountPhoneChange` | changes the phone number with a password or a code, then a code to the new number |
-|  | `profile-name.feature.client.ts` | `useAccountProfileName` | changes their name |
-|  | `security.feature.client.ts` | `useAccountSecurity` | sees what the last change of phone or password did; both changes share one code to the current number |
-|  | `wishlist.feature.client.ts` | `useAccountWishlist` | sees the wished products and takes one off the list |
+|  | `profile.feature.client.ts` | `useAccountProfile` | saves the name and the email under one button; a new number opens its own sheet |
+|  | `sign-out.feature.client.ts` | `useSignOut` | signs out from the menu or the dashboard, and hears of it when that failed |
+|  | `wishlist.feature.client.ts` | `useAccountWishlist` | sees the wished products; a heart takes one off |
 | `auth` | `account-gate.feature.client.ts` | `useAccountGateRequest` | signs in when an action needs an account, and that action then runs |
-|  | `complete-profile-form.feature.client.ts` | `useCompleteProfileForm` | gives the missing name on its own page and goes back to where they came from |
-|  | `inline-sign-in.feature.client.ts` | `useInlineSignIn` | signs in inside another flow without leaving the page, and gives a name if it is missing |
-|  | `password-reset-form.feature.client.ts` | `usePasswordResetForm` | sets a new password with an SMS code, asks for another code, corrects the number, and is signed in |
+|  | `auth-flow.feature.client.ts` | `useAuthFlow` | signs in or signs up by SMS code or password, sets a new password for a forgotten one, and may choose one for a new account; the page and the modal share it |
+|  | `auth-page.feature.client.ts` | `useAuthPage` | goes back to the page they came from after the sign-in; a member who opens the page is led on |
 |  | `resend-timer.feature.client.ts` | `useResendTimer` | sees how long to wait before another code can be asked for |
-|  | `unified-auth-card.feature.client.ts` | `useUnifiedAuthCard` | signs in or signs up by SMS code or password and goes back to the page they came from |
-| `carts` | `cart.feature.client.ts` | `useCartPage` | changes or empties the cart, applies, changes or takes off a discount code and goes on to the checkout; a guest signs in first |
+| `carts` | `cart.feature.client.ts` | `useCartPage` | changes the counts of the cart, takes a product out, sees what is saved and goes on to the checkout; the session is asked first, a guest signs in, and a question that failed counts as unknown, not as a guest |
 |  | `bar.feature.client.ts` | `useCartBar` | sees the count and the sum of the cart beside every page except the cart and the checkout |
-|  | `card-purchase.feature.client.ts` | `useCardPurchase` | adds a product with one model from its card, without the cart opening, and changes the count there |
-|  | `cart.provider.client.tsx` | `useCart` | has the cart on every page: adds, changes, removes and clears products, and asks the look to show the cart |
-|  | `checkout-link.feature.client.ts` | `useCartCheckoutLink` | goes from a product straight to the checkout when the cart is saved; a guest signs in first |
-|  | `drawer.feature.client.ts` | `useCartDrawer` | changes the cart beside any page and goes to the checkout from there; a guest signs in first, and a failed question about the account counts as unknown, not as a guest |
+|  | `cart.provider.client.tsx` | `useCart` | has the cart on every page: adds, changes and removes products |
 |  | `seed.feature.client.ts` | `useCartSeed` | sees the cart that the server sent with the cart page, without waiting for a call |
-|  | `suggestions.feature.client.ts` | `useCartSuggestions` | sees products that go with the cart, never one that is in it; a failure shows none |
-| `catalog` | `_filter-draft.provider.client.tsx` | `useCatalogDraft` | collects filters in the phone sheet and applies them together |
-|  | `filters.feature.client.ts` | `useCatalogFilters` | narrows the list with the filter panel; a dragged price is applied when the visitor stops |
-|  | `listing.feature.client.ts` | `useCatalogData`, `useCatalogStatus`, `useCatalogCommands`, `useCatalogQuantity` | reads a list of products and changes its filters, order, page or price quantity; presses in a row build on each other |
-|  | `price-range.feature.client.ts` | `useCatalogPriceRange` | sets a lowest and highest price by typing or with the slider |
-|  | `product-purchase.feature.client.ts` | `useProductPurchase` | chooses a model and a count, sees what it costs now, puts it into the cart, changes the count or takes it out, and goes on to the checkout |
+|  | `suggestions.feature.client.ts` | `useCartSuggestions` | sees products that go with the cart, never one that is in it; popular ones for an empty cart, none after a failure |
+| `catalog` | `card-price.feature.client.ts` | `useCardPrice` | sees the price of a card change at the end of a sale while the page is open |
+|  | `filters.feature.client.ts` | `useCatalogFilters` | narrows the list by words, category, brand, price, stock and sale; what is typed or dragged is applied when the visitor stops |
+|  | `listing.feature.client.ts` | `useCatalogListing` | reads a list of products and changes its filters, order or page in place; presses in a row build on each other |
+|  | `product-purchase.feature.client.ts` | `useProductPurchase` | chooses a model, sees what it costs now, and puts it into the cart or changes its count |
 |  | `product-view.feature.client.ts` | `useProductView` | opens a product page, which counts one view |
 |  | `quick-view.feature.client.ts` | `useQuickView` | looks at a product in a sheet over the list, with the price and stock of now; `useProductPurchase` sells it |
-|  | `search.feature.client.ts` | `useCatalogSearch` | searches inside a category and clears the search |
+|  | `variant-buying.feature.client.ts` | `useVariantBuying` | puts one model into the cart, changes its count or takes it out, from a card or a product |
 |  | `stock-alert.feature.client.ts` | `useStockAlert` | asks for a message when a sold-out model is back, or cancels it; a guest signs in first |
-| `checkout` | `panel.feature.client.ts` | `useCheckoutPanel` | chooses the address or adds one without leaving, and the way of sending, or takes the goods at the shop without an address, writes a note for the courier, applies, changes or takes off a discount code, sees the amounts and pays once; after the way back from the gateway pays the same order, also when the cart is empty by then |
+| `checkout` | `panel.feature.client.ts` | `useCheckoutPanel` | goes through the two steps (details, payment) with the session asked at each, gives a missing name, chooses an address or takes a new one, chooses the way of sending, writes a note, applies or takes off a discount code, sees the amounts and pays once; a reload finds what was filled in; after the way back from the gateway pays the same order, also when the cart is empty by then |
+|  | `pay-again.feature.client.ts` | `usePayAgain` | pays the order of a failed payment again from the payment result page |
 |  | `purchase-event.feature.client.ts` | `usePurchaseEvent` | has a paid order counted once in the statistics on the payment result page |
+| `articles` | `list.feature.client.ts` | `useArticleList` | chooses a category, types a search and turns the pages of the articles without leaving the list |
 | `inquiries` | `contact-form.feature.client.ts` | `useInquiryContactForm` | sends a message to the shop |
-|  | `supplier-form.feature.client.ts` | `useInquirySupplierForm` | applies to work with the shop as a supplier |
-| `landing` | `faq-hub.feature.client.ts` | `useLandingFaqHub` | filters the questions of the home page by topic |
+| `landing` | `shelves.feature.client.ts` | `useLandingShelves` | sees the products of one category at a time; the first shelf comes with the page, another is read when it is chosen |
 |  | `countdown.feature.client.ts` | `useLandingCountdown` | sees the time until an offer ends, new every second; the stored page holds none |
-|  | `hero-slider.feature.client.ts` | `useLandingHeroSlider` | sees the slides of the hero follow each other until they choose one, pause, or ask for less motion |
 |  | `offers.feature.client.ts` | `useLandingOffers` | sees only the timed offers that still run; each leaves at its end |
 |  | `preview-bridge.feature.client.ts` | `useLandingPreviewBridge` | staff see the home page draft update after each save, and nothing in the preview can leave the page or change data |
-| `orders` | `detail.feature.client.ts` | `useOrderDetail` | pays or cancels an order, and pays again after the way back from the gateway |
-|  | `list.feature.client.ts` | `useOrderList` | pages through their orders, all or those of one status |
-|  | `payment-visit.feature.client.ts` | `usePaymentVisit` | leaves for the gateway and can pay again after the way back; for the order page and the checkout |
+| `orders` | `card.feature.client.ts` | `useOrderCard` | reads the invoice of an order when its card opens, pays or cancels the order, and pays again after the way back from the gateway |
+|  | `panel.feature.client.ts` | `useOrdersPanel` | sees their orders, all or those of one filter, and opens and closes the cards |
+|  | `payment-visit.feature.client.ts` | `usePaymentVisit` | leaves for the gateway and can pay again after the way back; for the order card and the checkout |
 |  | `refund-destination.feature.client.ts` | `useOrderRefundDestination` | gives the bank account a pending refund should be paid to |
 |  | `return-form.feature.client.ts` | `useOrderReturnForm` | fills in and sends one return request with photos |
-|  | `returns.feature.client.ts` | `useOrderReturns` | sees whether goods of an order can go back, and opens a request |
-| `reviews` | `product-reviews.feature.client.ts` | `useProductReviews` | reads more reviews of a product and writes one, also from a delivered order (`WriteReview`) |
-| `search` | `field.feature.client.ts` | `useSearchField` | types a search, sees suggested products, opens all results, and picks or clears recent searches |
+|  | `returns.feature.client.ts` | `useOrderReturns` | opens a return request for an order, or reads why that is not possible |
+| `reviews` | `order-review.feature.client.ts` | `useOrderReview` | rates an order and writes about it; a session that ended is renewed and the words stay |
+|  | `shop-review.feature.client.ts` | `useShopReview` | rates the shop on the home page without an account; staff read it first |
+| `search` | `field.feature.client.ts` | `useSearchField` | types a search, sees suggested products and opens all results |
 | `site-chrome` | `account-link.feature.client.ts` | `useSiteChromeAccountLink` | follows a link to a member page; a guest signs in first and then lands there |
 |  | `account.feature.client.ts` | `useSiteChromeAccount` | sees their own name in the header and menu, also after signing in or out on the same page |
 |  | `analytics-script.feature.client.ts` | `useSiteChromeAnalyticsScript` | is counted in the shop's statistics without personal data; the preview is not counted |

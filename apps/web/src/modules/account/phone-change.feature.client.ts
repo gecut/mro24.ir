@@ -25,6 +25,8 @@ export type PhoneChangeOptions = {
   currentPhone: string;
   hasPassword: boolean;
   identity: IdentityCode;
+  /** The new number, when the customer wrote it before. */
+  initialPhone?: string;
   onChanged: (phone: string) => void;
 };
 
@@ -33,13 +35,14 @@ export function useAccountPhoneChange({
   currentPhone,
   hasPassword,
   identity,
+  initialPhone = "",
   onChanged,
 }: PhoneChangeOptions) {
   const [step, setStep] = useState<PhoneChangeStep>("details");
   const [proofKind, setProofKind] = useState<ProofKind>(
     hasPassword ? "password" : "code",
   );
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(initialPhone);
   const [password, setPassword] = useState("");
   const [identityCode, setIdentityCode] = useState("");
   const [confirmCode, setConfirmCode] = useState("");

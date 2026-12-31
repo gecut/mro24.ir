@@ -1,8 +1,5 @@
 import { match } from "ts-pattern";
 
-import { findProvince, type ProvinceCode } from "@nexload-sdk/persian/geo";
-import { normalizePersianText } from "@nexload-sdk/persian/text";
-
 import type { shippingPaymentModes, shippingProviders } from "./shipping-method.entity";
 
 import { cityKey } from "../fields/index";
@@ -28,8 +25,6 @@ export type ShippingTerms = {
   price: number;
   /** With `pickup` the customer takes the goods at the shop: no address decides anything. */
   provider: (typeof shippingProviders)[number];
-  /** Empty means every province. */
-  provinces: readonly string[];
 };
 
 /** The fee of the smallest ring that covers the point, or null when the point is beyond every ring. Pure. */
@@ -52,7 +47,7 @@ function activeCourierZones(method: Pick<ShippingTerms, "courierZones" | "provid
 export type ShippingRule = ShippingTerms & { active: boolean; id: number; sortOrder: number };
 
 export type ShippingContext = {
-  /** The city of the address as the customer wrote it. */
+  /** The city of the address as the customer wrote it, mostly with its quarter: «تهران، سعادت‌آباد». */
   city: string | null;
   discountedSubtotal: number;
   globalFreeThreshold: number | null;
@@ -62,16 +57,16 @@ export type ShippingContext = {
   itemCount: number;
   /** The point of the address on the map; a zoned courier needs it. Null when the address has none. */
   point: GeoPoint | null;
-  provinceCode: ProvinceCode | null;
 };
 
-const PROVINCE_WORD = /^استان\s+/u;
+const PLACE_SEPARATOR = /\s*[،,؛/|–—-]\s*|\s+/u;
 
-/** Resolves free-text province input, such as «استان تهران», to a province code. */
-export function resolveProvinceCode(text: string): ProvinceCode | null {
-  const normalized = normalizePersianText(text).replace(PROVINCE_WORD, "");
+/** Whether what the customer wrote names the city: alone, or in front of the quarter. */
+export function isInCity(written: string, city: string): boolean {
+  const key = cityKey(city);
+  const words = written.trim().split(PLACE_SEPARATOR);
 
-  return findProvince(normalized)?.code ?? null;
+  return words.some((_word, index) => cityKey(words.slice(0, index + 1).join(" ")) === key);
 }
 
 /** Whether the goods go to an address with this method. */
@@ -81,20 +76,16 @@ export function needsAddress({ provider }: Pick<ShippingTerms, "provider">): boo
 
 /** Whether the method brings goods to the address. */
 function reachesAddress(method: ShippingTerms, context: ShippingContext): boolean {
-  const { city, hasAddress, point, provinceCode } = context;
+  const { city, hasAddress, point } = context;
 
   if (!hasAddress) return false;
 
-  // A zoned courier is decided by the point on the map, not by the city or province list.
+  // A zoned courier is decided by the point on the map, not by the city list.
   const zones = activeCourierZones(method);
 
   if (zones !== null) return point !== null && courierRingFee(zones, point) !== null;
 
-  if (method.provinces.length > 0 && (provinceCode === null || !method.provinces.includes(provinceCode))) return false;
-  if (method.cities.length === 0) return true;
-  const key = city === null ? "" : cityKey(city);
-
-  return method.cities.some((name) => cityKey(name) === key);
+  return method.cities.length === 0 || method.cities.some((name) => isInCity(city ?? "", name));
 }
 
 /** Whether the amount and the number of goods are inside the limits of the method. */
@@ -160,29 +151,4 @@ export function freeShippingGap(method: ShippingTerms, context: ShippingContext)
   const { freeThreshold, } = checkoutCharge(method, context);
 
   return freeThreshold === null ? null : Math.max(0, freeThreshold - context.discountedSubtotal);
-}
-
-/** The cities that a customer can choose from when they write an address. */
-export type DeliveryArea = {
-  cities: string[];
-  /** Every method names its cities, so the shop delivers nowhere else. */
-  isClosed: boolean;
-};
-
-/** Where the active methods deliver; null while none of them names its cities. A courier with rings asks for a point, not for a city. */
-export function deliveryArea(
-  methods: ReadonlyArray<Pick<ShippingRule, "active" | "cities" | "courierZones" | "provider">>,
-): DeliveryArea | null {
-  const deliveries = methods
-    .filter((method) => method.active && needsAddress(method))
-    .map((method) => ({ cities: activeCourierZones(method) === null ? method.cities : [], }));
-  const names = deliveries.flatMap(({ cities }) => cities);
-
-  if (names.length === 0) return null;
-
-  return {
-    cities: [...new Map(names.toReversed().map((name) => [cityKey(name), name])).values()]
-      .toSorted((left, right) => left.localeCompare(right, "fa")),
-    isClosed: deliveries.every(({ cities }) => cities.length > 0),
-  };
 }

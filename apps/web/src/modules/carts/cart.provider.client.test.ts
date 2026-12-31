@@ -7,7 +7,7 @@ import { act, createElement, type ReactNode, Suspense, use } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 
-import { CartProvider, useCart, useCartOpener } from "./cart.provider.client";
+import { CartProvider, useCart } from "./cart.provider.client";
 
 const guest = "nexload_gid_set=1";
 const line = (quantity: number) => ({
@@ -58,14 +58,9 @@ test("a visitor who only looks has an empty cart without a call", async () => {
   await page.close();
 });
 
-test("an added product opens the cart at once and counts from what is in it", async () => {
-  let opened = 0;
+test("an added product counts from what is in the cart", async () => {
   let saved = cartOf(2);
-  const page = await runFeature(() => {
-    useCartOpener(countOpening);
-
-    return useCart();
-  }, {
+  const page = await runFeature(useCart, {
     answers: {
       "GET /cart": () => saved,
       "PUT /cart/items/7": () => (saved = cartOf(3)),
@@ -74,23 +69,10 @@ test("an added product opens the cart at once and counts from what is in it", as
     within: on("/shop"),
   });
 
-  function countOpening() {
-    opened += 1;
-  }
-
-  await page.act(({ addItem }) => {
-    const change = addItem({ quantity: 1, variantId: 7 });
-
-    // Before the shop has answered.
-    assert.equal(opened, 1);
-
-    return change;
-  });
+  await page.act(({ addItem }) => addItem({ quantity: 1, variantId: 7 }));
   assert.deepEqual(paths(page.calls), ["GET /cart", "PUT /cart/items/7"]);
   assert.deepEqual(page.calls[1]?.body, { quantity: 3 });
   assert.equal(page.now.itemCount, 3);
-  await page.act(({ openCart }) => openCart());
-  assert.equal(opened, 2);
   await page.close();
 });
 

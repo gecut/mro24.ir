@@ -8,7 +8,7 @@ export type ProductCard = Awaited<ReturnType<typeof browserApi.catalog.listing>>
 
 export type SuggestionState =
   | { items: ProductCard[]; query: string; status: "ready"; total: number }
-  // `previous*` describe what was on screen when the load turned slow; the list stays in place, dimmed.
+  // `previous*` describe what was on screen when the load turned slow; the list stays in place.
   | { previous: ProductCard[]; previousQuery: null | string; previousTotal: number; status: "loading" }
   | { query: string; status: "empty" }
   | { query: string; status: "error" }
@@ -27,12 +27,11 @@ export type SuggestionAction =
 export const initialSuggestionStore: SuggestionStore = { seq: 0, suggestion: { status: "idle" } };
 
 const MAX_QUERY_LENGTH = 200;
-const MIN_QUERY_LENGTH = 2;
 
 export function normalizeSuggestionQuery(raw: string): null | string {
   const query = toSearchQuery(raw, { escape: false });
 
-  if (query.length < MIN_QUERY_LENGTH || !/[\p{L}\p{N}]/u.test(query)) return null;
+  if (!/[\p{L}\p{N}]/u.test(query)) return null;
 
   // Drop a trailing lone high surrogate the clamp may leave behind.
   return query.slice(0, MAX_QUERY_LENGTH).replace(/[\uD800-\uDBFF]$/u, "");
@@ -73,6 +72,20 @@ export function reduceSuggestions(store: SuggestionStore, action: SuggestionActi
     .with({ type: "failed" }, ({ query, seq }) => (
       seq < store.seq ? store : { seq, suggestion: { query, status: "error" } }
     ))
+    .exhaustive();
+}
+
+export type SearchResults = { items: ProductCard[]; query: string; total: number };
+
+/** What the list shows: the answer, or the one of before while a newer one takes long. Null without an answer. */
+export function shownResults(suggestion: SuggestionState): null | SearchResults {
+  return match<SuggestionState, null | SearchResults>(suggestion)
+    .with({ status: "ready" }, ({ items, query, total }) => ({ items, query, total }))
+    .with({ status: "empty" }, ({ query }) => ({ items: [], query, total: 0 }))
+    .with({ status: "loading" }, ({ previous, previousQuery, previousTotal }) => (
+      previousQuery === null || previous.length === 0 ? null : { items: previous, query: previousQuery, total: previousTotal }
+    ))
+    .with({ status: "error" }, { status: "idle" }, () => null)
     .exhaustive();
 }
 

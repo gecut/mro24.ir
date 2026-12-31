@@ -4,20 +4,12 @@ import * as z from "zod";
 import { type CMSOperationsTree, operation } from "@nexload-sdk/payload-operations/contract";
 
 import { canonicalPhoneSchema, commerceOperationErrors } from "../../shared/lib/index";
-import { addressOutputSchema } from "./projection.schema";
+import { addressOutputSchema, profileInputSchema } from "./projection.schema";
 
 export const customersCmsContract = {
   completeProfile: operation({
     errors: commerceOperationErrors,
-    input: z.object({
-      customerId: customerEntity.idSchema,
-      firstName: z.string().trim()
-        .min(1)
-        .max(100),
-      lastName: z.string().trim()
-        .min(1)
-        .max(100),
-    }),
+    input: profileInputSchema.extend({ customerId: customerEntity.idSchema, }),
     output: z.object({
       customerId: customerEntity.idSchema,
       fullName: z.string().trim()
@@ -36,8 +28,11 @@ export const customersCmsContract = {
       displayName: z.string().trim()
         .min(1)
         .nullable(),
+      email: z.string().nullable(),
+      firstName: z.string().nullable(),
       /** False for a customer who signs in with codes only. */
       hasPassword: z.boolean(),
+      lastName: z.string().nullable(),
       phone: canonicalPhoneSchema,
       profileComplete: z.boolean(),
       userId: customerEntity.idSchema,

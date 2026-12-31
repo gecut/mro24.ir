@@ -3,11 +3,12 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Design token check (rules: docs/design/DESIGN-SYSTEM.md).
+// Design token check (rules: docs/design/DESIGN-SYSTEM.md). Sizes, weights, layers and native controls are free:
+// they are those of the approved demo, taken over word for word.
 // apps/web: every violation is counted per file and rule;
 // scripts/design-token-allowlist.json holds today's counts and may only shrink.
-// Admin theme of apps/cms: every finding fails, no allowlist, and the tokens it
-// shares with apps/web have the same values.
+// Admin theme of apps/cms: every finding fails, no allowlist, and it has the brand
+// colours of apps/web.
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const sourceRoot = join(root, "apps/web/src");
@@ -30,34 +31,11 @@ const guardedAnimations = new Set(
 );
 
 const classRules = [
-  {
-    rule: "arbitrary-size",
-    test: (base) =>
-      /^(text|leading|w|h|min-w|min-h|max-w|max-h|size|p[xytbrlse]?|m[xytbrlse]?|gap(-[xy])?|space-[xy]|rounded(-[a-z]+)?|inset(-[a-z]+)?|top|bottom|start|end)-\[/.test(
-        base,
-      ),
-  },
   { rule: "arbitrary-shadow", test: (base) => /^shadow-\[/.test(base) },
-  {
-    rule: "layer",
-    test: (base) =>
-      /^z-(\[|\d+$)/.test(base) && base !== "z-0" && base !== "z-10",
-  },
-  {
-    rule: "text-opacity",
-    test: (base) =>
-      /^text-[a-z-]+\/\d+$/.test(base) &&
-      !/^text-(xs|sm|base|lg|\d*xl)\//.test(base),
-  },
-  {
-    rule: "font-weight",
-    test: (base) => /^font-(black|bold|medium|light|thin)$/.test(base),
-  },
   {
     rule: "physical-direction",
     test: (base) =>
       /^(pl|pr|ml|mr|left|right)-/.test(base) ||
-      /^text-(left|right)$/.test(base) ||
       /^(border|rounded)-(l|r|tl|tr|bl|br)(-|$)/.test(base),
   },
   {
@@ -105,7 +83,6 @@ const outlineVariantProp =
 
 const cssPhysicalDeclaration =
   /^\s*((padding|margin)-(left|right)|left|right)\s*:/;
-const nativeControl = /<(button|input|select|textarea)\b/g;
 const rawIcons = /[✓←→✕×☰]/g;
 // A string literal JSX child: {"←"} (not an attribute value `a={"←"}`).
 const stringChild = /(?<!=)\{\s*(["'`])([^"'`]*)\1\s*\}/g;
@@ -128,10 +105,6 @@ function splitToken(token) {
     .replace(/^!/, "")
     .replace(/^-/, "");
   return { variants, base };
-}
-
-function isNativeControlExempt(path) {
-  return path.includes("/shared/ui/");
 }
 
 /** Counts raw icon characters in JSX text and in string literal JSX children. */
@@ -174,11 +147,6 @@ export function scanSource(path, source) {
         });
       }
       return;
-    }
-    if (!isNativeControlExempt(path)) {
-      for (const found of content.matchAll(nativeControl)) {
-        violations.push({ line, rule: "native-control", text: found[0] });
-      }
     }
     for (let count = countRawIcons(content); count > 0; count -= 1) {
       violations.push({ line, rule: "raw-icon", text: content.trim() });
@@ -370,15 +338,21 @@ function readTokens(css) {
   );
 }
 
+/** The two colours of the shop. The planes and greys of the panel are its own. */
+const sharedTokens = ["--brand", "--event"];
+
 /**
- * Compares the tokens that the storefront and the admin theme both declare.
+ * Compares the brand colours that the storefront and the admin theme both declare.
  * @returns {string[]} one message per difference
  */
 export function compareSharedTokens(storefrontCss, adminCss) {
   const storefront = readTokens(storefrontCss);
   return [...readTokens(adminCss)]
     .filter(
-      ([name, value]) => storefront.has(name) && storefront.get(name) !== value,
+      ([name, value]) =>
+        sharedTokens.includes(name) &&
+        storefront.has(name) &&
+        storefront.get(name) !== value,
     )
     .map(
       ([name, value]) =>

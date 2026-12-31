@@ -29,15 +29,12 @@ export const adminCollectionGroups: Record<string, AdminNavGroup | false> = {
 
   "product-variants": "محصولات و تخفیف",
   categories: "محصولات و تخفیف",
-  tags: "محصولات و تخفیف",
   brands: "محصولات و تخفیف",
   media: "محصولات و تخفیف",
   discounts: "محصولات و تخفیف",
 
-
   articles: "محتوای سایت",
   "article-categories": "محتوای سایت",
-  pages: "محتوای سایت",
   faqs: "محتوای سایت",
 
   "order-refunds": "پرداخت و بازگشت وجه",
@@ -53,7 +50,6 @@ export const adminCollectionGroups: Record<string, AdminNavGroup | false> = {
   staff: "کاربران و دسترسی",
   "service-accounts": "کاربران و دسترسی",
 
-  notifications: "گزارش‌های فنی",
   "sms-messages": "گزارش‌های فنی",
   "payment-verifications": "گزارش‌های فنی",
   "payment-tasks": "گزارش‌های فنی",
@@ -62,10 +58,8 @@ export const adminCollectionGroups: Record<string, AdminNavGroup | false> = {
 
 /** Global slug to nav group. */
 export const adminGlobalGroups: Record<string, AdminNavGroup> = {
-
   "home-page": "محتوای سایت",
-  navigation: "محتوای سایت",
-  "contact-channels": "محتوای سایت",
+  "contact-info": "محتوای سایت",
   "legal-pages": "محتوای سایت",
 
   "store-settings": "تنظیمات فروشگاه",

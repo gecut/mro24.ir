@@ -8,7 +8,6 @@ import "@/styles/globals.css";
 import { clientEnv, webEnv } from "@/shared/lib/server";
 
 import { AnalyticsScript } from "./_analytics-script.comp.client";
-import { PAGE_THEME_COLOR } from "./_theme-color.constants";
 
 export const rootLayoutMetadata: Metadata = {
   description: storeDescription,
@@ -40,8 +39,11 @@ export const rootLayoutMetadata: Metadata = {
 
 export const rootLayoutViewport: Viewport = {
   colorScheme: "light",
-  // The white of the header for the first paint; it turns green while the announcement covers the top (useBrowserThemeColor).
-  themeColor: PAGE_THEME_COLOR,
+  // As in the demo: a field that takes the focus never zooms the page on a phone.
+  maximumScale: 1,
+  // The white of the header.
+  themeColor: "#ffffff",
+  userScalable: false,
   viewportFit: "cover",
 };
 

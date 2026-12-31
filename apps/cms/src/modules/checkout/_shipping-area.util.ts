@@ -25,7 +25,7 @@ export function courierAreaRefusal(method: Partial<ShippingMethod>, hasMapKey: b
   }
   if (originLat != null || originLng != null) return refusal("courierZones.rings", "محل فروشگاه را نوشته‌اید. دست‌کم یک حلقه هم بسازید.");
 
-  return method.cities?.length || method.provinces?.length
+  return method.cities?.length
     ? null
     : refusal("cities", "معلوم نیست پیک به کجا می‌رود. شهرهای زیر پوشش یا حلقه‌ها را بنویسید، یا «فعال» را خاموش کنید.");
 }

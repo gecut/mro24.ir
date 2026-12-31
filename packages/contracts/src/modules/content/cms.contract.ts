@@ -1,4 +1,3 @@
-import { pageEntity } from "@repo/schema";
 import { articleEntity } from "@repo/schema/content/article";
 import { articleCategoryEntity } from "@repo/schema/content/article-category";
 import { faqEntity } from "@repo/schema/content/faq";
@@ -8,25 +7,22 @@ import * as z from "zod";
 import { type CMSOperationsTree, operation } from "@nexload-sdk/payload-operations/contract";
 
 import { commerceOperationErrors, pageNumberSchema, pageSizeSchema } from "../../shared/lib/index";
-import { brandProjectionSchema, categoryProjectionSchema, mediaProjectionSchema, productCardSchema, productOfferSchema } from "../catalog/index";
+import { categoryProjectionSchema, productCardSchema, productOfferSchema } from "../catalog/index";
+import { reviewProjectionSchema } from "../reviews/index";
 import {
   articleCardProjectionSchema,
   articleCategoryProjectionSchema,
   articleDetailProjectionSchema,
-  contactChannelProjectionSchema,
+  contactInfoProjectionSchema,
   homePageProjectionSchema
 } from "./projection.schema";
-
-const navigationItemSchema = z.object({
-  label: z.string().min(1),
-  newTab: z.boolean(),
-  url: z.string().min(1),
-});
 
 const trustBadgeSchema = z.object({
   code: z.string().min(1),
   id: z.string().min(1),
 }).nullable();
+
+const articleSortSchema = z.enum(["newest", "popular"]);
 
 const legalPageKeySchema = z.enum(legalPageKeys);
 
@@ -45,22 +41,23 @@ export const contentCmsContract = {
         .optional(),
     }),
     output: z.object({
-      /** Only brands with a logo. */
-      brands: z.array(brandProjectionSchema.extend({ logo: mediaProjectionSchema, })),
       /** The published products that sold most in the last 30 days; empty while none was sold. */
       bestSellers: z.array(productCardSchema),
       categories: z.array(categoryProjectionSchema),
       faqs: z.array(z.object({
         answer: faqEntity.fields.answer.schema,
-        category: faqEntity.fields.category.schema,
         id: faqEntity.idSchema,
         question: faqEntity.fields.question.schema,
       })),
-      featuredProducts: z.array(productCardSchema),
+      /** The first top-level category with products and its newest ones: the shelf that is open at the start. */
+      firstShelf: z.object({ categorySlug: z.string().min(1), products: z.array(productCardSchema), totalItems: z.number().int()
+        .nonnegative(), }).nullable(),
       home: homePageProjectionSchema,
       latestArticles: z.array(articleCardProjectionSchema),
       /** The products in stock with a sale that runs now, the one that ends first in front. */
       offers: z.array(productOfferSchema),
+      /** The approved reviews that staff chose for the home page, newest first. */
+      testimonials: z.array(reviewProjectionSchema),
     }),
   }),
   getLegalPage: operation({
@@ -75,17 +72,6 @@ export const contentCmsContract = {
       updatedOn: legalPageFields.updatedOn.schema,
     }),
   }),
-  getPage: operation({
-    errors: commerceOperationErrors,
-    input: z.object({ slug: pageEntity.fields.slug.schema, }),
-    output: z.object({
-      content: pageEntity.fields.content.schema,
-      seoDescription: pageEntity.fields.seoDescription.schema,
-      seoTitle: pageEntity.fields.seoTitle.schema,
-      slug: pageEntity.fields.slug.schema,
-      title: pageEntity.fields.title.schema,
-    }),
-  }),
   getSiteChrome: operation({
     input: z.object({}),
     output: z.object({
@@ -94,15 +80,7 @@ export const contentCmsContract = {
         key: legalPageKeySchema,
         title: legalPageFields.title.schema,
       })),
-      // The top banner announcement; null hides the banner. Its icons are the `banner` channels.
-      bannerText: z.string().nullable(),
-      contactChannels: z.array(contactChannelProjectionSchema),
-      navigation: z.array(navigationItemSchema),
-      // Copy every product page shares: one entry per non-empty line of the store settings text.
-      productPage: z.object({
-        careGuide: z.array(z.string().min(1,),),
-        purchaseNotes: z.array(z.string().min(1,),),
-      }),
+      contactInfo: contactInfoProjectionSchema,
       storeName: z.string().min(1),
       trust: z.object({
         enamad: trustBadgeSchema,
@@ -122,6 +100,8 @@ export const contentCmsContract = {
       query: z.string().trim()
         .max(200)
         .optional(),
+      /** `popular`: the chosen articles first, then the newest. */
+      sort: articleSortSchema.default("newest"),
     }),
     output: z.object({
       items: z.array(articleCardProjectionSchema),

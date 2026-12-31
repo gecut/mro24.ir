@@ -10,7 +10,6 @@ export type ProductSearchDocument = {
   searchText: string;
   skus: string[];
   categorySlugs: string[];
-  tagSlugs: string[];
   brandSlug: string | null;
   /** What one piece of each active variant costs when the document is written; a job writes it again when a sale starts or ends. */
   prices: number[];
@@ -19,6 +18,8 @@ export type ProductSearchDocument = {
   inStock: boolean;
   /** At least one active variant has stock and a sale that makes its price. */
   onSale: boolean;
+  /** How many wish lists hold the product. */
+  popularityScore: number;
   /** Units sold in the last 30 days. */
   salesScore: number;
   /** Epoch milliseconds. */
@@ -29,7 +30,6 @@ type ProductSearchDocumentInput = {
   product: Product;
   variants: ProductVariant[];
   categories: Array<{ slug: string; title: string; parentSlug: string | null }>;
-  tags: Array<{ slug: string; title: string }>;
   brand: { slug: string; title: string } | null;
   /** The time that decides the prices. */
   now: Date;
@@ -40,7 +40,6 @@ export function toProductSearchDocument({
   categories,
   now,
   product,
-  tags,
   variants,
 }: ProductSearchDocumentInput): ProductSearchDocument {
   const skus = variants.map((variant) => variant.sku);
@@ -74,6 +73,7 @@ export function toProductSearchDocument({
     inStock: stocked.includes(true),
     minPrice: prices.length > 0 ? Math.min(...prices) : null,
     onSale: lineQuotes.some((line, index) => line.pricingSource === "sale" && stocked[index] === true),
+    popularityScore: product.popularityScore,
     prices,
     salesScore: product.salesScore,
     searchText: toSearchIndexText(
@@ -81,11 +81,9 @@ export function toProductSearchDocument({
       ...variants.map((variant) => variant.title),
       ...skus,
       ...categories.map((category) => category.title),
-      ...tags.map((tag) => tag.title),
       brand?.title,
     ),
     skus,
-    tagSlugs: tags.map((tag) => tag.slug),
     title: product.title,
   };
 }

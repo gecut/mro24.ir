@@ -12,7 +12,6 @@ test("a never saved global reads every title as the seeded one without a fallbac
 
   assert.equal(pages.terms.title, legalPageDefaultTitles.terms,);
   assert.equal(pages.privacy.title, legalPageDefaultTitles.privacy,);
-  assert.equal(pages.returns.title, legalPageDefaultTitles.returns,);
   assert.deepEqual(fallbacks, [],);
 },);
 
@@ -36,10 +35,10 @@ test("a valid stored page is read as stored", () => {
 },);
 
 test("an invalid stored title reads as the seeded title and is reported by field name", () => {
-  const { fallbacks, pages, } = parseLegalPages({ returns: { title: 42, }, },);
+  const { fallbacks, pages, } = parseLegalPages({ privacy: { title: 42, }, },);
 
-  assert.equal(pages.returns.title, legalPageDefaultTitles.returns,);
-  assert.deepEqual(fallbacks, ["returns.title"],);
+  assert.equal(pages.privacy.title, legalPageDefaultTitles.privacy,);
+  assert.deepEqual(fallbacks, ["privacy.title"],);
 },);
 
 test("an invalid stored seo title and date read as null and are reported", () => {

@@ -35,8 +35,6 @@ export const catalogApiContract = {
         .max(200)
         .optional(),
       sort: productSortSchema.default("newest"),
-      tags: z.array(z.string()).max(20)
-        .default([]),
     }))
     .output(z.object({
       facets: storefrontFacetsSchema.nullable(),

@@ -11,7 +11,6 @@ if (!payload) {
   test.skip("TEST_DATABASE_URL is not set", () => {});
 } else {
   const context = { skipRevalidate: true, } as const;
-  const publishedAt = "2026-12-01T08:00:00.000Z";
   const content = {
     root: {
       children: [
@@ -121,30 +120,5 @@ if (!payload) {
     assert.equal(renamed.slugLock, false);
 
     await payload.delete({ id: draft.id, collection: "articles", context, overrideAccess: true, });
-  });
-
-  test("the copy of a page has no publish time", async () => {
-    const id = randomUUID();
-    const source = await payload.create({
-      collection: "pages",
-      context,
-      data: { _status: "published", content, publishedAt, slug: `صفحه-${id}`, slugLock: true, title: `صفحه ${id}`, },
-      overrideAccess: true,
-    });
-    const copy = await payload.duplicate({
-      id: source.id,
-      collection: "pages",
-      context,
-      data: { _status: "draft", },
-      draft: true,
-      overrideAccess: true,
-    });
-
-    assert.equal(source.publishedAt, publishedAt);
-    assert.equal(copy.publishedAt ?? null, null);
-
-    for (const page of [copy, source]) {
-      await payload.delete({ id: page.id, collection: "pages", context, overrideAccess: true, });
-    }
   });
 }

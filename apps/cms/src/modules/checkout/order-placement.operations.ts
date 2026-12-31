@@ -9,7 +9,7 @@ import type { Address } from "../../generated/payload-types";
 import type { CheckoutHandlers } from "./order-placement.types";
 
 import { placeOrderHandler } from "./_place-order.operations";
-import { checkoutTotals, findShippingOption, readDeliveryArea, resolveCheckout } from "./_resolve.service";
+import { checkoutTotals, findShippingOption, resolveCheckout } from "./_resolve.service";
 import { previewOperationError } from "./conflict.errors";
 
 /** The customer's addresses, the default first, then the newest. */
@@ -28,8 +28,6 @@ async function listCustomerAddresses(req: PayloadRequest, customerId: string | n
 }
 
 export const checkoutHandlers: CheckoutHandlers = {
-  deliveryArea: ({ req }) => readDeliveryArea(req),
-
   placeOrder: placeOrderHandler,
 
   async preview({ errors, input, req }) {

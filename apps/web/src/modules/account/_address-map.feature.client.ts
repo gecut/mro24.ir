@@ -2,13 +2,15 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
+import type { Tell } from "@/shared/lib";
+
 import { logBrowserError } from "@/shared/lib/client";
 
 import type { NeshanMap, NeshanMapOptions } from "./_neshan-map.adapter.client";
 import type { AddressPosition } from "./address.schema";
 
-/** The middle of Tehran: where the map opens for an address without a point. It is never saved as the point. */
-const firstPlace: AddressPosition = { lat: 35.7, lng: 51.39 };
+/** Where the map opens for an address without a point. It is never saved as the point. */
+export const firstPlace: AddressPosition = { lat: 35.7773, lng: 51.3691 };
 /** A map that shows nothing by then does not come. */
 const longestWaitMs = 15_000;
 /** The middle rests this long before its address is asked for. */
@@ -20,25 +22,29 @@ export type AddressMapOptions = {
   key: string;
   /** Loads the map library. */
   load?: () => Promise<OpenMap>;
-  /** The customer moved the map: the new point of the address. */
-  onPlace: (position: AddressPosition) => void;
+  /** The customer moved the map: the new point of the address. `isOwn`: it is the place where they are. */
+  onPlace: (position: AddressPosition, isOwn: boolean) => void;
+  /** The point of the address when the form opened. */
   position: AddressPosition | null;
+  tell: Tell;
 };
 
 const loadNeshanMap = () => import("./_neshan-map.adapter.client").then((module) => module.openNeshanMap);
 
 /**
- * The map of the address form: closed until somebody opens it, then loading, then ready or failed. The point is the middle
- * of the map, and it is placed only when the customer moved the map or asked for the own place.
+ * The map of the address form, which opens with it: loading, then ready or failed. The point is the middle of the map, and
+ * it is placed only when the customer moved the map or asked for the own place.
  */
-export function useAddressMap({ key, load = loadNeshanMap, onPlace, position }: AddressMapOptions) {
-  const [status, setStatus] = useState<"closed" | "failed" | "loading" | "ready">("closed");
+export function useAddressMap({ key, load = loadNeshanMap, onPlace, position, tell }: AddressMapOptions) {
+  const [status, setStatus] = useState<"failed" | "loading" | "ready">("loading");
+  const [middle, setMiddle] = useState(position ?? firstPlace);
   const [isFinding, setFinding] = useState(false);
-  const [notice, setNotice] = useState<null | string>(null);
   const [container, setContainer] = useState<HTMLElement | null>(null);
   const map = useRef<NeshanMap | null>(null);
   const rest = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const isOpen = status === "loading" || status === "ready";
+  /** The next rest of the map is the place where the customer is. */
+  const isGoingHome = useRef(false);
+  const isOpen = status !== "failed";
   const start = useEffectEvent(() => ({ ...(position ?? firstPlace), isExact: position !== null }));
   const place = useEffectEvent(onPlace);
 
@@ -62,11 +68,15 @@ export function useAddressMap({ key, load = loadNeshanMap, onPlace, position }: 
         container,
         key,
         onFail: fail,
-        onMove: (middle) => {
-          if (middle.lat === last.lat && middle.lng === last.lng) return;
-          last = middle;
+        onMove: (next) => {
+          if (next.lat === last.lat && next.lng === last.lng) return;
+          last = next;
+          setMiddle(next);
           clearTimeout(rest.current);
-          rest.current = setTimeout(() => place(middle), restMs);
+          rest.current = setTimeout(() => {
+            place(next, isGoingHome.current);
+            isGoingHome.current = false;
+          }, restMs);
         },
         onReady: () => {
           clearTimeout(wait);
@@ -88,21 +98,21 @@ export function useAddressMap({ key, load = loadNeshanMap, onPlace, position }: 
   function findMe() {
     if (isFinding) return;
     if (!("geolocation" in navigator)) {
-      setNotice("این مرورگر موقعیت شما را نمی‌دهد. نقشه را جابه‌جا کنید.");
+      tell({ title: "مرورگر شما از موقعیت‌یاب پشتیبانی نمی‌کند.", tone: "warning" });
 
       return;
     }
-    setNotice(null);
     setFinding(true);
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         setFinding(false);
+        isGoingHome.current = true;
         // The map reports its new middle, and that places the point.
         map.current?.goTo({ lat: coords.latitude, lng: coords.longitude });
       },
       () => {
         setFinding(false);
-        setNotice("موقعیت شما پیدا نشد. دسترسی مرورگر را بررسی کنید یا نقشه را جابه‌جا کنید.");
+        tell({ title: "دسترسی به موقعیت مکانی رد شد یا در دسترس نیست.", tone: "danger" });
       },
       { enableHighAccuracy: true, timeout: 8_000 },
     );
@@ -113,9 +123,8 @@ export function useAddressMap({ key, load = loadNeshanMap, onPlace, position }: 
     isFinding,
     /** Give it to the box of the map; the map is drawn into it. */
     mapRef: setContainer,
-    /** Why the own place was not found. */
-    notice,
-    open: () => setStatus("loading"),
+    /** The point under the pin now. */
+    middle,
     status,
     zoomIn: () => map.current?.zoomIn(),
     zoomOut: () => map.current?.zoomOut(),

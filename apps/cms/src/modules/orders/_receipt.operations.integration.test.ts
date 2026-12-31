@@ -15,9 +15,7 @@ import {
   createFixtureOrder,
   createFixturePaidPayment,
   createFixtureVariant,
-  customerAssertionHeaders,
   fixtureOperationErrors,
-  fixtureServiceUser,
   fixtureStaffUser,
 } from "../../../test/commerce-fixtures";
 import { integrationPayload } from "../../../test/integration";
@@ -56,21 +54,6 @@ if (!payload) {
     return { customer, order, payment, sku: variant.sku, };
   }
 
-  async function customerReceipt(customerId: number, orderId: number): Promise<OrderReceipt> {
-    const { orderHandlers } = await import("./order.operations");
-    const req = await createLocalReq({ context: { skipRevalidate: true, }, }, database);
-
-    req.headers = await customerAssertionHeaders(customerId);
-    req.user = fixtureServiceUser() as unknown as typeof req.user;
-
-    return orderHandlers.getReceiptForCustomer({
-      errors: fixtureOperationErrors,
-      input: { customerId, orderId, },
-      operation,
-      req,
-    });
-  }
-
   async function staffReceipt(orderId: number, role: "admin" | "employee" = "employee"): Promise<OrderReceipt> {
     const { orderHandlers } = await import("./order.operations");
     const req = await createLocalReq({ context: { skipRevalidate: true, }, }, database);
@@ -80,11 +63,11 @@ if (!payload) {
     return orderHandlers.getStaffReceipt({ errors: fixtureOperationErrors, input: { orderId, }, operation, req, });
   }
 
-  test("the customer and an employee get the same receipt of a paid order", async () => {
-    const { customer, order, sku, } = await fixtureOrder();
-    const receipt = await customerReceipt(customer.id, order.id);
+  test("an employee and an admin get the same receipt of a paid order", async () => {
+    const { order, sku, } = await fixtureOrder();
+    const receipt = await staffReceipt(order.id);
 
-    assert.deepEqual(await staffReceipt(order.id), receipt);
+    assert.deepEqual(await staffReceipt(order.id, "admin"), receipt);
     assert.equal(receipt.number, order.number);
     assert.equal(receipt.paidAt, PAID_AT);
     assert.equal(receipt.finalAmount, 300_000);
@@ -93,34 +76,20 @@ if (!payload) {
     assert.deepEqual(await z.encodeAsync(orderReceiptSchema, receipt), receipt);
   });
 
-  test("an unpaid order answers a declared 409 to its customer, and staff read that it is not paid", async () => {
+  test("staff read that an order is not paid, and a paid order that was cancelled keeps its date", async () => {
     // Money that came late or with a wrong amount is on the payment, and the order is still not paid.
     for (const status of ["pending-payment", "cancelled", "expired"] as const) {
-      const { customer, order, } = await fixtureOrder({ isPaid: false, status, });
+      const { order, } = await fixtureOrder({ isPaid: false, status, });
 
-      await assert.rejects(customerReceipt(customer.id, order.id), { code: "CONFLICT", defined: true, status: 409, }, status);
       assert.equal((await staffReceipt(order.id)).paidAt, null, status);
     }
+    const { order, } = await fixtureOrder({ status: "cancelled", });
+
+    assert.equal((await staffReceipt(order.id)).paidAt, PAID_AT);
   });
 
-  test("an order that was paid and then cancelled keeps its receipt", async () => {
-    const { customer, order, } = await fixtureOrder({ status: "cancelled", });
-
-    assert.equal((await customerReceipt(customer.id, order.id)).paidAt, PAID_AT);
-  });
-
-  test("another customer gets a declared 404, whether the order is paid or not", async () => {
-    const stranger = await createFixtureCustomer(database);
-
-    for (const isPaid of [true, false]) {
-      const { order, } = await fixtureOrder({ isPaid, status: isPaid ? "paid" : "pending-payment", });
-
-      await assert.rejects(customerReceipt(stranger.id, order.id), { code: "NOT_FOUND", defined: true, status: 404, });
-    }
-  });
-
-  test("the paid refunds stand on the receipt of the customer, of an employee and of an admin", async () => {
-    const { customer, order, payment, } = await fixtureOrder({ status: "delivered", });
+  test("the paid refunds stand on the receipt of an employee and of an admin", async () => {
+    const { order, payment, } = await fixtureOrder({ status: "delivered", });
 
     for (const [status, amount] of [["paid", 100_000], ["pending", 50_000]] as const) {
       await database.create({
@@ -139,12 +108,11 @@ if (!payload) {
     }
     const refunds = [{ amount: 100_000, transferredAt: "2026-12-05T08:30:00.000Z", }];
 
-    assert.deepEqual((await customerReceipt(customer.id, order.id)).refunds, refunds);
     assert.deepEqual((await staffReceipt(order.id, "employee")).refunds, refunds);
     assert.deepEqual((await staffReceipt(order.id, "admin")).refunds, refunds);
   });
 
-  test("the seller has the first phone number of the shop, and no other channel stands in for it", async () => {
+  test("the seller has the phone number of the shop, else its mobile number", async () => {
     const { orderHandlers } = await import("./order.operations");
     const { order, } = await fixtureOrder();
     const req = await createLocalReq({ context: { skipRevalidate: true, }, }, database);
@@ -153,8 +121,8 @@ if (!payload) {
     // Every test file reads the one row of this global, so the change is rolled back.
     await initTransaction(req);
     try {
-      const phoneWith = async (channels: { handle: string; kind: "instagram" | "phone" | "whatsapp" }[]) => {
-        await database.updateGlobal({ slug: "contact-channels", data: { channels, }, overrideAccess: true, req, });
+      const phoneWith = async (data: { mobile: null | string; phone: null | string }) => {
+        await database.updateGlobal({ slug: "contact-info", data, overrideAccess: true, req, });
 
         return (await orderHandlers.getStaffReceipt({
           errors: fixtureOperationErrors,
@@ -164,12 +132,9 @@ if (!payload) {
         })).seller.phone;
       };
 
-      assert.equal(await phoneWith([{ handle: "shop", kind: "instagram", }]), null);
-      assert.equal(await phoneWith([
-        { handle: "+989121234567", kind: "whatsapp", },
-        { handle: "02188776655", kind: "phone", },
-        { handle: "+989351234567", kind: "phone", }
-      ]), "02188776655");
+      assert.equal(await phoneWith({ mobile: null, phone: null, }), null);
+      assert.equal(await phoneWith({ mobile: "09121234567", phone: null, }), "09121234567");
+      assert.equal(await phoneWith({ mobile: "09121234567", phone: "02188776655", }), "02188776655");
     } finally {
       await killTransaction(req);
     }

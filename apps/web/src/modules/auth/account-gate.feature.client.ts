@@ -1,22 +1,23 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 
 import type { AccountGateRequest, OpenAccountGate } from "@/shared/lib/client";
 
-import { accountGateFallbackHref } from "@/shared/lib/client";
+import { signInTarget } from "./_destination.util";
+import { type AuthCodes, newAuthCodes } from "./auth-flow.feature.client";
 
-import type { SentCodes } from "./_sent-code.feature.client";
-
-/** The one account gate of the storefront: what it asks for, and the press that goes on after the sign-in. */
+/** The one account gate of the storefront: what it asks for, and what goes on after the sign-in. */
 export function useAccountGateRequest() {
-  const [request, setRequest] = useState<AccountGateRequest | null>(null);
+  const router = useRouter();
+  const [request, setRequest] = useState<AccountGateRequest>({});
   const [isOpen, setOpen] = useState(false);
   // What the visitor wants at this moment: the answer of a sign-in may come after the gate was closed, or opened for something else.
   const wantedRef = useRef<AccountGateRequest | null>(null);
-  const sentCodesRef = useRef<SentCodes>(new Map());
+  const codesRef = useRef<AuthCodes>(newAuthCodes());
 
-  const open = useCallback<OpenAccountGate>((next) => {
+  const open = useCallback<OpenAccountGate>((next = {}) => {
     wantedRef.current = next;
     setRequest(next);
     setOpen(true);
@@ -28,22 +29,24 @@ export function useAccountGateRequest() {
       wantedRef.current = null;
       setOpen(false);
     },
+    /** The codes of the sign-in in the gate: a gate that opens again goes on with a code that is still good. */
+    codesRef,
     isOpen,
     open,
     /** Kept after the gate closed, so its text stays while it fades. */
-    reason: request?.reason ?? null,
-    /** The codes of the sign-in in the gate: a gate that opens again goes on with a code that is still good. */
-    sentCodesRef,
-    /** Closes the gate and runs what the visitor wants; nothing runs when they gave it up. */
+    reason: request.reason,
+    /** Closes the gate and goes on with what the visitor wants; nothing runs when they gave it up. */
     signedIn: () => {
       const wanted = wantedRef.current;
 
       wantedRef.current = null;
       setOpen(false);
-      wanted?.onSignedIn();
+      if (wanted?.onSignedIn) wanted.onSignedIn();
+      else if (wanted?.goTo) {
+        // Before the navigation: the router may keep the answer for a guest for this address.
+        router.refresh();
+        router.push(signInTarget(wanted.goTo));
+      }
     },
-    /** Leaves for the sign-in page, which returns here. */
-    signInWithPassword: () =>
-      window.location.assign(accountGateFallbackHref(`${window.location.pathname}${window.location.search}`)),
   };
 }

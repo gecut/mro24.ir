@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
 
-import {
-  CheckCircle,
-  CloseCircle,
-  DangerTriangle,
-} from "@solar-icons/react-perf/category/ui/Linear";
+import { Skeleton } from "@heroui/react";
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { Suspense } from "react";
-import { match } from "ts-pattern";
 
-import { hasSessionCookie } from "@/shared/lib";
+import { hasSessionCookie, parseOrderId } from "@/shared/lib";
 import { clientEnv } from "@/shared/lib/server";
-import { LinkButton, RouteLoading } from "@/shared/ui";
+import { Breadcrumb, SectionHeading } from "@/shared/ui";
 
+import { orderAddress } from "./_order-address.util";
+import { PayAgain } from "./_pay-again.comp.client";
 import { confirmPaymentResult, loadStoredPayment, type LoadStoredPayment } from "./_payment-confirmation.service.server";
 import { PurchaseEvent } from "./_purchase-event.comp.client";
 import { paymentResultCopy, purchasedOrderId, readPaymentResult } from "./payment-result.util";
@@ -27,79 +25,52 @@ type PaymentResultPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-/**
- * The outcome mark. A paid order is the store's biggest moment, so it takes the filled event
- * colour; a pending or failed payment takes its status tint, quiet and clear.
- */
-function outcomeMark(tone: "danger" | "success" | "warning") {
-  return match(tone)
-    .with("success", () => ({
-      className: "bg-event text-event-foreground",
-      icon: <CheckCircle aria-hidden="true" className="size-9" />,
-    }))
-    .with("warning", () => ({
-      className: "tone-warning",
-      icon: <DangerTriangle aria-hidden="true" className="size-9" />,
-    }))
-    .with("danger", () => ({
-      className: "tone-danger",
-      icon: <CloseCircle aria-hidden="true" className="size-9" />,
-    }))
-    .exhaustive();
-}
-
 /** Counts the purchase for a customer who can read the order; a visitor without a session would only get a refusal. */
 async function SignedInPurchaseEvent({ orderId }: { orderId: number }) {
   return hasSessionCookie((await cookies()).getAll()) ? <PurchaseEvent orderId={orderId} /> : null;
 }
 
 /** The result itself; exported for tests, which render it without the Suspense shell. */
-export async function PaymentResult({
-  loadPayment = loadStoredPayment,
-  searchParams,
-}: PaymentResultPageProps) {
-  const result = await confirmPaymentResult(readPaymentResult(await searchParams), loadPayment);
-  const { description, title, tone } = paymentResultCopy(result);
-  const mark = outcomeMark(tone);
+export async function PaymentResult({ loadPayment = loadStoredPayment, searchParams }: PaymentResultPageProps) {
+  const { result, stored } = await confirmPaymentResult(readPaymentResult(await searchParams), loadPayment);
+  const { badge, canRetry, description, title, tone } = paymentResultCopy(result, stored?.number ?? null);
   const countedOrderId = clientEnv.analytics === null ? null : purchasedOrderId(result);
-  const orderAction = result.orderId
-    ? { href: `/profile/orders/${encodeURIComponent(result.orderId)}`, label: "مشاهده سفارش" }
-    : { href: "/profile/orders", label: "مشاهده سفارش‌ها" };
+  // Only an order that the shop knows can be opened.
+  const orderId = stored === null ? null : parseOrderId(result.orderId ?? "");
+  const unpaidOrderId = canRetry && stored?.canPay ? orderId : null;
 
   return (
-    <div className="site-container page-state-min-height pb-section pt-header-clear grid place-items-center">
+    <div className="space-y-4 rounded-3xl bg-default/60 p-6 text-right">
       {countedOrderId === null ? null : (
         <Suspense fallback={null}>
           <SignedInPurchaseEvent orderId={countedOrderId} />
         </Suspense>
       )}
-      {/* One flat card: the mark, the result as the h1, one muted line, then the next steps. */}
-      <section className="rounded-surface bg-surface-secondary grid w-full max-w-xl justify-items-center gap-6 px-6 py-10 text-center sm:px-10 sm:py-14">
-        <span
-          aria-hidden="true"
-          className={`grid size-18 place-items-center rounded-full ${mark.className}`}
+      <span
+        className={`inline-block rounded-lg px-4 py-1.5 text-xs font-bold ${tone === "success" ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}
+      >
+        {badge}
+      </span>
+      <h2 className="text-xl font-black text-foreground">{title}</h2>
+      {/* A failure interrupts as an alert; the other outcomes are a polite status. */}
+      <p className="text-xs text-muted" role={tone === "danger" ? "alert" : "status"}>
+        {description}
+      </p>
+      <div className="flex flex-wrap justify-start gap-3 pt-2">
+        {unpaidOrderId === null ? null : <PayAgain orderId={unpaidOrderId} />}
+        <Link
+          className={`inline-flex h-11 items-center justify-center rounded-lg px-6 text-sm font-bold sm:h-auto sm:py-3 ${unpaidOrderId === null ? "bg-primary text-primary-foreground hover:bg-primary-hover" : "bg-background text-foreground hover:bg-default/30"}`}
+          href={orderId === null || tone === "success" ? "/profile" : orderAddress(orderId)}
         >
-          {mark.icon}
-        </span>
-        <div className="grid gap-2">
-          <h1 className="type-page-title text-balance">{title}</h1>
-          {/* A failure interrupts as an alert; the other outcomes are a polite status. */}
-          <p
-            className="type-body text-muted mx-auto max-w-md text-pretty"
-            role={tone === "danger" ? "alert" : "status"}
-          >
-            {description}
-          </p>
-        </div>
-        <div className="grid w-full gap-3 sm:flex sm:w-auto sm:justify-center">
-          <LinkButton className="w-full sm:w-auto" href={orderAction.href} size="lg">
-            {orderAction.label}
-          </LinkButton>
-          <LinkButton className="w-full sm:w-auto" href="/shop" size="lg" variant="outline">
-            بازگشت به فروشگاه
-          </LinkButton>
-        </div>
-      </section>
+          مشاهده در داشبورد
+        </Link>
+        <Link
+          className="inline-flex h-11 items-center justify-center rounded-lg bg-background px-6 text-sm font-bold text-foreground hover:bg-default/30 sm:h-auto sm:py-3"
+          href="/shop"
+        >
+          بازگشت به فروشگاه
+        </Link>
+      </div>
     </div>
   );
 }
@@ -107,8 +78,12 @@ export async function PaymentResult({
 /** The result reads the redirect query, so it streams inside Suspense and the shell prerenders. */
 export function PaymentResultRoutePage(props: PaymentResultPageProps) {
   return (
-    <Suspense fallback={<RouteLoading />}>
-      <PaymentResult {...props} />
-    </Suspense>
+    <div className="mx-auto max-w-7xl space-y-6 px-4 pb-28 sm:px-6 md:pb-10" data-page-frame="">
+      <Breadcrumb items={[{ href: "/", label: "خانه" }, { href: "/cart", label: "سبد خرید" }, { label: "تسویه‌حساب" }]} />
+      <SectionHeading as="h1" title="تسویه‌حساب و ثبت نهایی سفارش" />
+      <Suspense fallback={<Skeleton className="h-52 w-full rounded-3xl" />}>
+        <PaymentResult {...props} />
+      </Suspense>
+    </div>
   );
 }

@@ -1,11 +1,12 @@
 import type { StaffReceiver } from "@repo/contracts/cms";
 
+import { streetLine } from "@/shared/lib/street-line.util";
+
 import type { Order } from "../../generated/payload-types";
 
 import { orderAddressSnapshot } from "./address-snapshot.util";
 import { mapPosition } from "./map-position.util";
 import { orderBuyer } from "./order.mapper";
-import { streetLine } from "./street-line.util";
 
 /**
  * To whom and where a parcel goes, as staff see it: the address in one line, from the province to the unit. A pickup is
@@ -25,6 +26,6 @@ export function staffReceiver(order: Pick<Order, "customerSnapshot" | "shippingA
     mobile: snapshot.recipientPhone,
     name: `${snapshot.recipientFirstName} ${snapshot.recipientLastName}`.trim(),
     position: mapPosition(snapshot),
-    postalCode: snapshot.postalCode,
+    postalCode: snapshot.postalCode ?? null,
   };
 }

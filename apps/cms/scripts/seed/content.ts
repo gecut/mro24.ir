@@ -18,48 +18,27 @@ const articleCategorySlugs: Record<string, string> = {
   "نگهداری": "care",
 };
 
+/** The questions of the approved demo. */
 const faqItems = [
   [
-    "قیمت‌های فروشگاه چگونه محاسبه می‌شوند؟",
-    "قیمت هر تنوع و پله‌های تخفیف تعدادی مستقیماً از اطلاعات ثبت‌شده در فروشگاه محاسبه می‌شود و پیش از افزودن به سبد قابل مشاهده است.",
-    "pricing",
+    `حداقل زمان ارسال سفارش‌های ${shopIdentity.name} چقدر است؟`,
+    "در حالت ارسال فوری هایپرمارکتی، سفارش شما بین ۱ تا ۲ ساعت و در ارسال عادی در بازه انتخابی همان روز تحویل داده می‌شود.",
   ],
   [
-    "آیا امکان ثبت سفارش اینترنتی وجود دارد؟",
-    "بله. پس از ورود، محصول و تعداد موردنظر را به سبد اضافه کنید، نشانی و روش ارسال را انتخاب کنید و پرداخت را انجام دهید.",
-    "orders",
+    "آیا اقلام یخچالی و لبنیات در زنجیره سرد ارسال می‌شوند؟",
+    "بله، تمامی اقلام یخچالی، لبنیات و محصولات پروتئینی در باکس‌های عایق حرارتی همراه با پک خنک‌کننده ارسال می‌شوند.",
   ],
   [
-    "ارسال سفارش چقدر زمان می‌برد؟",
-    "زمان تقریبی تحویل برای هر روش ارسال نمایش داده می‌شود. سفارش‌های آماده معمولاً بین یک تا چهار روز کاری تحویل می‌شوند.",
-    "shipping",
+    `چرا ${shopIdentity.name} فروشگاه تک‌فروشنده است؟`,
+    "در مدل تک‌فروشنده تمامی کالاها مستقیماً توسط یک انبار واحد تأمین، قیمت‌گذاری و ارسال می‌شوند تا کیفیت، موجودی و زمان تحویل یکپارچه و مطمئن باشد.",
   ],
   [
-    "چطور وضعیت سفارش را پیگیری کنم؟",
-    "در بخش سفارش‌های حساب کاربری، وضعیت پرداخت، آماده‌سازی و ارسال هر سفارش همراه با تاریخچه آن نمایش داده می‌شود.",
-    "orders",
-  ],
-  [
-    "برای خرید عمده چه تخفیفی در نظر گرفته می‌شود؟",
-    "محصول‌های دارای قیمت تعدادی، پله‌های تخفیف مشخص دارند. با افزایش تعداد، قیمت واحد به‌صورت خودکار بر اساس مناسب‌ترین پله محاسبه می‌شود.",
-    "pricing",
+    "اگر در مرحله تسویه‌حساب کالایی را فراموش کردم چه کار کنم؟",
+    "در صفحه تسویه‌حساب بخشی برای پیشنهاد کالاهای مشابه و پرکاربرد قرار داده شده است تا پیش از پرداخت بتوانید سریعاً به سفارش خود اضافه کنید.",
   ],
 ] as const;
 
-const pages = [
-  {
-    description: `داستان، رویکرد و معیارهای ${shopIdentity.name}.`,
-    paragraphs: [
-      `${shopIdentity.name} یک فروشگاه اینترنتی است؛ با تمرکز بر اطلاعات روشن محصول، موجودی واقعی و قیمت‌گذاری شفاف.`,
-      "هر محصول با تصویر، تنوع، موجودی و قیمت تعدادی ثبت می‌شود تا تصمیم‌گیری پیش از خرید ساده‌تر و دقیق‌تر باشد.",
-      "هدف ما ساختن تجربه‌ای یکپارچه از انتخاب محصول تا پرداخت، ارسال و پیگیری سفارش است.",
-    ],
-    slug: "about-us",
-    title: `درباره ${shopIdentity.name}`,
-  },
-] as const;
-
-/** Articles, the page about the shop and the questions. What the staff take off the site stays off it on a later run. */
+/** Articles and the questions. What the staff take off the site stays off it on a later run. */
 export async function seedContent(
   runtime: SeedRuntime,
   clock: SeedClock,
@@ -68,29 +47,12 @@ export async function seedContent(
 ): Promise<void> {
   await seedArticles(runtime, clock, posts, mediaByPath);
 
-  for (const page of pages) {
-    await upsert(
-      runtime,
-      "pages",
-      { slug: { equals: page.slug, }, },
-      {
-        content: richTextFromParagraphs([...page.paragraphs]),
-        seoDescription: page.description,
-        seoTitle: page.title,
-        slug: page.slug,
-        slugLock: false,
-        title: page.title,
-      },
-      { _status: "published", publishedAt: runtime.now.toISOString(), },
-    );
-  }
-
-  for (const [sortOrder, [question, answer, category]] of faqItems.entries()) {
+  for (const [sortOrder, [question, answer]] of faqItems.entries()) {
     await upsert(
       runtime,
       "faqs",
       { question: { equals: question, }, },
-      { answer: richTextFromParagraphs([answer]), category, question, sortOrder, },
+      { answer: richTextFromParagraphs([answer]), question, sortOrder, },
       { published: true, },
     );
   }
@@ -132,13 +94,14 @@ async function seedArticles(
         content: richTextFromBlogBlocks(post.blocks),
         excerpt: post.excerpt,
         featuredImage: requiredMapValue(mediaByPath, post.cover.src).id,
+        hashtags: [post.category.replaceAll(" ", "_")],
         seoDescription: post.excerpt.slice(0, 170).trimEnd(),
         seoTitle: post.title.slice(0, 70).trimEnd(),
         slug: post.slug,
         slugLock: false,
         title: post.title,
       },
-      { _status: "published", author: runtime.admin?.id ?? null, },
+      { _status: "published", author: runtime.admin?.id ?? null, featured: index === 0, },
     );
   }
   clock.moveTo(runtime.now);

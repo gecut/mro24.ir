@@ -6,9 +6,8 @@ export const productSearchResponseSchema = z.object({
   facetDistribution: z
     .object({
       categorySlugs: facetCountsSchema,
-      tagSlugs: facetCountsSchema,
     })
-    .default({ categorySlugs: {}, tagSlugs: {} }),
+    .default({ categorySlugs: {} }),
   hits: z.array(z.object({ id: z.number() })),
   totalHits: z.number(),
 });

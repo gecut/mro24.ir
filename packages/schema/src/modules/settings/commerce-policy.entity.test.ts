@@ -70,14 +70,6 @@ test("shipping group rejects a negative threshold", () => {
   assert.throws(() => commercePolicyEntity.fields.shipping.schema.parse({ freeShippingThreshold: -1, }));
 });
 
-test("reviews group accepts the defaults", () => {
-  assert.doesNotThrow(() => commercePolicyEntity.fields.reviews.schema.parse({
-    buyersOnly: true,
-    storeReviewsEnabled: false,
-    approvalRequired: true,
-  }));
-});
-
 test("inventory group accepts the defaults", () => {
   assert.doesNotThrow(() => commercePolicyEntity.fields.inventory.schema.parse({ lowStockThreshold: 5, }));
 });

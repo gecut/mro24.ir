@@ -101,7 +101,7 @@ test("the receipt repeats what the order recorded, and its amounts add up", asyn
   assert.deepEqual(receipt.buyer, { name: "سارا احمدی", phone: "+989120000000", });
   assert.equal(receipt.address?.receiverName, "علی رضایی");
   assert.equal(receipt.address.phone, "+989121111111");
-  assert.equal(receipt.address.fullAddress, "خیابان آزادی، پلاک 12، واحد 3");
+  assert.deepEqual([receipt.address.addressLine, receipt.address.plaque, receipt.address.unit], ["خیابان آزادی", "12", "3"]);
   assert.equal(receipt.shippingMethod.title, "پست پیشتاز");
   // The endpoint encodes the receipt; a schema with a one-way transform would throw here.
   assert.equal((await z.encodeAsync(orderReceiptSchema, receipt)).finalAmount, 1_270_000);

@@ -43,9 +43,7 @@ test("every text of the panel has the short or the long set of tools", () => {
     "articles.content": long,
     "faqs.answer": short,
     "legal-pages.privacy.content": long,
-    "legal-pages.returns.content": long,
     "legal-pages.terms.content": long,
-    "pages.content": long,
     "products.description": long,
   });
   assert.deepEqual(keysOf(featuresOf(editor)), short);

@@ -3,7 +3,6 @@ import test from "node:test";
 
 import { formOutline, pagesOf } from "../../../test/admin-form";
 import configPromise from "../../payload.config";
-import { mapFields } from "./_map-fields.util";
 
 const { adminOf, collection, fieldsOf } = pagesOf(await configPromise);
 
@@ -21,35 +20,28 @@ const outlines = {
   addresses: [
     "customer",
     "label",
-    "recipientFirstName",
-    "recipientLastName",
-    "recipientPhone",
-    "province",
     "city",
-    "postalCode",
     "addressLine",
-    "plaque",
-    "unit",
     "isDefault",
   ],
   "cart-items": ["cart", "variant", "quantity"],
   carts: ["customer", "status", "items"],
   customers: [
     { sidebar: ["status", "phoneVerifiedAt"] },
-    { مشخصات: [["firstName", "lastName"], "phone", "addresses"] },
+    { مشخصات: [["firstName", "lastName"], ["phone", "email"], "addresses"] },
     { "سفارش‌ها": ["orders"] },
     { فعالیت: ["reviews", "wishlist", "carts"] },
   ],
   inquiries: [
-    { پیام: ["subject", "message"] },
+    { پیام: ["message"] },
     "createdAt",
-    { فرستنده: ["fullName", ["phone", "email"]] },
-    { رسیدگی: ["status", "kind", "menuRefresh"] },
-    { همکاری: [["businessName", "city"], "productCategories", ["monthlyCapacity", "website"]] },
+    { فرستنده: ["fullName", "phone"] },
+    { رسیدگی: ["status", "menuRefresh"] },
   ],
   reviews: [
-    { نظر: ["rating", "title", "body", "moderationActions", "status", "moderatedBy", "moderatedAt"] },
-    { "خریدار و محصول": [["customer", "product"], "orderItem", "verifiedPurchase"] },
+    { نظر: ["rating", "body", "moderationActions", "status", "moderatedBy", "moderatedAt"] },
+    { "صفحه اصلی": ["showOnHome"] },
+    { نویسنده: [["authorName", "city"], ["customer", "order"], "source"] },
     "createdAt",
   ],
   "stock-alerts": ["customer", "variant", "status", "requestedAt", "notifiedAt", "nextAttemptAt"],
@@ -73,8 +65,8 @@ test("the three jobs of a customer page are tabs", () => {
 test("the list of reviews has the columns, the search and the order of the design", () => {
   const { admin, defaultSort } = collection("reviews");
 
-  assert.deepEqual(admin?.defaultColumns, ["product", "status", "rating", "body", "customer", "createdAt"]);
-  assert.deepEqual(admin.listSearchableFields, ["body", "title"]);
+  assert.deepEqual(admin?.defaultColumns, ["authorName", "status", "rating", "body", "showOnHome", "source", "createdAt"]);
+  assert.deepEqual(admin.listSearchableFields, ["body", "authorName"]);
   assert.deepEqual(admin.pagination, { defaultLimit: 25, limits: [25, 50, 100] });
   assert.equal(defaultSort, "-createdAt");
 });
@@ -85,11 +77,11 @@ test("the tables of a customer and of a cart have their columns, and only an add
   )));
 
   assert.deepEqual(joinsOf("customers"), {
-    addresses: { canAdd: true, columns: ["label", "recipientLastName", "city", "recipientPhone", "isDefault"] },
+    addresses: { canAdd: true, columns: ["label", "city", "addressLine", "isDefault"] },
     // Payload hangs the button that opens a row on the first column only when it has no cell of its own.
     carts: { canAdd: false, columns: ["id", "updatedAt", "status"] },
     orders: { canAdd: false, columns: ["number", "status", "finalAmount", "createdAt"] },
-    reviews: { canAdd: false, columns: ["product", "rating", "status", "createdAt"] },
+    reviews: { canAdd: false, columns: ["body", "rating", "status", "createdAt"] },
     wishlist: { canAdd: false, columns: ["product", "createdAt"] },
   });
   assert.deepEqual(joinsOf("carts"), { items: { canAdd: false, columns: ["variant", "quantity"] } });
@@ -130,23 +122,6 @@ test("the buttons of a review are a component without data", () => {
 test("a message says that the panel sends no answer", () => {
   assert.equal(
     section("inquiries", "فرستنده").admin?.description,
-    "خودتان تماس بگیرید یا ایمیل بزنید؛ از پنل پیامی فرستاده نمی‌شود.",
+    "خودتان تماس بگیرید؛ از پنل پیامی فرستاده نمی‌شود.",
   );
-});
-
-test("only a supplier has the section about the cooperation, and its fields have no condition of their own", () => {
-  const cooperation = section("inquiries", "همکاری");
-  const isShownFor = (kind: string) => (
-    cooperation.admin?.condition?.({ kind }, {}, { blockData: {}, operation: "update", path: [], user: null })
-  );
-  const conditional: string[] = [];
-
-  assert.equal(isShownFor("supplier"), true);
-  assert.equal(isShownFor("contact"), false);
-  mapFields(cooperation.fields, (field, path) => {
-    if (field.admin?.condition) conditional.push(path);
-
-    return field;
-  });
-  assert.deepEqual(conditional, []);
 });

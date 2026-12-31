@@ -167,7 +167,7 @@ export async function runFeature<Feature>(
   await act(async () => {
     root.render(
       <AppRouterContext.Provider value={routes}>
-        <AccountGateContext.Provider value={(request) => void gates.push(request)}>
+        <AccountGateContext.Provider value={(request = {}) => void gates.push(request)}>
           <Within>
             <Page />
           </Within>

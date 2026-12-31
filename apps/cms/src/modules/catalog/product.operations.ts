@@ -1,5 +1,4 @@
 
-import { EMPTY_REVIEW_AGGREGATES } from "@/modules/reviews";
 import { isStaff } from "@/shared/lib";
 import { formatSlug } from "@nexload-sdk/payload-fields";
 import { withTransaction } from "@nexload-sdk/payload-hooks";
@@ -18,8 +17,8 @@ export const catalogHandlers: CatalogHandlers = {
       const product = await req.payload.create({
         collection: "products",
         data: {
-          // Field access drops the three numbers; the stored row keeps the default 0.
-          ...EMPTY_REVIEW_AGGREGATES,
+          // Field access drops both numbers; the stored row keeps the default 0.
+          popularityScore: 0,
           salesScore: 0,
           slug: input.slug ?? formatSlug(input.title),
           slugLock: input.slugLock ?? true,
@@ -49,13 +48,6 @@ export const catalogHandlers: CatalogHandlers = {
       await Promise.all(input.categoryIds.map((category) => req.payload.create({
         collection: "product-categories",
         data: { category, product: product.id, },
-        overrideAccess: false,
-        req,
-        user: req.user,
-      })));
-      await Promise.all((input.tagIds ?? []).map((tag) => req.payload.create({
-        collection: "product-tags",
-        data: { product: product.id, tag, },
         overrideAccess: false,
         req,
         user: req.user,

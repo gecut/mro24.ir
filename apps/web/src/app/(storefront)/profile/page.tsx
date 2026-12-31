@@ -1,1 +1,1 @@
-export { AccountOverviewRoutePage as default } from "@/modules/account/server";
+export { DashboardRoutePage as default, dashboardRouteMetadata as metadata } from "@/modules/account/server";

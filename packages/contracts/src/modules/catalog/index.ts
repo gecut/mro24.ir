@@ -11,6 +11,5 @@ export {
   productVariantProjectionSchema,
   type StorefrontFacets,
   storefrontFacetsSchema,
-  tagProjectionSchema,
   variantPricingTierProjectionSchema
 } from "./projection.schema";

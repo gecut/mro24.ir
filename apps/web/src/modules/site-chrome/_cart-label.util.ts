@@ -1,8 +1,6 @@
 import { formatNumber } from "@/shared/lib";
 
-/** The cart button's accessible name; the visible badge is hidden from assistive technology, so the count is read once. */
+/** The accessible name of a link to the cart; the count on it is only decoration. */
 export function formatCartLabel(itemCount: number): string {
-  if (itemCount <= 0) return "سبد خرید";
-
-  return `سبد خرید، ${formatNumber(itemCount)} کالا در سبد`;
+  return itemCount > 0 ? `مشاهده سبد خرید (${formatNumber(itemCount)} کالا)` : "مشاهده سبد خرید";
 }

@@ -42,7 +42,7 @@ export function productSearchHooks(): SearchSyncHooks {
   };
 }
 
-/** Enqueue hooks for collections that point at a product (variants, category and tag links). */
+/** Enqueue hooks for collections that point at a product (variants, category links). */
 export function productRelationSearchHooks(): SearchSyncHooks {
   return {
     afterChange: [async ({ doc, previousDoc, req }) => {

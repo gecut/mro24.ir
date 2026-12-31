@@ -55,15 +55,6 @@ export const ordersCmsContract = {
     }),
     output: orderDetailSchema,
   }),
-  /** Only for a paid order; any other order answers `CONFLICT`. */
-  getReceiptForCustomer: operation({
-    errors: commerceOperationErrors,
-    input: z.object({
-      customerId: customerEntity.idSchema,
-      orderId: orderEntity.idSchema,
-    }),
-    output: orderReceiptSchema,
-  }),
   getStaffReceipt: operation({
     errors: commerceOperationErrors,
     input: z.object({ orderId: orderEntity.idSchema, }),

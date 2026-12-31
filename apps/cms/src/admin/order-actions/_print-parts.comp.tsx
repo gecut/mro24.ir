@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { match } from "ts-pattern";
 
 import { formatStaffDateTime, formatStaffMobile } from "@/shared/lib/staff-format.util";
+import { streetLine } from "@/shared/lib/street-line.util";
 import { PrintSection, PrintSheet } from "@/shared/ui/print-sheet.comp";
 import { toPersianDigits } from "@nexload-sdk/persian/digits";
 
@@ -77,9 +78,11 @@ export const ReceiverSection = ({ receipt: { address, buyer, customerNote, shipp
     {address !== null && (
       <>
         <PrintLine label="نشانی">
-          {toPersianDigits([address.province, address.city, address.fullAddress].join("، "))}
+          {toPersianDigits([address.province, address.city, streetLine(address)].filter(Boolean).join("، "))}
         </PrintLine>
-        <PrintLine label="کد پستی"><bdi dir="ltr">{toPersianDigits(address.postalCode)}</bdi></PrintLine>
+        {address.postalCode !== null && (
+          <PrintLine label="کد پستی"><bdi dir="ltr">{toPersianDigits(address.postalCode)}</bdi></PrintLine>
+        )}
       </>
     )}
     <PrintLine label="روش ارسال">{shippingMethod.title}</PrintLine>

@@ -1,223 +1,99 @@
 import type { MouseEvent, ReactNode } from "react";
 
-import { Button } from "@heroui/react";
-import { buttonVariants, cn } from "@heroui/styles";
-import {
-  AltArrowLeft,
-  AltArrowRight,
-} from "@solar-icons/react-perf/category/arrows/Linear";
+import { cn } from "@heroui/styles";
 import Link from "next/link";
-import { Fragment } from "react";
 
 import { formatNumber } from "@/shared/lib";
 
-import { pageLinkClick, pageWindow } from "./_pagination.util";
+import { isPlainClick, listedPages } from "./_pagination.util";
 
-type PaginationBaseProps = {
-  className?: string;
-  currentPage: number;
-  /** Blocks every page change, for example while a transition is pending. */
-  isDisabled?: boolean;
-  totalPages: number;
-};
+type PaginationBaseProps = { className?: string; currentPage: number; totalPages: number };
 
-/**
- * Link mode renders `next/link` anchors. A Server Component may pass only
- * `hrefFor`: `onNavigate` and `isDisabled` attach a click handler, so they
- * need a Client Component caller.
- */
+/** Pages with an address. A Server Component gives only `hrefFor`; `onNavigate` needs a client caller. */
 type PaginationLinkProps = PaginationBaseProps & {
   hrefFor: (page: number) => string;
-  /** Takes over a plain primary click; a modified click keeps the href. */
+  /** Takes over a plain primary click; any other click keeps the address. */
   onNavigate?: (page: number) => void;
 };
 
-/** Button mode is for a state-paged list that has no page URL. */
-type PaginationButtonProps = PaginationBaseProps & {
-  onPageChange: (page: number) => void;
-};
+/** Pages without an address. */
+type PaginationButtonProps = PaginationBaseProps & { onPageChange: (page: number) => void };
 
 export type PaginationProps = PaginationButtonProps | PaginationLinkProps;
 
-const previousLabel = "صفحه قبل";
-const nextLabel = "صفحه بعد";
+type PageItemProps = {
+  children: ReactNode;
+  className: string;
+  isCurrent?: boolean;
+  label: string;
+  /** Where the item leads to and what a press does. */
+  page: number;
+  pagination: PaginationProps;
+};
 
-function pageLabel(page: number): string {
-  return `صفحه ${formatNumber(page)}`;
+function PageItem({ children, className, isCurrent = false, label, page, pagination }: PageItemProps) {
+  const shared = { "aria-current": isCurrent ? "page" as const : undefined, "aria-label": label, className: `pagination__link ${className}` };
+
+  if (!("hrefFor" in pagination)) {
+    return <button {...shared} onClick={() => pagination.onPageChange(page)} type="button">{children}</button>;
+  }
+  const { hrefFor, onNavigate } = pagination;
+
+  return (
+    <Link
+      {...shared}
+      href={hrefFor(page)}
+      onClick={onNavigate && ((event: MouseEvent<HTMLAnchorElement>) => {
+        if (!isPlainClick(event)) return;
+        event.preventDefault();
+        onNavigate(page);
+      })}
+      scroll={false}
+    >
+      {children}
+    </Link>
+  );
 }
 
+const edgeClass = "pagination__link--nav min-h-11 rounded-lg bg-default/60 px-4 py-2.5 text-xs font-bold text-foreground";
+
+/** The numbered pages of a list, with the way back and on. */
 export function Pagination(props: PaginationProps) {
-  const { className, totalPages } = props;
+  const { className, currentPage, totalPages } = props;
 
   if (totalPages <= 1) return null;
 
   return (
-    <nav
-      aria-label="صفحه‌بندی"
-      className={cn(
-        "gap-inline flex flex-wrap items-center justify-center",
-        className,
-      )}
-    >
-      {"hrefFor" in props ? (
-        <PaginationLinks {...props} />
-      ) : (
-        <PaginationButtons {...props} />
-      )}
-    </nav>
-  );
-}
-
-/** A square of the control height; the page on the screen is filled with the accent. */
-function pageClass(isCurrent: boolean): string {
-  return buttonVariants({
-    className: isCurrent ? "tabular-nums" : "bg-surface-secondary tabular-nums",
-    isIconOnly: true,
-    variant: isCurrent ? "primary" : "ghost",
-  });
-}
-
-function PageGap() {
-  return <span className="text-muted px-1">…</span>;
-}
-
-function PaginationLinks({
-  currentPage,
-  hrefFor,
-  isDisabled = false,
-  onNavigate,
-  totalPages,
-}: PaginationLinkProps) {
-  const clickHandler =
-    onNavigate || isDisabled
-      ? (page: number) => (event: MouseEvent<HTMLAnchorElement>) => {
-          const action = pageLinkClick(event, {
-            hasNavigate: Boolean(onNavigate),
-            isDisabled,
-          });
-
-          if (action === "native") return;
-          event.preventDefault();
-          if (action === "navigate") onNavigate?.(page);
-        }
-      : undefined;
-
-  function pageLink(
-    page: number,
-    content: ReactNode,
-    label: string,
-    isCurrent = false,
-  ) {
-    return (
-      <Link
-        aria-current={isCurrent ? "page" : undefined}
-        aria-disabled={isDisabled || undefined}
-        aria-label={label}
-        className={pageClass(isCurrent)}
-        href={hrefFor(page)}
-        onClick={clickHandler?.(page)}
-      >
-        {content}
-      </Link>
-    );
-  }
-
-  function edge(
-    page: number,
-    content: ReactNode,
-    label: string,
-    isAvailable: boolean,
-  ) {
-    return isAvailable ? (
-      pageLink(page, content, label)
-    ) : (
-      <span
-        aria-disabled="true"
-        aria-label={label}
-        className={cn(pageClass(false), "opacity-40")}
-        role="link"
-      >
-        {content}
-      </span>
-    );
-  }
-
-  return (
-    <>
-      {edge(
-        currentPage - 1,
-        <AltArrowRight className="size-5" />,
-        previousLabel,
-        currentPage > 1,
-      )}
-      {pageWindow(currentPage, totalPages).map((page, index) =>
-        page === null ? (
-          <PageGap key={`gap-${index}`} />
-        ) : (
-          <Fragment key={page}>
-            {pageLink(
-              page,
-              formatNumber(page),
-              pageLabel(page),
-              page === currentPage,
-            )}
-          </Fragment>
-        ),
-      )}
-      {edge(
-        currentPage + 1,
-        <AltArrowLeft className="size-5" />,
-        nextLabel,
-        currentPage < totalPages,
-      )}
-    </>
-  );
-}
-
-function PaginationButtons({
-  currentPage,
-  isDisabled = false,
-  onPageChange,
-  totalPages,
-}: PaginationButtonProps) {
-  return (
-    <>
-      <Button
-        aria-label={previousLabel}
-        isDisabled={isDisabled || currentPage <= 1}
-        className={pageClass(false)}
-        isIconOnly
-        onPress={() => onPageChange(currentPage - 1)}
-      >
-        <AltArrowRight className="size-5" />
-      </Button>
-      {pageWindow(currentPage, totalPages).map((page, index) =>
-        page === null ? (
-          <PageGap key={`gap-${index}`} />
-        ) : (
-          <Button
-            key={page}
-            aria-current={page === currentPage ? "page" : undefined}
-            aria-label={pageLabel(page)}
-            isDisabled={isDisabled}
-            className={pageClass(page === currentPage)}
-            isIconOnly
-            onPress={() => onPageChange(page)}
-            variant={page === currentPage ? "primary" : "ghost"}
-          >
-            {formatNumber(page)}
-          </Button>
-        ),
-      )}
-      <Button
-        aria-label={nextLabel}
-        isDisabled={isDisabled || currentPage >= totalPages}
-        className={pageClass(false)}
-        isIconOnly
-        onPress={() => onPageChange(currentPage + 1)}
-      >
-        <AltArrowLeft className="size-5" />
-      </Button>
-    </>
+    <div className={cn("flex w-full justify-center pt-2", className)}>
+      <nav aria-label="صفحه‌بندی" className="pagination w-auto justify-center">
+        <ul className="pagination__content flex flex-wrap items-center justify-center gap-2 self-center">
+          <li className="pagination__item">
+            <PageItem className={edgeClass} label="صفحه قبلی" page={Math.max(1, currentPage - 1)} pagination={props}>قبلی</PageItem>
+          </li>
+          {listedPages(currentPage, totalPages).map((page, index) => (
+            page === null ? (
+              <li key={`gap-${index}`} aria-hidden="true" className="pagination__ellipsis">…</li>
+            ) : (
+              <li key={page} className="pagination__item">
+                <PageItem
+                  className={`h-11 w-11 rounded-lg text-xs font-bold ${
+                    page === currentPage ? "bg-primary! text-primary-foreground! hover:bg-primary!" : "bg-default/60 text-foreground"
+                  }`}
+                  isCurrent={page === currentPage}
+                  label={`صفحه ${formatNumber(page)}`}
+                  page={page}
+                  pagination={props}
+                >
+                  {formatNumber(page)}
+                </PageItem>
+              </li>
+            )
+          ))}
+          <li className="pagination__item">
+            <PageItem className={edgeClass} label="صفحه بعدی" page={Math.min(totalPages, currentPage + 1)} pagination={props}>بعدی</PageItem>
+          </li>
+        </ul>
+      </nav>
+    </div>
   );
 }

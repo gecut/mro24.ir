@@ -1,22 +1,20 @@
 import type {
   Access,
   CollectionAfterChangeHook,
+  CollectionAfterDeleteHook,
   CollectionBeforeChangeHook,
   CollectionConfig,
   PayloadRequest,
 } from "payload";
 
-import { sql } from "@payloadcms/db-postgres";
 import { reviewEntity } from "@repo/schema/reviews/review";
 
 import { revalidator, reviewTags } from "@/modules/integration";
-import { readCommercePolicy } from "@/modules/settings";
 import {
   isAdmin,
   isService,
   isStaff,
   nobody,
-  postgresTransaction,
   publishedOrStaff,
   relationId,
   serverOnlyField,
@@ -27,69 +25,39 @@ import { payloadFields } from "@nexload-sdk/payload-schema/payload";
 
 import type { Review } from "../../generated/payload-types";
 
-import { aggregateDelta } from "./aggregates.util";
+import { reviewedProductIds } from "./_reviewed-products.service";
 
-type ReviewStatus = NonNullable<Review["status"]>;
+const createReview: Access = ({ req, }) => isAdmin(req.user) || isService(req.user, "commerce:write");
 
-const createVerifiedReview: Access = ({ req, }) =>
-  isAdmin(req.user) || isService(req.user, "commerce:write");
+/** Nobody but staff decides that a review is shown. */
+const startUnread: CollectionBeforeChangeHook<Review> = ({ data, operation, req, }) => (
+  operation === "create" && !isStaff(req.user) ? { ...data, showOnHome: false, status: "pending" as const, } : data
+);
 
-/** The status each review had under its row lock, per request, from `beforeChange` to `afterChange`. */
-const lockedStatusesByRequest = new WeakMap<PayloadRequest, Map<number, ReviewStatus>>();
+const isShown = (review: Partial<Review> | undefined) => review?.status === "approved";
 
-function lockedStatuses(req: PayloadRequest): Map<number, ReviewStatus> {
-  const existing = lockedStatusesByRequest.get(req);
-
-  if (existing) return existing;
-  const created = new Map<number, ReviewStatus>();
-
-  lockedStatusesByRequest.set(req, created);
-
-  return created;
+/** Clears what shows the review: the home page and the products of its order. */
+async function clearPagesOf(req: PayloadRequest, { order, }: Review): Promise<void> {
+  revalidator.enqueue(req, { tags: reviewTags(order == null ? [] : await reviewedProductIds(req, relationId(order))), });
 }
 
-/** POL-6: the server derives the purchase badge and, for a non-staff caller, the initial status. */
-const deriveCreatedReview: CollectionBeforeChangeHook<Review> = async ({ data, operation, req, }) => {
-  if (operation !== "create") return data;
-  data.verifiedPurchase = data.orderItem != null;
-  if (!isStaff(req.user)) {
-    const { approvalRequired, } = (await readCommercePolicy(req)).reviews;
-
-    data.status = approvalRequired ? "pending" : "approved";
-  }
-
-  return data;
-};
-
-/** Locks the review row so the status this update replaces is the one the aggregate already counts. */
-const lockPreviousStatus: CollectionBeforeChangeHook<Review> = async ({ operation, originalDoc, req, }) => {
-  if (operation !== "update" || !originalDoc) return;
-  const locked = await postgresTransaction(req).execute<{ status: ReviewStatus }>(sql`
-    SELECT status FROM reviews WHERE id = ${originalDoc.id} FOR UPDATE
-  `);
-  const status = locked.rows[0]?.status;
-
-  if (!status) return;
-  lockedStatuses(req).set(originalDoc.id, status);
-};
-
-/** Applies the approved-review delta to the product with one statement in the write's transaction. */
-const applyRatingAggregate: CollectionAfterChangeHook<Review> = async ({ doc, operation, req, }) => {
-  const statuses = lockedStatuses(req);
-  const previous = operation === "create" ? null : statuses.get(doc.id) ?? null;
-
-  statuses.delete(doc.id);
-  const delta = aggregateDelta(previous, doc.status ?? "pending", doc.rating);
-
-  if (delta.count === 0) return doc;
-  await postgresTransaction(req).execute(sql`
-    UPDATE products
-    SET review_count = review_count + ${delta.count}, rating_sum = rating_sum + ${delta.sum}
-    WHERE id = ${relationId(doc.product)}
-  `);
+/** An unread review is on no page. */
+const clearReviewPages: CollectionAfterChangeHook<Review> = async ({ context, doc, previousDoc, req, }) => {
+  if (context.skipRevalidate || (!isShown(doc) && !isShown(previousDoc))) return doc;
+  await clearPagesOf(req, doc);
 
   return doc;
 };
+
+const clearDeletedReview: CollectionAfterDeleteHook<Review> = async ({ context, doc, req, }) => {
+  if (!context.skipRevalidate && isShown(doc)) await clearPagesOf(req, doc);
+
+  return doc;
+};
+
+/** Where a review comes from and what the customer gave are facts; staff decide only whether and where it is shown. */
+const FACTS = ["source", "customer", "order", "rating"];
+const DECISIONS = ["status", "moderatedBy", "moderatedAt", "showOnHome"];
 
 const fields = payloadFields(reviewEntity).all();
 
@@ -97,50 +65,27 @@ for (const field of fields) {
   if (!("name" in field)) continue;
   const access = "access" in field ? field.access : undefined;
 
-  if (field.name === "verifiedPurchase") {
-    Object.assign(field, { access: {
-      ...access,
-      create: serverOnlyField,
-      update: serverOnlyField,
-    }, });
-  }
-  // R-7: a status change is the only input of the product's rating aggregate.
-  if (["rating", "product", "customer", "orderItem"].includes(field.name)) {
-    Object.assign(field, { access: { ...access, update: serverOnlyField, }, });
-  }
-  if (["status", "moderatedBy", "moderatedAt"].includes(field.name)) {
-    Object.assign(field, { access: {
-      ...access,
-      create: staffOnlyField,
-      update: staffOnlyField,
-    }, });
+  if (FACTS.includes(field.name)) Object.assign(field, { access: { ...access, update: serverOnlyField, }, });
+  if (DECISIONS.includes(field.name)) {
+    Object.assign(field, { access: { ...access, create: staffOnlyField, update: staffOnlyField, }, });
   }
 }
 
-const reviewRevalidation = revalidator.hooks("reviews", {
-  isPublic: (doc,) => doc.status === "approved",
-  tags: ({ doc, },) => reviewTags(doc,),
-},);
-
 export const Reviews: CollectionConfig = {
   slug: "reviews",
-  labels: { plural: "نظرها", singular: "نظر", },
+  labels: { plural: "نظرات مشتریان", singular: "نظر", },
   defaultSort: "-createdAt",
   access: {
-    create: createVerifiedReview,
+    create: createReview,
     delete: nobody,
     read: publishedOrStaff("status", "approved"),
     update: staffOnly,
   },
   admin: {
-    description: "نظر مشتریان درباره محصولات. فقط نظرهای «تأییدشده» در سایت دیده می‌شوند.",
-    useAsTitle: "title",
+    description: "نظر مشتریان درباره سفارش‌ها و فروشگاه. نظر «تأییدشده» سفارش در صفحه کالاهای همان سفارش دیده می‌شود. برای "
+      + "صفحه اصلی، «نمایش در صفحه اصلی» را هم روشن کنید.",
+    useAsTitle: "authorName",
   },
   fields,
-  hooks: {
-    ...reviewRevalidation,
-    afterChange: [applyRatingAggregate, ...reviewRevalidation.afterChange],
-    beforeChange: [deriveCreatedReview, lockPreviousStatus],
-  },
-  indexes: [{ fields: ["customer", "product"], unique: true }],
+  hooks: { afterChange: [clearReviewPages], afterDelete: [clearDeletedReview], beforeChange: [startUnread], },
 };

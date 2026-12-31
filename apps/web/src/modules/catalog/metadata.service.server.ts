@@ -14,7 +14,7 @@ type Place = Pick<CatalogState, "category" | "page">;
 async function placeTexts(slug: string | null): Promise<{ description: string; title: string }> {
   if (slug === null) {
     return {
-      description: `محصولات منتشرشده ${BRAND_NAME} با موجودی واقعی و قیمت تکی و تعدادی شفاف.`,
+      description: `محصولات منتشرشده ${BRAND_NAME} با موجودی و قیمت روز.`,
       title: "همه محصولات",
     };
   }
@@ -26,7 +26,7 @@ async function placeTexts(slug: string | null): Promise<{ description: string; t
   return {
     description: category?.seoDescription
       || category?.description
-      || `محصولات دسته ${name} با موجودی واقعی و قیمت تکی و تعدادی شفاف.`,
+      || `محصولات دسته ${name} با موجودی و قیمت روز.`,
     title: category?.seoTitle || name,
   };
 }

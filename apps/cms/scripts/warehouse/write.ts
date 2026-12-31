@@ -5,7 +5,6 @@ import { createLocalReq } from "payload";
 
 import { applyStockCounts } from "@/modules/catalog";
 import { importTags, revalidator } from "@/modules/integration";
-import { EMPTY_REVIEW_AGGREGATES } from "@/modules/reviews";
 import { enqueueCatalogSearchRebuild, SKIP_SEARCH_SYNC } from "@/modules/search";
 import { postgresTransaction } from "@/shared/lib";
 import { withTransaction } from "@nexload-sdk/payload-hooks";
@@ -68,7 +67,7 @@ async function createProduct(
   const { id } = await req.payload.create({
     collection: "products",
     data: {
-      ...EMPTY_REVIEW_AGGREGATES,
+      popularityScore: 0,
       salesScore: 0,
       slug,
       slugLock: false,

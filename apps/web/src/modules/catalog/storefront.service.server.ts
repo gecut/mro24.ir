@@ -20,8 +20,7 @@ export type CatalogQuery = {
   page?: number
   pageSize?: number
   query?: string
-  sort?: "best-selling" | "newest" | "price-asc" | "price-desc"
-  tags?: string[]
+  sort?: CatalogState["sort"]
 };
 
 type Facets = Awaited<ReturnType<typeof getCatalogFacets>>;
@@ -35,7 +34,6 @@ function readCatalog(query: CatalogQuery) {
     page: query.page ?? 1,
     pageSize: query.pageSize ?? 24,
     sort: query.sort ?? "newest",
-    tags: query.tags ?? [],
     ...(query.category ? { category: query.category } : {}),
     ...(query.maximumPrice === undefined ? {} : { maximumPrice: query.maximumPrice }),
     ...(query.minimumPrice === undefined ? {} : { minimumPrice: query.minimumPrice }),
@@ -59,7 +57,6 @@ export async function getCatalog(query: CatalogQuery = {}) {
     CACHE_TAGS.products,
     CACHE_TAGS.brands,
     CACHE_TAGS.categories,
-    CACHE_TAGS.tags,
     ...listTags(query),
   );
   const result = await readCatalog(query);
@@ -70,7 +67,7 @@ export async function getCatalog(query: CatalogQuery = {}) {
   return result;
 }
 
-const listingPageSize = 24;
+const listingPageSize = 8;
 
 /**
  * A page of the whole shop or of a category, `null` past the last one. Its page is stored, so every read must be a cached
@@ -91,14 +88,13 @@ export async function getListing(state: CatalogState, facets: Facets) {
     page: state.page,
     pageSize: listingPageSize,
     sort: state.sort,
-    ...(state.brand.length > 0 ? { brands: state.brand } : {}),
+    ...(state.brand ? { brands: [state.brand] } : {}),
     ...(state.category ? { category: state.category } : {}),
     ...(state.inStock ? { inStock: true } : {}),
     ...(state.max === null ? {} : { maximumPrice: state.max }),
     ...(state.min === null ? {} : { minimumPrice: state.min }),
     ...(state.onSale ? { onSale: true } : {}),
     ...(state.q ? { query: state.q } : {}),
-    ...(state.tag.length > 0 ? { tags: state.tag } : {}),
   };
 
   if (isSharedView(state, facets)) return getCatalog(query);
@@ -120,7 +116,6 @@ export async function getProduct(slug: string) {
     CACHE_TAGS.product(cleanSlug),
     CACHE_TAGS.brands,
     CACHE_TAGS.categories,
-    CACHE_TAGS.tags,
     CACHE_TAGS.smsSettings,
   );
 
@@ -150,7 +145,6 @@ export async function getCatalogFacets() {
     CACHE_TAGS.productStock,
     CACHE_TAGS.brands,
     CACHE_TAGS.categories,
-    CACHE_TAGS.tags,
   );
 
   return cms.operations.catalog.listStorefrontFacets({});

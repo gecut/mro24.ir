@@ -16,10 +16,9 @@ function refusedField(method: Parameters<typeof courierAreaRefusal>[0], hasMapKe
   return (refusal.data as { errors: { path: string }[] }).errors[0]?.path ?? "no field";
 }
 
-test("an active courier names its area: rings around the shop, cities or provinces", () => {
+test("an active courier names its area: rings around the shop or cities", () => {
   assert.equal(refusedField({}), "cities");
   assert.equal(refusedField({ cities: ["کرج"], }), null);
-  assert.equal(refusedField({ provinces: ["tehran"], }), null);
   assert.equal(refusedField({ courierZones: { ...point, rings, }, }), null);
 });
 

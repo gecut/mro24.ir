@@ -1,6 +1,6 @@
 import { shopIdentity } from "@repo/schema/content/shop-identity";
 
-import type { Category, Media, Tag } from "@/generated/payload-types";
+import type { Category, Media } from "@/generated/payload-types";
 
 import type { SeedRuntime } from "./seed-helpers";
 import type { SourceBlogPost, SourceProduct } from "./source-data";
@@ -8,7 +8,6 @@ import type { SourceBlogPost, SourceProduct } from "./source-data";
 import { seedCategoryTree } from "./category-tree";
 import { requiredMapValue, requiredSeedValue, upsert, upsertMedia } from "./seed-helpers";
 import { seedAssetFilename, seedAssetPath, sourceAssetPaths } from "./source-data";
-import { seedTag } from "./tag-groups";
 
 export async function seedMedia(
   runtime: SeedRuntime,
@@ -65,26 +64,4 @@ export async function seedCategories(
   }
 
   return categories;
-}
-
-export async function seedTags(
-  runtime: SeedRuntime,
-  products: SourceProduct[],
-): Promise<Map<string, Tag>> {
-  const tags = new Map<string, Tag>();
-  const titles = [...new Set(products.flatMap(({ tags: titles }) => titles))].sort((a, b) =>
-    a.localeCompare(b, "fa"));
-
-  for (const title of titles) {
-    const { group, slug } = seedTag(title);
-    const tag = await upsert(
-      runtime,
-      "tags",
-      { title: { equals: title, }, },
-      { group, slug, slugLock: false, title, },
-    );
-    tags.set(title, tag);
-  }
-
-  return tags;
 }

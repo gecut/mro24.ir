@@ -150,7 +150,7 @@ if (!neighbour) {
         [sql`UPDATE order_items SET product_snapshot_sku = 'other' WHERE id = 2`, /does not keep the product/u],
         [sql`DELETE FROM payment_settlements WHERE id = 1`, /is booked once/u],
         [sql`DELETE FROM order_events WHERE order_id = 1 AND type = 'paid'`, /one paid event/u],
-        [sql`UPDATE products SET rating_sum = rating_sum + 1 WHERE review_count > 0`, /approved reviews/u],
+        [sql`UPDATE reviews SET show_on_home = true WHERE status = 'pending'`, /only approved reviews/u],
         [sql`UPDATE order_returns SET decided_at = created_at - interval '1 day' WHERE status = 'closed'`, /the answers and dates/u],
       ] as const;
 

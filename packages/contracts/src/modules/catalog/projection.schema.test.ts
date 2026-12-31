@@ -6,11 +6,11 @@ import * as z from "zod";
 import { productCardSchema, productPageSchema, storefrontFacetsSchema, suggestionsInputSchema } from "./projection.schema";
 
 test("storefront facets reject a negative count", () => {
-  assert.equal(storefrontFacetsSchema.safeParse({ categories: { caps: -1 }, tags: {} }).success, false);
+  assert.equal(storefrontFacetsSchema.safeParse({ categories: { caps: -1 } }).success, false);
 });
 
 test("storefront facets reject a non-integer count", () => {
-  assert.equal(storefrontFacetsSchema.safeParse({ categories: {}, tags: { new: 1.5 } }).success, false);
+  assert.equal(storefrontFacetsSchema.safeParse({ categories: { new: 1.5 } }).success, false);
 });
 
 const prices = {
@@ -31,7 +31,6 @@ const card = {
   inStock: true,
   priceChange: { ...prices, at: "2026-12-27T09:00:00.000Z", basePrice: null, discountPercent: null, minimumPrice: 400_000 },
   prices,
-  rating: null,
   slug: "cap",
   soleVariant: { id: 8, title: "عددی" },
   title: "کلاه",

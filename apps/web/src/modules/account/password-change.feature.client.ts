@@ -3,119 +3,105 @@
 import { useState } from "react";
 
 import { OTP_LENGTH, sanitizeOtpCode } from "@/modules/auth/features";
+import { announceSignedIn, type Tell } from "@/shared/lib";
 import { browserApi } from "@/shared/lib/client";
 
 import type { IdentityCode } from "./_identity-code.feature.client";
 
-import {
-  type ChangeErrors,
-  currentPasswordError,
-  identityCodeError,
-  newPasswordError,
-  newPasswordRule,
-  type ProofKind,
-  refusedChange,
-} from "./_change.util";
+import { currentPasswordError, identityCodeError, newPasswordError, refusedChange } from "./_change.util";
 import { useSingleRun } from "./_single-run.feature.client";
-
-/** `request`: the offer to send a code, before a code proof. `change`: the proof and the new password in one form. */
-export type PasswordChangeStep = "change" | "request";
 
 export type PasswordChangeOptions = {
   hasPassword: boolean;
   identity: IdentityCode;
-  onChanged: () => void;
+  tell: Tell;
 };
 
-/** Changes the password, or sets the first one of a customer who signs in with codes. */
-export function useAccountPasswordChange({
-  hasPassword,
-  identity,
-  onChanged,
-}: PasswordChangeOptions) {
-  const [proofKind, setProofKind] = useState<ProofKind>(
-    hasPassword ? "password" : "code",
-  );
-  const [step, setStep] = useState<PasswordChangeStep>(
-    hasPassword ? "change" : "request",
-  );
+/** Changes the password with the old one, or sets the first one of a member who signs in with codes, with one more code. */
+export function useAccountPasswordChange({ hasPassword: initiallyHas, identity, tell }: PasswordChangeOptions) {
+  const [hasPassword, setHasPassword] = useState(initiallyHas);
   const [currentPassword, setCurrentPassword] = useState("");
-  const [code, setCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
-  const [errors, setErrors] = useState<ChangeErrors>({});
+  const [isCodeAsked, setCodeAsked] = useState(false);
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState<null | string>(null);
   const { isPending, run } = useSingleRun();
 
-  async function sendCode() {
-    setErrors({});
-    await run(
-      async () => {
-        await identity.send();
-        setCode("");
-        setProofKind("code");
-        setStep("change");
-      },
-      (error) => setErrors({ form: identityCodeError(error) }),
-    );
+  function finish() {
+    setHasPassword(true);
+    setCurrentPassword("");
+    setNewPassword("");
+    setCode("");
+    setCodeAsked(false);
+    // The session goes on with a new cookie: the header, the server tree and the other member data load again with it.
+    announceSignedIn();
+    tell({ title: "رمز عبور حساب کاربری ذخیره شد", tone: "success" });
   }
 
-  function proofError(): string | null {
-    if (proofKind === "password") return currentPasswordError(currentPassword);
+  const sendCode = () => run(async () => {
+    await identity.send();
+    setCode("");
+    setCodeError(null);
+    setCodeAsked(true);
+  }, (error) => tell({ description: identityCodeError(error), title: "ارسال کد ناموفق بود", tone: "danger" }));
 
-    return code.length === OTP_LENGTH
-      ? null
-      : "کد پیامک‌شده را کامل وارد کنید.";
-  }
+  async function save() {
+    const wrong = newPasswordError(newPassword) ?? (hasPassword ? currentPasswordError(currentPassword) : null);
 
-  async function submitChange() {
-    const proof = proofError();
-    const password = newPasswordError(newPassword);
-
-    if (proof || password) {
-      setErrors({
-        ...(password ? { newPassword: password } : {}),
-        ...(proof ? { proof } : {}),
-      });
+    if (wrong) {
+      tell({ title: wrong, tone: "warning" });
 
       return;
     }
-    setErrors({});
-    await run(
-      async () => {
-        await browserApi.auth.changePassword({
-          newPassword,
-          proof:
-            proofKind === "password"
-              ? { kind: "password", password: currentPassword }
-              : { code, kind: "code" },
-        });
-        if (proofKind === "code") identity.forget();
-        onChanged();
-      },
-      (error) => {
-        const { place, text } = refusedChange(error, proofKind);
+    if (!hasPassword) {
+      await sendCode();
 
-        setErrors({ [place]: text });
-        if (place === "proof") setCode("");
-      },
-    );
+      return;
+    }
+    await run(async () => {
+      await browserApi.auth.changePassword({ newPassword, proof: { kind: "password", password: currentPassword } });
+      finish();
+    }, (error) => tell({ description: refusedChange(error, "password").text, title: "ذخیره رمز عبور ناموفق بود", tone: "danger" }));
+  }
+
+  async function submitCode(typed = code) {
+    if (typed.length !== OTP_LENGTH) return;
+    setCodeError(null);
+    await run(async () => {
+      await browserApi.auth.changePassword({ newPassword, proof: { code: typed, kind: "code" } });
+      identity.forget();
+      finish();
+    }, (error) => {
+      setCode("");
+      setCodeError(refusedChange(error, "code").text);
+    });
   }
 
   return {
-    code,
+    /** The code that the first password needs, in its own sheet. */
+    codeStep: {
+      close: () => setCodeAsked(false),
+      code,
+      error: codeError,
+      isOpen: isCodeAsked,
+      resend: sendCode,
+      secondsLeft: identity.secondsLeft,
+      submit: () => submitCode(),
+      /** Reads the digits of any keyboard. A complete code sends itself. */
+      type(typed: string) {
+        const next = sanitizeOtpCode(typed);
+
+        setCode(next);
+        void submitCode(next);
+      },
+    },
     currentPassword,
-    errors,
+    hasPassword,
     isPending,
     newPassword,
-    /** What the new password must be. */
-    newPasswordRule,
-    proofKind,
-    sendCode,
-    /** Reads the digits of any keyboard. */
-    setCode: (typed: string) => setCode(sanitizeOtpCode(typed)),
+    save,
     setCurrentPassword,
     setNewPassword,
-    step,
-    submit: () => (step === "request" ? sendCode() : submitChange()),
   };
 }
 

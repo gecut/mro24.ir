@@ -16,15 +16,12 @@ const hasShopFont = ["regular", "bold", "extrabold", "black"].every((weight) =>
  */
 const contentPolicy = "base-uri 'self'; form-action 'self'; object-src 'none'";
 
-/** One segment that is neither a page of one visitor nor a file. */
-const contentSlug = ":slug((?!(?:auth|cart|checkout|profile)$)[^./]+)";
-
 /** The routes whose pages are stored complete, for everybody the same. */
 const storedPages = [
-  "/", `/${contentSlug}`,
-  "/shop/:slug((?!results$)[^/]+)", "/shop/page/:page", "/shop/c/:slug", "/shop/c/:slug/page/:page",
-  "/blogs/:slug((?!results$)[^/]+)", "/blogs/page/:page",
-  "/auth", "/auth/:form",
+  "/", "/contact", "/privacy", "/terms",
+  "/shop", "/shop/:slug((?!results$)[^/]+)", "/shop/page/:page", "/shop/c/:slug", "/shop/c/:slug/page/:page",
+  "/blogs", "/blogs/:slug",
+  "/auth",
 ];
 
 type Redirect = Awaited<ReturnType<NonNullable<NextConfig["redirects"]>>>[number];
@@ -135,7 +132,6 @@ const nextConfig: NextConfig = {
         "/favicon.ico", "/icon.svg", "/apple-touch-icon.png", "/brand/:path*",
         "/icon-192.png", "/icon-192-maskable.png", "/icon-512.png",
         "/icon-512-maskable.png", "/manifest.webmanifest",
-        "/gecut-typography.webp",
       ].map((source) => ({ source, headers: [{ key: "Cache-Control", value: stable }] })),
     ];
   },
@@ -143,8 +139,7 @@ const nextConfig: NextConfig = {
     return [
       ...formerQueries("/shop", "/shop/results", shopFilters),
       ...formerQueries("/shop/c/:category", "/shop/results?category=:category", shopFilters),
-      ...formerQueries("/blogs", "/blogs/results", ["category", "q"]),
-      ...["/shop", "/shop/c/:category", "/blogs"].map(formerPages),
+      ...["/shop", "/shop/c/:category"].map(formerPages),
       {
         source: "/product/:slug*",
         destination: "/shop/:slug*",

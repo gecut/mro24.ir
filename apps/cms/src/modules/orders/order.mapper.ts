@@ -1,4 +1,4 @@
-import { type orderDetailSchema, type OrderReturn, type orderSummarySchema, pricingSnapshotSchema } from "@repo/contracts/cms";
+import { type orderDetailSchema, type OrderReturn, type orderSummarySchema, type OwnReview, pricingSnapshotSchema } from "@repo/contracts/cms";
 import { orderEntity } from "@repo/schema/orders/order";
 import { orderItemEntity } from "@repo/schema/orders/order-item";
 import * as z from "zod";
@@ -12,7 +12,6 @@ import type { Order, OrderItem, OrderRefund } from "../../generated/payload-type
 import { orderAddressSnapshot } from "./address-snapshot.util";
 import { customerActions } from "./lifecycle.service";
 import { mapPosition } from "./map-position.util";
-import { streetLine } from "./street-line.util";
 import { readTaxSnapshot } from "./tax-snapshot.util";
 import { trackingUrl } from "./tracking.util";
 
@@ -79,14 +78,17 @@ export function orderAddress(order: Order) {
   const stored = orderAddressSnapshot(order);
 
   if (stored === null) return null;
-  const { lat, lng, ...snapshot } = stored;
 
   return {
-    ...snapshot,
-    fullAddress: streetLine(snapshot),
-    phone: snapshot.recipientPhone,
-    position: mapPosition({ lat, lng }),
-    receiverName: [snapshot.recipientFirstName, snapshot.recipientLastName].join(" "),
+    addressLine: stored.addressLine,
+    city: stored.city,
+    phone: stored.recipientPhone,
+    plaque: stored.plaque ?? null,
+    position: mapPosition(stored),
+    postalCode: stored.postalCode ?? null,
+    province: stored.province ?? null,
+    receiverName: [stored.recipientFirstName, stored.recipientLastName].join(" "),
+    unit: stored.unit ?? null,
   };
 }
 
@@ -108,7 +110,7 @@ export function orderShippingMethod({ shippingMethodSnapshot }: Pick<Order, "shi
   };
 }
 
-/** The customer-facing detail of an order: the summary plus its address, lines, refunds, returns, amounts and shipment. */
+/** The customer-facing detail of an order: the summary plus its address, lines, refunds, returns, reviews, amounts and shipment. */
 export function toOrderDetail(
   order: Order,
   parts: {
@@ -117,6 +119,7 @@ export function toOrderDetail(
     paidAt: null | string;
     refunds: OrderRefund[];
     returns: OrderReturn[];
+    reviews: OwnReview[];
   },
 ): OrderDetail {
   return {
@@ -130,6 +133,7 @@ export function toOrderDetail(
     paidAt: parts.paidAt,
     refunds: parts.refunds.map(refundProjection),
     returns: parts.returns,
+    reviews: parts.reviews,
     shippingAmount: order.shippingAmount,
     shippingMethod: orderShippingMethod(order),
     subtotal: order.subtotal,

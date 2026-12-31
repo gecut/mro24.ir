@@ -54,21 +54,6 @@ const productSourceFields = {
 /** The storefront shows the order of the best sellers, never how many units were sold. */
 const signedInOnly = ({ req, }: { req: { user?: unknown } }) => Boolean(req.user);
 
-/** An approved-review aggregate: only the reviews collection hooks change it, through one SQL increment. */
-function reviewAggregateField(label: string) {
-  return field.number({
-    defaultValue: 0,
-    integer: true,
-    minimum: 0,
-    payload: {
-      access: { create: serverOnly, update: serverOnly, },
-      admin: { readOnly: true, },
-      label,
-    },
-    required: true,
-  });
-}
-
 export const productEntity = defineEntity({
   name: "Product",
   fields: {
@@ -151,12 +136,6 @@ export const productEntity = defineEntity({
       "تصویرها",
       "تصویرهای محصول را اضافه کنید و یکی را «تصویر اصلی» کنید."
     ),
-    tags: inverseJoinField(
-      "product-tags",
-      "product",
-      "برچسب‌ها",
-      "برچسب‌ها به مشتری کمک می‌کنند محصول را راحت‌تر پیدا کند."
-    ),
     source: field.group({
       fields: productSourceFields,
       nullable: true,
@@ -166,8 +145,6 @@ export const productEntity = defineEntity({
         label: "مشخصات انبار",
       },
     }),
-    reviewCount: reviewAggregateField("تعداد نظرهای تأییدشده"),
-    ratingSum: reviewAggregateField("مجموع امتیازها"),
     // Units sold in the last 30 days, for the order «پرفروش‌ترین». Only the job of the catalog writes it.
     salesScore: field.number({
       defaultValue: 0,
@@ -178,6 +155,19 @@ export const productEntity = defineEntity({
         admin: { hidden: true, },
         index: true,
         label: "فروش ۳۰ روز گذشته",
+      },
+      required: true,
+    }),
+    // How many customers keep the product in their favourites, for the order «محبوب‌ترین». The same job writes it.
+    popularityScore: field.number({
+      defaultValue: 0,
+      integer: true,
+      minimum: 0,
+      payload: {
+        access: { create: serverOnly, read: signedInOnly, update: serverOnly, },
+        admin: { hidden: true, },
+        index: true,
+        label: "تعداد علاقه‌مندی‌ها",
       },
       required: true,
     }),

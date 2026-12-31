@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useRef } from "react";
+import { useRef } from "react";
 
 import { normalizeIranMobile } from "@nexload-sdk/persian/mobile";
 
@@ -16,10 +16,10 @@ const keyOf = (phone: string) => normalizeIranMobile(phone) ?? phone;
 export function useSentCode(
   requestCode: (phone: string) => Promise<{ challengeToken: string }>,
   /** Keeps the codes when they must outlive the form that asked for them. */
-  keptCodesRef?: RefObject<SentCodes>,
+  keptCodes?: () => SentCodes,
 ) {
   const ownCodesRef = useRef<SentCodes>(new Map());
-  const codesRef = keptCodesRef ?? ownCodesRef;
+  const codes = () => keptCodes?.() ?? ownCodesRef.current;
   const { secondsLeft, start } = useResendTimer();
 
   return {
@@ -28,7 +28,7 @@ export function useSentCode(
      * one, and that one is still good.
      */
     async ask(phone: string) {
-      const last = codesRef.current.get(keyOf(phone));
+      const last = codes().get(keyOf(phone));
 
       if (last && Date.now() - last.sentAt < RESEND_PAUSE_MS) {
         start(last.sentAt);
@@ -37,14 +37,14 @@ export function useSentCode(
       }
       const { challengeToken } = await requestCode(phone);
 
-      codesRef.current.set(keyOf(phone), { challengeToken, sentAt: Date.now() });
+      codes().set(keyOf(phone), { challengeToken, sentAt: Date.now() });
       start();
     },
     /** Call it when the code of this number was used, so nobody goes on with it. */
-    forget: (phone: string) => void codesRef.current.delete(keyOf(phone)),
+    forget: (phone: string) => void codes().delete(keyOf(phone)),
     /** Seconds until another code may be asked for. */
     secondsLeft,
     /** The token of the code that this number got, or `null` when it got none. */
-    tokenFor: (phone: string) => codesRef.current.get(keyOf(phone))?.challengeToken ?? null,
+    tokenFor: (phone: string) => codes().get(keyOf(phone))?.challengeToken ?? null,
   };
 }

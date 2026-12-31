@@ -1,141 +1,50 @@
 "use client";
 
-import { ArrowRight } from "@solar-icons/react-perf/category/arrows/Linear";
-import Link from "next/link";
-import { useState } from "react";
+import { showToast } from "@/shared/ui";
 
-import { CartSuggestions } from "@/modules/catalog";
-import { formatNumber } from "@/shared/lib";
-import { LatePart, TextButton } from "@/shared/ui";
+import type { SuggestedProduct } from "./suggestions.feature.client";
 
-import { CartCheckoutBar } from "./_checkout-bar.comp.client";
+import { CartLine } from "./_line.comp.client";
 import { CartLoadError } from "./_load-error.comp";
 import { CartPageSkeleton } from "./_page.skeleton";
-import { CartTitle } from "./_title.comp";
-import { type CartPageInitial, useCartPage } from "./cart.feature.client";
-import { CartEmptyState, type CartEmptyStateProps } from "./empty-state.comp";
-import { CartItemRow } from "./item-row.comp.client";
-import { CartOrderSummary } from "./order-summary.comp.client";
-
-// Closed when the page opens, so it comes after the page or with the first opening.
-const loadClearDialog = () => import("./clear-dialog.comp.client").then((module) => module.CartClearDialog);
+import { CartSuggestions } from "./_suggestions.comp.client";
+import { CartSummary } from "./_summary.comp.client";
+import { useCartPage } from "./cart.feature.client";
+import { CartEmptyState } from "./empty-state.comp";
 
 export type CartPageProps = {
-  categories: CartEmptyStateProps["categories"];
-  initial: CartPageInitial;
-  /** Store-wide purchase terms from the CMS, shown under the checkout action. */
-  notes: readonly string[];
+  /** The visitor has no cart cookie. */
+  isEmpty: boolean;
+  /** What sells best, for an empty cart. */
+  popular: ReadonlyArray<SuggestedProduct>;
 };
 
-/**
- * The cart page: a title with one muted line, a light card for each product beside a summary that sticks on large screens, a
- * bar with the way on for a phone, and products that go with the cart.
- */
-export function CartPage({ categories, initial, notes }: CartPageProps) {
-  const { amounts, cart, checkout, clear, discount, itemCount, lines, reload, view } = useCartPage(initial);
-  const [isClearDialogOpen, setIsClearDialogOpen] = useState(false);
-
-  async function handleClearCart() {
-    if (await clear.run()) setIsClearDialogOpen(false);
-  }
+/** The cart: a card for each product beside the summary, and products that go with it. */
+export function CartPage({ isEmpty, popular }: CartPageProps) {
+  const { amounts, confirm, isChecking, lines, reload, view } = useCartPage({ isEmpty, tell: showToast });
 
   if (view === "loading") return <CartPageSkeleton />;
-
-  if (view === "error") {
+  if (view === "error") return <CartLoadError onRetry={() => void reload()} />;
+  if (view === "empty") {
     return (
-      <CartLoadError
-        className="site-container page-loading-min-height pt-header-clear pb-section flex flex-col items-center justify-center gap-4 text-center"
-        onRetry={() => void reload()}
-      />
+      <div className="w-full space-y-8">
+        <CartEmptyState />
+        <CartSuggestions popular={popular} title="پیشنهادهای فروشگاه" />
+      </div>
     );
   }
 
-  if (view === "empty" || !cart) {
-    return <CartEmptyState categories={categories} />;
-  }
-
   return (
-    <div className="page-loading-min-height pt-header-clear pb-section">
-      <div className="site-container">
-        <header className="mb-6 grid gap-1">
-          <CartTitle />
-          <p className="text-muted type-caption flex flex-wrap items-center gap-x-2">
-            <span>
-              {formatNumber(cart.items.length)} کالا، {formatNumber(itemCount)}{" "}
-              عدد
-            </span>
-            <span aria-hidden="true">·</span>
-            <TextButton
-              className="pointer-fine:hover:text-danger min-h-control-sm duration-fast ease-standard inline-flex cursor-pointer items-center transition-colors"
-              isPending={clear.isPending}
-              onPress={() => setIsClearDialogOpen(true)}
-              type="button"
-            >
-              خالی کردن سبد
-            </TextButton>
-          </p>
-        </header>
-
-        <div className="grid items-start gap-6 lg:grid-cols-12" data-page-frame="">
-          <div className="grid min-w-0 gap-4 lg:col-span-8">
-            <ul aria-label="کالاهای سبد" className="grid gap-3 md:grid-cols-2">
-              {lines.map(({ discountText, error, isPending, item, nextTier, normalUnitPrice, remove, setQuantity }) => (
-                <li key={String(item.id)} className="min-w-0">
-                  <CartItemRow
-                    discountText={discountText}
-                    error={error}
-                    isPending={isPending}
-                    item={item}
-                    nextTier={nextTier}
-                    normalUnitPrice={normalUnitPrice}
-                    onQuantityChange={setQuantity}
-                    onRemove={remove}
-                  />
-                </li>
-              ))}
-            </ul>
-
-            <Link
-              className="text-muted pointer-fine:hover:text-foreground type-caption min-h-control-sm duration-fast ease-standard inline-flex items-center gap-1.5 justify-self-start font-semibold transition-colors"
-              href="/shop"
-            >
-              <ArrowRight aria-hidden="true" className="size-4" />
-              <span>ادامه خرید در فروشگاه</span>
-            </Link>
-          </div>
-
-          {/* The column itself sticks: a sticky child of a column only as tall as the child never moves. */}
-          <div className="lg:sticky lg:top-header-sticky lg:col-span-4">
-            <CartOrderSummary
-              amounts={amounts}
-              checkout={checkout}
-              discount={discount}
-              notes={notes}
-              totalQuantity={itemCount}
-            />
-          </div>
+    <div className="space-y-10">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:col-span-8 lg:content-start">
+          {lines.map((line) => (
+            <CartLine key={line.item.variant.id} line={line} />
+          ))}
         </div>
-
-        <CartSuggestions />
+        <CartSummary amounts={amounts} isChecking={isChecking} onConfirm={() => void confirm()} />
       </div>
-
-      <CartCheckoutBar checkout={checkout} payable={amounts.payable} />
-
-      {/* Confirmation Dialog for Safe Cart Clearing */}
-      <LatePart isOpen={isClearDialogOpen} load={loadClearDialog} onUnavailable={() => setIsClearDialogOpen(false)}>
-        {(CartClearDialog) => (
-          <CartClearDialog
-            error={clear.error}
-            isOpen={isClearDialogOpen}
-            isPending={clear.isPending}
-            onConfirm={handleClearCart}
-            onOpenChange={(isOpen) => {
-              clear.dismissError();
-              setIsClearDialogOpen(isOpen);
-            }}
-          />
-        )}
-      </LatePart>
+      <CartSuggestions popular={popular} title="پیشنهاد محصولات مرتبط" />
     </div>
   );
 }

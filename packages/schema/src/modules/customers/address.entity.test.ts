@@ -70,27 +70,21 @@ test("a 21-character plaque fails", () => {
   assert.equal(rejectsSnapshot({ plaque: "1".repeat(21), }), true);
 });
 
-test("an empty plaque fails after trimming", () => {
-  assert.equal(rejectsSnapshot({ plaque: " ", }), true);
+test("the province, the postal code and the plaque may be empty", () => {
+  assert.equal(rejectsSnapshot({ plaque: null, postalCode: null, province: null, }), false);
 });
 
 test("a 101-character address label fails", () => {
   assert.equal(addressEntity.fields.label.schema.safeParse("ا".repeat(101)).success, false);
 });
 
-test("the create input rejects a 4-character address line", () => {
-  const result = createAddressInput.safeParse({
-    customer: 1,
-    receiverName: "علی محمدی",
-    phone: "+989123456789",
-    province: "تهران",
-    city: "تهران",
-    postalCode: "1234567890",
-    fullAddress: "خیابان آزادی",
-    addressLine: "abcd",
-  });
+test("the create input takes the three fields of the form", () => {
+  const form = { addressLine: "خیابان آزادی، پلاک ۱۴", city: "تهران، سعادت‌آباد", customer: 1, };
 
-  assert.equal(result.success, false);
+  assert.equal(createAddressInput.safeParse({ ...form, label: "منزل", }).success, true);
+  assert.equal(createAddressInput.safeParse(form).success, true);
+  assert.equal(createAddressInput.safeParse({ ...form, addressLine: "abcd", }).success, false);
+  assert.equal(createAddressInput.safeParse({ ...form, city: " ", }).success, false);
 });
 
 test("a snapshot keeps the point on the map, and an address without one is fine", () => {

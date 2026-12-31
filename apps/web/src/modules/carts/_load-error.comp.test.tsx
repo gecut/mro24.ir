@@ -9,6 +9,6 @@ test("the load error is a danger alert with a retry button", () => {
   const html = renderToStaticMarkup(<CartLoadError onRetry={() => {}} />);
 
   assert.match(html, /role="alert"/);
-  assert.match(html, /سبد خرید بارگذاری نشد\./);
+  assert.match(html, /سبد خرید بارگذاری نشد/);
   assert.match(html, /<button[^>]*>[^<]*تلاش دوباره/);
 });

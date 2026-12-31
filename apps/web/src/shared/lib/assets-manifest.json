@@ -74,5 +74,11 @@
       "width": 1080,
       "url": "/_assets/shop/hero-side-1080-44d3ae2424a04702.webp"
     }
+  ],
+  "/shop/pilot.png": [
+    {
+      "width": 320,
+      "url": "/_assets/shop/pilot-320-513a1793295e79dd.webp"
+    }
   ]
 }

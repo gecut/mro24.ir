@@ -32,24 +32,20 @@ const outlines = {
   media: ["alt"],
   "product-categories": ["product", "category", "sortOrder"],
   "product-media": ["product", "media", "sortOrder", "isPrimary"],
-  "product-tags": ["product", "tag"],
   "product-variants": [
     { sidebar: ["active"] },
     { مشخصات: ["product", ["title", "sku"], "barcodes"] },
     { "قیمت و موجودی": ["price", "stockQuantity", "waitingAlerts"] },
     { حراج: ["salePrice", ["saleFrom", "saleUntil"]] },
-    // The list is its own heading, so it stands in no section.
-    "pricingTiers",
   ],
   products: [
-    { sidebar: ["status", "reviewCount"] },
-    { "نام و توضیحات": ["title", "brand", "description", "categories", "tags"] },
+    { sidebar: ["status"] },
+    { "نام و توضیحات": ["title", "brand", "description", "categories"] },
     { "مدل‌ها، قیمت و موجودی": ["variants"] },
     { تصویرها: ["media"] },
     { "لینک و گوگل": ["slug", "seoTitle", "seoDescription"] },
     { انبار: [{ source: ["name", "group", "unit", "importedAt"] }] },
   ],
-  tags: [["title", "group"], "slug"],
 };
 
 for (const [slug, expected] of Object.entries(outlines)) {
@@ -95,7 +91,6 @@ const lists = {
     search: ["title", "slug", "variants.sku", "variants.barcodes"],
     sort: "-updatedAt",
   },
-  tags: { columns: ["title", "group"], search: ["title", "slug"], sort: "title" },
 };
 
 for (const [slug, { columns, search, sort }] of Object.entries(lists)) {
@@ -118,7 +113,6 @@ test("the lists that open only from a parent have the columns of the design", ()
   );
   assert.deepEqual(collection("product-categories").admin?.defaultColumns, ["category", "product", "sortOrder"]);
   assert.deepEqual(collection("product-media").admin?.defaultColumns, ["media", "isPrimary", "sortOrder"]);
-  assert.deepEqual(collection("product-tags").admin?.defaultColumns, ["tag", "product"]);
 });
 
 test("every table of a product, a category and a code has its columns and can take a new row", () => {
@@ -133,7 +127,6 @@ test("every table of a product, a category and a code has its columns and can ta
   assert.deepEqual(joinsOf("products"), {
     categories: { canAdd: true, columns: ["category"] },
     media: { canAdd: true, columns: ["media", "isPrimary", "sortOrder"] },
-    tags: { canAdd: true, columns: ["tag"] },
     variants: { canAdd: true, columns: ["title", "price", "stockQuantity", "active", "sku"] },
   });
   assert.deepEqual(joinsOf("categories"), {
@@ -147,7 +140,6 @@ test("each table of a product says what to do with it", () => {
 
   assert.equal(helpOf("categories"), "مشتری محصول را در این دسته‌بندی‌ها می‌بیند. حداقل یکی لازم است.");
   assert.equal(helpOf("media"), "تصویرهای محصول را اضافه کنید و یکی را «تصویر اصلی» کنید.");
-  assert.equal(helpOf("tags"), "برچسب‌ها به مشتری کمک می‌کنند محصول را راحت‌تر پیدا کند.");
   assert.equal(
     helpOf("variants"),
     "برای هر رنگ یا سایز یک مدل بسازید و قیمت و موجودی آن را وارد کنید. محصول بدون مدل فروخته نمی‌شود.",
@@ -218,7 +210,7 @@ test("what a code needs, but the database lets out, asks for a value like a requ
 });
 
 test("the link of a page stands in the main area", () => {
-  for (const slug of ["categories", "products", "tags"]) {
+  for (const slug of ["categories", "products"]) {
     for (const name of ["slug", "slugLock"]) {
       assert.equal(adminOf(slug, name)?.position, undefined, `${slug}.${name}`);
     }
@@ -228,7 +220,7 @@ test("the link of a page stands in the main area", () => {
 test("what no page of the shop reads is stored, but stands nowhere in the panel", () => {
   for (const path of [
     "media.caption",
-    "products.ratingSum",
+    "product-variants.pricingTiers",
   ]) {
     const [slug = "", name = ""] = path.split(".");
     const admin = adminOf(slug, name);

@@ -38,19 +38,18 @@ export async function createFixtureVariant(
   payload: Payload,
   input: {
     active?: boolean;
-    product?: Partial<Pick<Product, "brand" | "createdAt" | "salesScore" | "title">>;
+    product?: Partial<Pick<Product, "brand" | "createdAt" | "popularityScore" | "salesScore" | "title">>;
     published?: boolean;
     stockQuantity: number;
     variant?: Partial<Pick<ProductVariant, "barcodes" | "price" | "pricingTiers" | "saleFrom" | "saleLive" | "salePrice" | "saleUntil">>;
   },
 ): Promise<ProductVariant> {
-  const { EMPTY_REVIEW_AGGREGATES } = await import("@/modules/reviews");
   const suffix = randomUUID();
   const product = await payload.create({
     collection: "products",
     context: FIXTURE_CONTEXT,
     data: {
-      ...EMPTY_REVIEW_AGGREGATES,
+      popularityScore: 0,
       salesScore: 0,
       slug: `fixture-${suffix}`,
       slugLock: false,
@@ -129,23 +128,17 @@ export async function createFixtureAddress(
       isDefault: input.isDefault ?? false,
       lat: input.lat ?? null,
       lng: input.lng ?? null,
-      plaque: "1",
-      postalCode: "1234567890",
-      province: "تهران",
-      recipientFirstName: "مشتری",
-      recipientLastName: "آزمایشی",
-      recipientPhone: customer.phone,
     },
     overrideAccess: true,
   });
 }
 
-/** An active prepaid courier for the province of the fixture addresses at 50,000 Toman; `input` overrides any rule. */
+/** An active prepaid courier for the city of the fixture addresses at 50,000 Toman; `input` overrides any rule. */
 export async function createFixtureShippingMethod(
   payload: Payload,
   input: Partial<Pick<
     ShippingMethod,
-    "cities" | "courierZones" | "freeAbove" | "maximumOrderAmount" | "minimumItemCount" | "minimumOrderAmount" | "paymentMode" | "price" | "provider" | "provinces" | "title"
+    "cities" | "courierZones" | "freeAbove" | "maximumOrderAmount" | "minimumItemCount" | "minimumOrderAmount" | "paymentMode" | "price" | "provider" | "title"
   >> = {},
 ): Promise<ShippingMethod> {
   return payload.create({
@@ -157,8 +150,8 @@ export async function createFixtureShippingMethod(
       deliveryEstimate: "۳ روز",
       paymentMode: "prepaid",
       price: 50_000,
+      cities: ["تهران"],
       provider: "courier",
-      provinces: ["tehran"],
       title: "پیک",
       ...input,
     },

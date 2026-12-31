@@ -57,6 +57,7 @@ Replace the files in `apps/web/assets/source/shop` and keep their names:
 | `hero-main.png`, `hero-side.png` | The two floating pictures of the text hero, which a shop shows until staff add slides | Square, transparent ground |
 | `about.png` | The section «درباره ما» of the home page | As the present file |
 | `banner-default.jpg` | The banner of the home page until staff choose a photo | 16:9, at least 1920 × 1080 |
+| `pilot.png` | The logo of the partner beside the logo of the shop in the footer | Square, transparent ground |
 
 Then run:
 
@@ -75,11 +76,10 @@ The features of the shops are the same; the look is not. In `apps/web` the two s
 The home page is closed: staff change the order, the variant and the visibility of its sections, the slides and the photo of the banner, and nothing else. Its words are code:
 
 - `apps/web/src/modules/landing`: hero (`_hero-content.comp.tsx`), about, banner, products, articles, questions
-- `apps/web/src/modules/content/about.page.server.tsx`: the page about the shop
-- `apps/web/src/modules/inquiries`: the contact page and the page for suppliers
+- `apps/web/src/modules/inquiries`: the contact page
 - `apps/web/src/modules/site-chrome/footer.comp.server.tsx`: the links of the footer
 
-Legal texts, questions, contact channels, menu and articles are content of the panel.
+Legal texts, questions, contact details and articles are content of the panel. The four links of the menu are in `apps/web/src/modules/site-chrome/_main-navigation.constants.ts`.
 
 ## 8. Addresses and secrets
 

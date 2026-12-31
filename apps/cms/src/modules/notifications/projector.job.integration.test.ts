@@ -58,11 +58,9 @@ async function claimedInquiryEvent(database: Payload, workerId: string): Promise
     collection: "inquiries",
     data: {
       fullName: "Sara Ahmadi",
-      kind: "contact",
       message: "Hello there",
       phone: "09120000000",
       status: "new",
-      subject: "Order",
     },
     overrideAccess: true,
   });

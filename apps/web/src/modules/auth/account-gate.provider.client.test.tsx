@@ -7,52 +7,51 @@ import { useAccountGate } from "@/shared/lib/client";
 
 import { AccountGateProvider } from "./account-gate.provider.client";
 
-// The gate loads its dialog with the first press. Loaded here, so that no test waits for the disk.
-await import("./_account-gate-dialog.comp.client");
+// The gate loads its modal with the first press. Loaded here, so that no test waits for the disk.
+await import("./_modal.comp.client");
+
+const reason = "برای افزودن محصول ابتدا وارد شوید.";
+const challenge = { challengeToken: "token-1", expiresAt: "2026-12-30T10:00:00.000Z" };
 
 function Opener() {
   const openGate = useAccountGate();
 
-  return <button onClick={() => openGate({ onSignedIn: () => undefined, reason: "wishlist" })} type="button">افزودن به علاقه‌مندی‌ها</button>;
+  return <button onClick={() => openGate({ reason })} type="button">افزودن به علاقه‌مندی‌ها</button>;
+}
+
+const open = (answers: Record<string, unknown>) => runLook(<AccountGateProvider><Opener /></AccountGateProvider>, { answers });
+
+async function askForCode(page: Awaited<ReturnType<typeof open>>) {
+  await page.press("افزودن به علاقه‌مندی‌ها");
+  assert.ok(page.text().includes(reason));
+  await page.type('input[type="tel"]', "09121234567");
+  await page.press("دریافت کد تایید ۶ رقمی");
+  assert.match(page.text(), /۰۹۱۲ ۱۲۳ ۴۵۶۷/u);
 }
 
 test("a gate that is closed and opened again goes on with the code that was sent", async () => {
-  const page = await runLook(<AccountGateProvider><Opener /></AccountGateProvider>, {
-    answers: { "POST /auth/otp/request": { challengeToken: "token-1", expiresAt: "2026-12-30T10:00:00.000Z" } },
-  });
-  const askForCode = async () => {
-    await page.press("افزودن به علاقه‌مندی‌ها");
-    await page.press("ادامه با شماره موبایل");
-    await page.type('input[autocomplete="tel"]', "09121234567");
-    await page.press("دریافت کد تأیید");
-    assert.match(page.text(), /ویرایش شماره/);
-  };
+  const page = await open({ "POST /auth/otp/request": challenge });
 
-  await askForCode();
-  await page.press("بستن");
-  await askForCode();
+  await askForCode(page);
+  await page.press("بستن پنجره ورود");
+  await askForCode(page);
 
   // The shop would refuse a second code within the minute.
   assert.equal(page.calls.length, 1);
   await page.close();
 });
 
-test("a new customer at the name is a member already, so nothing leads back to the invitation", async () => {
-  const page = await runLook(<AccountGateProvider><Opener /></AccountGateProvider>, {
-    answers: {
-      "POST /auth/otp/request": { challengeToken: "token-3", expiresAt: "2026-12-30T10:00:00.000Z" },
-      "POST /auth/otp/verify": { isNewCustomer: true, requiresProfileCompletion: true, userId: 9 },
-    },
+test("a new customer may skip the password, and the gate closes", async () => {
+  const page = await open({
+    "POST /auth/otp/request": challenge,
+    "POST /auth/otp/verify": { isNewCustomer: true, requiresProfileCompletion: true, userId: 9 },
   });
 
-  await page.press("افزودن به علاقه‌مندی‌ها");
-  await page.press("ادامه با شماره موبایل");
-  assert.ok(page.button("بازگشت"));
-  await page.type('input[autocomplete="tel"]', "09121234568");
-  await page.press("دریافت کد تأیید");
-  await page.type("input#otp-input", "123456");
+  await askForCode(page);
+  await page.type('input[autocomplete="one-time-code"]', "123456");
+  assert.match(page.text(), /تعیین رمز عبور اختیاری است/u);
+  await page.press("رد کردن و ادامه");
 
-  assert.match(page.text(), /نام خانوادگی/);
-  assert.throws(() => page.button("بازگشت"));
+  assert.doesNotMatch(page.text(), /تعیین رمز عبور/u);
   await page.close();
 });

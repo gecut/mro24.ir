@@ -1,64 +1,66 @@
 "use client";
 
-import { cn } from "@heroui/styles";
 import { AltArrowLeft } from "@solar-icons/react-perf/category/arrows/Linear";
 import { CartLarge2 } from "@solar-icons/react-perf/category/shopping/Linear";
 import Link from "next/link";
-import { match } from "ts-pattern";
 
 import { useCartBar } from "@/modules/carts/features";
 import { formatNumber } from "@/shared/lib";
-import { Money } from "@/shared/ui";
+import { Price } from "@/shared/ui";
 
-import { CartCount } from "./_cart-count.comp.client";
+import { useCartBump } from "./_cart-bump.hook.client";
+import { formatCartLabel } from "./_cart-label.util";
 
-export type CartBarProps = {
-  /** `navigation`: a row inside the black bar of the phone. `floating`: the green bar of a wide screen. */
-  place: "floating" | "navigation";
-};
-
-const lookOf = (place: CartBarProps["place"]) =>
-  match(place)
-    .with("floating", () => ({
-      action: "bg-background text-accent",
-      icon: "bg-white/15",
-      // flat-exception: floating layer.
-      row: "z-sticky-bar shadow-overlay bg-accent text-accent-foreground focus-on-accent rounded-card fixed inset-x-0 bottom-5 mx-auto hidden w-full max-w-lg px-4 py-3 lg:flex",
-    }))
-    .with("navigation", () => ({
-      action: "bg-accent text-accent-foreground",
-      icon: "bg-accent/40",
-      row: "rounded-soft text-ink-foreground mb-1.5 flex h-14.5 bg-white/10 ps-3.5 pe-2",
-    }))
-    .exhaustive();
-
-/** What waits in the cart, its sum, and the way to it, on every page until the cart itself is on the page. */
-export function CartBar({ place }: CartBarProps) {
+/** The row of the cart in the black bar of the phone. It opens when something waits in the cart, except on the pages of the cart itself. */
+export function CartBar() {
   const { isShown, itemCount, subtotal } = useCartBar();
-  const look = lookOf(place);
-
-  if (!isShown) return null;
+  const { countRef, iconRef } = useCartBump<HTMLSpanElement>(itemCount);
 
   return (
-    <div className={cn("items-center justify-between gap-3", look.row)} data-cart-bar="">
-      <div className="flex min-w-0 items-center gap-3.5">
-        <CartCount className={cn("rounded-soft-sm size-9 shrink-0", look.icon)} count={itemCount}>
-          <CartLarge2 aria-hidden="true" className="size-5" />
-        </CartCount>
-        <p className="grid min-w-0">
-          <span className="type-caption truncate font-semibold">{formatNumber(itemCount)} کالا انتخاب شده</span>
-          <span className="type-label truncate opacity-75">
-            <Money amount={subtotal} />
-          </span>
-        </p>
+    <div
+      aria-hidden={!isShown}
+      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${isShown ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+      inert={!isShown}
+    >
+      <div className="overflow-hidden">
+        <div className="pb-1.5">
+          <div className="flex items-center justify-between gap-2.5 rounded-xl bg-white/10 px-2.5 pb-2 pt-2.5 text-white">
+            <Link
+              aria-label={formatCartLabel(itemCount)}
+              className="flex min-w-0 flex-1 items-center gap-2.5 transition-opacity hover:opacity-90"
+              href="/cart"
+            >
+              <span
+                ref={iconRef}
+                className="relative flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-primary/25 text-white sm:size-10"
+              >
+                <CartLarge2 size={19} />
+                <span
+                  ref={countRef}
+                  className="pointer-events-none absolute -inset-e-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black leading-none text-white"
+                >
+                  {formatNumber(itemCount)}
+                </span>
+              </span>
+
+              <div className="min-w-0 leading-tight">
+                <p className="truncate text-xs font-black sm:text-sm">{formatNumber(itemCount)} کالا انتخاب شده</p>
+                <p className="mt-0.5 truncate text-[11px] font-medium text-white/75 tabular-nums">
+                  <Price amount={subtotal} />
+                </p>
+              </div>
+            </Link>
+
+            <Link
+              className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-[8px] bg-primary px-3 py-2 text-xs font-black text-primary-foreground transition-colors hover:bg-primary/90 sm:min-h-10 sm:px-4 sm:text-sm"
+              href="/cart"
+            >
+              <span>رفتن به سبد خرید</span>
+              <AltArrowLeft size={14} />
+            </Link>
+          </div>
+        </div>
       </div>
-      <Link
-        className={cn("type-caption rounded-soft inline-flex h-10 shrink-0 items-center gap-1 px-3 font-semibold", look.action)}
-        href="/cart"
-      >
-        رفتن به سبد خرید
-        <AltArrowLeft aria-hidden="true" className="size-4" />
-      </Link>
     </div>
   );
 }

@@ -1,129 +1,70 @@
 "use client";
 
-import type { ComponentProps } from "react";
-
-import { Button, RadioGroup } from "@heroui/react";
 import { Shop } from "@solar-icons/react-perf/category/shopping/Linear";
 import { Delivery } from "@solar-icons/react-perf/category/ui/Linear";
-import { match } from "ts-pattern";
 
-import { LinkButton, RadioTile, ShippingAmount, StatusMessage } from "@/shared/ui";
+import type { CheckoutShippingMethod } from "./_state.types";
 
-type ShippingPaymentMode = NonNullable<
-  ComponentProps<typeof ShippingAmount>["paymentMode"]
->;
-
-/** A shipping method as plain data. */
-export type CheckoutShippingOption = {
-  deliveryEstimate: string;
-  description?: null | string;
-  id: number | string;
-  paymentMode: ShippingPaymentMode;
-  /** Integer Toman. */
-  price: number;
-  /** `pickup` has another picture. */
-  provider?: null | string;
-  title: string;
-};
+import { CheckoutShippingCost } from "./_shipping-cost.comp";
 
 export type CheckoutShippingOptionsProps = {
-  /** The choice is made, for example because the order is already placed. */
-  isDisabled?: boolean;
-  /** No method brings the goods to the chosen address. */
-  isUnreachable?: boolean;
-  methods: ReadonlyArray<CheckoutShippingOption>;
-  /** The address has no point on the map yet, so nobody knows if the courier reaches it. */
-  needsPoint?: boolean;
-  onAddAddress: () => void;
+  isDisabled: boolean;
+  methods: ReadonlyArray<CheckoutShippingMethod>;
   onChange: (shippingMethodId: string) => void;
+  /** Why no method brings the goods to the address; a pickup may still stand below it. */
+  problem: null | string;
   value: string;
 };
 
-/**
- * One selectable tile per shipping method the preview offers. When no method brings the goods to the chosen address, a
- * warning says so and leads to another address; a pickup, if the shop has one, stays below it.
- */
-export function CheckoutShippingOptions({
-  isDisabled = false,
-  isUnreachable = false,
-  methods,
-  needsPoint = false,
-  onAddAddress,
-  onChange,
-  value,
-}: CheckoutShippingOptionsProps) {
-  const warning = isUnreachable || methods.length === 0 ? (
-    <div className="mt-4 grid justify-items-start gap-3">
-      <StatusMessage
-        className="w-full"
-        title={needsPoint ? "محل این نشانی روی نقشه مشخص نیست" : "به این نشانی ارسال نداریم"}
-        tone="warning"
-      >
-        {needsPoint
-          ? "هزینه پیک از محل نشانی حساب می‌شود. نشانی را ویرایش کنید و نقطه آن را روی نقشه بگذارید."
-          : methods.length === 0
-            ? "نشانی دیگری انتخاب کنید یا با پشتیبانی تماس بگیرید."
-            : "نشانی دیگری انتخاب کنید یا سفارش را حضوری بگیرید."}
-      </StatusMessage>
-      {needsPoint ? <LinkButton href="/profile/addresses">ویرایش نشانی</LinkButton> : null}
-      <Button isDisabled={isDisabled} onPress={onAddAddress} size="sm" variant="secondary">
-        ثبت نشانی دیگر
-      </Button>
-    </div>
-  ) : null;
-
-  if (methods.length === 0) return warning;
-
+/** A card for each way of sending that the shop offers for the address. */
+export function CheckoutShippingOptions({ isDisabled, methods, onChange, problem, value }: CheckoutShippingOptionsProps) {
   return (
-    <>
-    {warning}
-    <RadioGroup
-      aria-label="روش ارسال"
-      className="tone-on-soft mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
-      isDisabled={isDisabled}
-      name="shipping"
-      onChange={onChange}
-      value={value}
-    >
-      {methods.map((method) => (
-        <RadioTile
-          key={String(method.id)}
-          appearance="option"
-          className="flex flex-col items-stretch justify-between gap-3 p-4"
-          radius="card"
-          value={String(method.id)}
-        >
-          <span>
-            <span aria-hidden="true" className="bg-accent/10 text-accent rounded-soft mb-3 grid size-9 place-items-center">
-              {method.provider === "pickup" ? <Shop className="size-4.5" /> : <Delivery className="size-4.5" />}
-            </span>
-            <strong className="block">{method.title}</strong>
-            {method.description ? (
-              <span className="type-caption text-muted mt-1 block">
-                {method.description}
-              </span>
-            ) : null}
-            <span className="type-caption text-muted mt-1 block">
-              {method.deliveryEstimate}
-            </span>
-            {match(method.paymentMode)
-              .with("pay-on-delivery", () => (
-                <span className="type-caption text-accent mt-1 block">
-                  پرداخت هزینه ارسال هنگام تحویل
+    <section className="space-y-3 rounded-3xl bg-default/60 p-5">
+      <h2 className="text-base font-extrabold text-foreground">انتخاب روش ارسال</h2>
+      {problem === null ? null : (
+        <p className="rounded-[16px] bg-background p-4 text-xs text-muted" role="status">
+          {problem}
+        </p>
+      )}
+      {methods.length === 0 ? null : (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {methods.map((method) => {
+            const isSelected = String(method.id) === value;
+
+            return (
+              <button
+                key={method.id}
+                aria-pressed={isSelected}
+                className={`flex flex-col justify-between gap-3 rounded-[16px] p-4 text-right transition-colors ${
+                  isSelected ? "bg-secondary text-secondary-foreground" : "bg-background text-foreground hover:bg-default/30"
+                }`}
+                disabled={isDisabled}
+                onClick={() => onChange(String(method.id))}
+                type="button"
+              >
+                <span className="block space-y-2">
+                  <span
+                    className={`inline-flex size-9 items-center justify-center rounded-lg ${
+                      isSelected ? "bg-white/12 text-secondary-foreground" : "bg-primary/10 text-primary"
+                    }`}
+                  >
+                    {method.provider === "pickup" ? <Shop size={18} /> : <Delivery size={18} />}
+                  </span>
+                  <span className="block space-y-1">
+                    <span className="block text-xs font-extrabold">{method.title}</span>
+                    <span className={`block text-[11px] ${isSelected ? "text-surface-tertiary" : "text-muted"}`}>
+                      {[method.description, method.deliveryEstimate].filter(Boolean).join(" — ")}
+                    </span>
+                  </span>
                 </span>
-              ))
-              .with("prepaid", () => null)
-              .exhaustive()}
-          </span>
-          <span className="type-body text-accent shrink-0 font-semibold">
-            <ShippingAmount
-              amount={method.price}
-              paymentMode={method.paymentMode}
-            />
-          </span>
-        </RadioTile>
-      ))}
-    </RadioGroup>
-    </>
+                <span className={`block text-xs font-black ${isSelected ? "text-secondary-foreground" : "text-primary"}`}>
+                  <CheckoutShippingCost amount={method.price} paymentMode={method.paymentMode} />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }

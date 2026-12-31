@@ -1,12 +1,11 @@
 import { CACHE_TAGS } from "@repo/contracts/cache-tags";
-import { defaultHomePage } from "@repo/contracts/cms";
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 
 import { isPossibleSlug, safeDecodeSlug } from "@/shared/lib";
-import { cms, isProductionBuild, logWebError, realVisit } from "@/shared/lib/server";
+import { cms, isProductionBuild, logWebError } from "@/shared/lib/server";
 import { isDefinedError } from "@nexload-sdk/payload-operations/errors";
 
 import type { LegalPageKey, SiteChrome } from "./site-chrome.types";
@@ -25,13 +24,13 @@ let lastSiteChrome: SiteChrome | null = null;
 
 const buildLanding: Landing = {
   bestSellers: [],
-  brands: [],
   categories: [],
   faqs: [],
-  featuredProducts: [],
-  home: defaultHomePage,
+  firstShelf: null,
+  home: { bandText: null, slides: [] },
   latestArticles: [],
   offers: [],
+  testimonials: [],
 };
 
 export async function getLandingData() {
@@ -50,6 +49,7 @@ export async function getLandingData() {
     CACHE_TAGS.articles,
     CACHE_TAGS.articleCategories,
     CACHE_TAGS.faqs,
+    CACHE_TAGS.testimonials,
   );
 
   const startedAt = performance.now();
@@ -57,9 +57,9 @@ export async function getLandingData() {
   try {
     lastLanding = await cms.operations.content.getLanding({});
     cacheLife("catalog");
-    const { bestSellers, featuredProducts, offers } = lastLanding;
+    const { bestSellers, firstShelf, offers } = lastLanding;
 
-    cacheTag(...new Set([...bestSellers, ...featuredProducts, ...offers].map(({ id }) => CACHE_TAGS.productCard(id))));
+    cacheTag(...new Set([...bestSellers, ...(firstShelf?.products ?? []), ...offers].map(({ id }) => CACHE_TAGS.productCard(id))));
 
     return lastLanding;
   } catch (error) {
@@ -118,9 +118,8 @@ export async function getSiteChrome(): Promise<SiteChrome> {
   cacheTag(
     CACHE_TAGS.storefront,
     CACHE_TAGS.categories,
-    CACHE_TAGS.contactChannels,
+    CACHE_TAGS.contactInfo,
     CACHE_TAGS.global("legal-pages"),
-    CACHE_TAGS.navigation,
     CACHE_TAGS.storeSettings,
   );
 
@@ -166,23 +165,6 @@ export async function getLegalPage(key: LegalPageKey) {
   }
 }
 
-// Only a missing page becomes `null`; any other failure propagates so the cache never stores it as a 404.
-export async function getContentPage(slug: string) {
-  "use cache";
-
-  cacheLife("content");
-  const cleanSlug = safeDecodeSlug(slug);
-  cacheTag(CACHE_TAGS.storefront, CACHE_TAGS.page(cleanSlug));
-  if (!isPossibleSlug(cleanSlug)) return null;
-
-  try {
-    return await cms.operations.content.getPage({ slug: cleanSlug });
-  } catch (error) {
-    if (isDefinedError(error, "NOT_FOUND")) return null;
-    throw error;
-  }
-}
-
 // Only a missing article becomes `null`, as above.
 export async function getArticle(slug: string) {
   "use cache";
@@ -200,33 +182,16 @@ export async function getArticle(slug: string) {
   }
 }
 
-type ArticlesQuery = { category?: string; page?: number; pageSize?: number };
+type ArticlesQuery = { page?: number; pageSize?: number; sort?: "newest" | "popular" };
 
-/** A list of articles for callers with a closed set of queries, as `getCatalog` is for products. */
-export async function getArticles(query: ArticlesQuery = {}) {
+/** A list of articles for the stored pages; the visitor's own searches run in the browser. `popular`: the chosen ones first. */
+export async function getArticles({ page = 1, pageSize = 12, sort = "newest" }: ArticlesQuery = {}) {
   "use cache";
 
   cacheLife("content");
   cacheTag(CACHE_TAGS.storefront, CACHE_TAGS.articles, CACHE_TAGS.articleCategories);
 
-  return readArticles(query);
-}
-
-/** The articles of a view that nobody else asks for. Not cached: free text of a visitor is no cache key. */
-export async function searchArticles(query: ArticlesQuery & { q?: string }) {
-  // Only for a real visit, as in `getListing` of the shop.
-  await realVisit();
-
-  return readArticles(query);
-}
-
-function readArticles({ category, page = 1, pageSize = 12, q }: ArticlesQuery & { q?: string }) {
-  return cms.operations.content.listArticles({
-    page,
-    pageSize,
-    ...(category ? { categorySlug: category } : {}),
-    ...(q ? { query: q } : {}),
-  });
+  return cms.operations.content.listArticles({ page, pageSize, sort });
 }
 
 export async function getArticleCategories() {

@@ -53,7 +53,7 @@ export function CdnImageFallback({ alt, fallbackType }: CdnImageFallbackProps) {
         </div>
         <span
           aria-hidden="true"
-          className="type-label max-w-full truncate px-1 opacity-70"
+          className="text-[11px] font-bold max-w-full truncate px-1 opacity-70"
         >
           {label}
         </span>

@@ -62,8 +62,7 @@ export async function seedLegalTexts(runtime: SeedRuntime): Promise<void> {
     const policy = await readCommercePolicy(req);
     const texts = {
       privacy: privacyParagraphs,
-      returns: returnsParagraphs(policy.returns),
-      terms: termsParagraphs(policy),
+      terms: [...termsParagraphs(policy), ...returnsParagraphs(policy.returns)],
     };
     const updatedOn = daysBefore(runtime.now, 90).toISOString();
     const page = (key: keyof typeof texts) => (isEmptyRichText(stored[key].content)
@@ -73,7 +72,7 @@ export async function seedLegalTexts(runtime: SeedRuntime): Promise<void> {
     if (!Object.keys(texts).some((key) => isEmptyRichText(stored[key as keyof typeof texts].content))) return;
     await req.payload.updateGlobal({
       context: SEED_CONTEXT,
-      data: { privacy: page("privacy"), returns: page("returns"), terms: page("terms"), },
+      data: { privacy: page("privacy"), terms: page("terms"), },
       req,
       slug: "legal-pages",
     });

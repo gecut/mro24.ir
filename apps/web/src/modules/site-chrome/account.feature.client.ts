@@ -5,9 +5,9 @@ import { useEffect, useState } from "react";
 import { signedInEvent, signedOutEvent } from "@/shared/lib";
 import { fetchCurrentUser } from "@/shared/lib/client";
 
-/** Who is signed in, for the parts around every page: the name to show, or null for a guest and until it is known. */
+/** Whether the visitor is signed in, for the parts around every page; false until it is known. */
 export function useSiteChromeAccount() {
-  const [userName, setUserName] = useState<string | null>(null);
+  const [isMember, setMember] = useState(false);
 
   useEffect(() => {
     /** Counts everything that makes an answer on its way too old: a newer reading, a sign-out, the end of the header. */
@@ -18,17 +18,17 @@ export function useSiteChromeAccount() {
       const own = revision;
 
       void fetchCurrentUser()
-        .then((user) => user.displayName ?? "حساب من")
+        .then(() => true)
         // The API client logged a failure; it shows as a guest.
-        .catch(() => null)
-        .then((name) => {
-          if (own === revision) setUserName(name);
+        .catch(() => false)
+        .then((answer) => {
+          if (own === revision) setMember(answer);
         });
     }
 
     function clearAccount() {
       revision += 1;
-      setUserName(null);
+      setMember(false);
     }
 
     refreshAccount();
@@ -43,5 +43,5 @@ export function useSiteChromeAccount() {
     };
   }, []);
 
-  return { userName };
+  return { isMember };
 }

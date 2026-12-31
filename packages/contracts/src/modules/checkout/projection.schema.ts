@@ -4,13 +4,6 @@ import * as z from "zod";
 import { moneyAmountSchema } from "../../shared/lib/index";
 import { addressOutputSchema } from "../customers/index";
 
-/** Where the shop delivers, as the methods of sending name it. */
-export const deliveryAreaSchema = z.object({
-  cities: z.array(z.string().min(1)).min(1),
-  /** The shop delivers to no other city. */
-  isClosed: z.boolean(),
-});
-
 /**
  * The checkout state for one cart, address, method and code. With no address only a pickup is offered. The shop never
  * chooses a pickup itself, so without another method the selected one is null and shipping is 0.

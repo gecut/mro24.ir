@@ -3,14 +3,6 @@ import { shopIdentity } from "@repo/contracts/shop-identity";
 import { BRAND_NAME } from "./labels.constants";
 import { assetUrl } from "./static-assets.util";
 
-export const fallbackNavigation = [
-  { label: "خانه", newTab: false, url: "/" },
-  { label: "فروشگاه", newTab: false, url: "/shop" },
-  { label: "مجله", newTab: false, url: "/blogs" },
-  { label: "درباره ما", newTab: false, url: "/about-us" },
-  { label: "تماس با ما", newTab: false, url: "/contact" },
-] as const;
-
 /** The pictures of the shop itself. To change one, replace its file in `assets/source/shop/` and run `assets:build`. */
 export const siteAssets = {
   /** Beside the story on the home page. */
@@ -20,6 +12,8 @@ export const siteAssets = {
   /** The large and the small cut-out on the brand colour: home hero, about page and sign-in. */
   heroMain: assetUrl("/shop/hero-main.png"),
   heroSide: assetUrl("/shop/hero-side.png"),
+  /** The mark of Pilot beside the logo in the footer. */
+  pilotLogo: assetUrl("/shop/pilot.png"),
 } as const;
 
 /** The logo files that `pnpm brand:build` writes from `brand/`. They skip `assets/source/`. */

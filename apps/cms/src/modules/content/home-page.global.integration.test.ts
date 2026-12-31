@@ -6,7 +6,6 @@ import test, { after } from "node:test";
 
 import { sql } from "@payloadcms/db-postgres";
 import { buildFormState } from "@payloadcms/ui/utilities/buildFormState";
-import { defaultHomeSections } from "@repo/schema/content/home-sections-rules";
 import { createLocalReq, handleEndpoints, initTransaction, killTransaction, ValidationError } from "payload";
 
 import { createFixtureStaff, fixtureStaffUser } from "../../../test/commerce-fixtures";
@@ -41,11 +40,11 @@ if (!payload) {
     return Number(photo.id);
   };
 
-  const saveDraft = (heroVariant: "compact" | "full") => (
-    database.updateGlobal({ context, data: { heroVariant }, draft: true, overrideAccess: true, slug })
+  const saveDraft = (bandText: string) => (
+    database.updateGlobal({ context, data: { bandText }, draft: true, overrideAccess: true, slug })
   );
-  const publish = (heroVariant: "compact" | "full") => (
-    database.updateGlobal({ context, data: { _status: "published", heroVariant }, overrideAccess: true, slug })
+  const publish = (bandText: string) => (
+    database.updateGlobal({ context, data: { _status: "published", bandText }, overrideAccess: true, slug })
   );
   const readAsVisitor = () => database.findGlobal({ draft: true, overrideAccess: false, slug });
   const get = async (path: string) => {
@@ -75,8 +74,8 @@ if (!payload) {
     const local = await readAsVisitor();
     const rest = await get(`${slug}?draft=true`);
 
-    assert.deepEqual([local._status, local.heroVariant], ["published", "full"]);
-    assert.deepEqual([rest.status, rest.body._status, rest.body.heroVariant], [200, "published", "full"]);
+    assert.deepEqual([local._status, local.bandText], ["published", "full"]);
+    assert.deepEqual([rest.status, rest.body._status, rest.body.bandText], [200, "published", "full"]);
   });
 
   test("staff get the newer draft", async () => {
@@ -87,7 +86,7 @@ if (!payload) {
     const req = await createLocalReq({ user: { ...staff, collection: "staff" } }, database);
     const page = await database.findGlobal({ draft: true, overrideAccess: false, req, slug });
 
-    assert.deepEqual([page._status, page.heroVariant], ["draft", "compact"]);
+    assert.deepEqual([page._status, page.bandText], ["draft", "compact"]);
     await database.delete({ collection: "staff", context, id: staff.id, overrideAccess: true });
   });
 
@@ -99,7 +98,6 @@ if (!payload) {
     assert.equal((await get(`${slug}/versions`)).status, 403);
   });
 
-  const sections = defaultHomeSections.map((section) => ({ ...section }));
   const saves = {
     "a draft": { draft: true },
     "an automatic save": { autosave: true, draft: true },
@@ -122,38 +120,6 @@ if (!payload) {
   };
 
   for (const kind of Object.keys(saves) as (keyof typeof saves)[]) {
-    test(`${kind} needs every section exactly once`, async () => {
-      await clear();
-      const [first, ...rest] = sections;
-
-      assert.ok(first);
-      assert.deepEqual(await refusalOf(kind, { sections: rest }), [{
-        message: "این بخش‌ها در فهرست نیستند: «دسته‌بندی‌ها». به‌جای برداشتن یک بخش، آن را پنهان کنید.",
-        path: "sections",
-      }]);
-      assert.deepEqual(await refusalOf(kind, { sections: [...sections, first] }), [{
-        message: "بخش «دسته‌بندی‌ها» دو بار آمده است. هر بخش فقط یک بار در صفحه اصلی می‌آید.",
-        path: "sections",
-      }]);
-      assert.deepEqual(await refusalOf(kind, { sections: [{ ...first, variant: "story" }, ...rest] }), [{
-        message: "شکل یا نمایش بخش «دسته‌بندی‌ها» درست نیست. دوباره انتخاب کنید.",
-        path: "sections",
-      }]);
-      assert.equal(await refusalOf(kind, { sections: sections.toReversed() }), null);
-    });
-
-    test(`${kind} refuses a banner photo of the wrong size and names both sizes`, async () => {
-      await clear();
-      const portrait = await createPhoto({ height: 1200, width: 900 });
-
-      assert.deepEqual(await refusalOf(kind, { bannerImage: portrait }), [{
-        message: "اندازه این تصویر ۹۰۰ در ۱۲۰۰ است و برای بنر مناسب نیست. تصویری با اندازه ۱۹۲۰ در ۱۰۸۰ انتخاب کنید.",
-        path: "bannerImage",
-      }]);
-      assert.equal(await refusalOf(kind, { bannerImage: await createPhoto({ height: 1080, width: 1920 }) }), null);
-      assert.equal(await refusalOf(kind, { bannerImage: null }), null);
-    });
-
     test(`${kind} refuses a slide whose photo has the wrong size`, async () => {
       await clear();
       const slide = (image: number) => ({ slides: [{ alt: "لبنیات", image }] });
@@ -165,16 +131,21 @@ if (!payload) {
     });
   }
 
-  test("a photo without a known size is refused", async () => {
-    await clear();
+  const slideWith = (image: number) => ({ slides: [{ alt: "لبنیات", image }] });
 
-    assert.deepEqual(await refusalOf("a draft", { bannerImage: await createPhoto({}) }), [{
-      message: "اندازه این تصویر معلوم نیست. تصویر دیگری انتخاب کنید.",
-      path: "bannerImage",
-    }]);
+  test("a photo without a known size is refused, and a refusal names both sizes", async () => {
+    await clear();
+    const messageFor = async (size: { height?: number; width?: number }) => (
+      (await refusalOf("a draft", slideWith(await createPhoto(size))))?.map(({ message }) => message)
+    );
+
+    assert.deepEqual(await messageFor({}), ["اندازه این تصویر معلوم نیست. تصویر دیگری انتخاب کنید."]);
+    assert.deepEqual(await messageFor({ height: 1200, width: 900 }), [
+      "اندازه این تصویر ۹۰۰ در ۱۲۰۰ است و برای بنر مناسب نیست. تصویری با اندازه ۱۸۹۰ در ۹۰۰ انتخاب کنید.",
+    ]);
   });
 
-  test("the banner photo is read in the transaction of the save", async () => {
+  test("the photo of a banner is read in the transaction of the save", async () => {
     await clear();
     const req = await createLocalReq({ context }, database);
     const transactionID = await initTransaction(req);
@@ -183,12 +154,12 @@ if (!payload) {
     try {
       const photo = await database.db.create({
         collection: "media",
-        data: { alt: "تصویر", filename: `fixture-${randomUUID()}.webp`, height: 1080, mimeType: "image/webp", width: 1920 },
+        data: { alt: "تصویر", filename: `fixture-${randomUUID()}.webp`, height: 900, mimeType: "image/webp", width: 1890 },
         req,
       });
-      const page = await database.updateGlobal({ data: { bannerImage: Number(photo.id) }, depth: 0, draft: true, req, slug });
+      const page = await database.updateGlobal({ data: slideWith(Number(photo.id)), depth: 0, draft: true, req, slug });
 
-      assert.equal(page.bannerImage, photo.id);
+      assert.equal(page.slides?.[0]?.image, photo.id);
     } finally {
       await killTransaction(req);
     }
@@ -196,29 +167,7 @@ if (!payload) {
 
   const staffReq = () => createLocalReq({ context, user: fixtureStaffUser("employee") as unknown as NonNullable<PayloadRequest["user"]> }, database);
 
-  test("staff get a list that an older version of the shop stored in its whole form, and can save it", async () => {
-    await clear();
-    const [first, second, third] = sections;
-
-    assert.ok(first && second && third);
-    // Past the rule, as a page looks after a deploy that brought more sections.
-    await database.db.createGlobal({
-      data: { _status: "published", heroVariant: "full", sections: [{ ...third, id: randomUUID(), visible: false }, { ...second, id: randomUUID() }] },
-      slug,
-    });
-    const req = await staffReq();
-    const page = await database.findGlobal({ overrideAccess: false, req, slug });
-
-    assert.deepEqual(
-      page.sections?.map(({ key, visible }) => [key, visible]),
-      [[third.key, false], [second.key, true], [first.key, true], ...sections.slice(3).map(({ key, visible }) => [key, visible])],
-    );
-    await database.updateGlobal({ data: { heroVariant: "compact" }, draft: true, overrideAccess: false, req, slug });
-    // The site repairs its own copy and logs it, so the stored list stays as it is for everyone else.
-    assert.equal((await readAsVisitor()).sections?.length, 2);
-  });
-
-  test("the form marks a wrong photo and a missing section after each change, as the panel sends it", async () => {
+  test("the form marks a wrong photo after each change, as the panel sends it", async () => {
     await clear();
     const req = await staffReq();
     const formOf = async (sent: Pick<BuildFormStateArgs, "data" | "formState">) => (await buildFormState({
@@ -235,19 +184,16 @@ if (!payload) {
     })).state;
     /** Opens the form with this page and sends its fields back, which is what every change does. */
     const changed = async (data: Record<string, unknown>) => (
-      formOf({ formState: await formOf({ data: { heroVariant: "full", sections, ...data } }) })
+      formOf({ formState: await formOf({ data }) })
     );
     // A field without a fault has no mark.
-    const good = await changed({ bannerImage: await createPhoto({ height: 720, width: 1280 }) });
+    const good = (await changed(slideWith(await createPhoto({ height: 600, width: 1260 }))))["slides.0.image"];
+    const wrong = (await changed(slideWith(await createPhoto({ height: 720, width: 1080 }))))["slides.0.image"];
 
-    assert.deepEqual([good.sections?.valid ?? true, good.bannerImage?.valid ?? true], [true, true]);
-    const wrongPhoto = await changed({ bannerImage: await createPhoto({ height: 720, width: 1080 }) });
-
-    assert.deepEqual([wrongPhoto.sections?.valid ?? true, wrongPhoto.bannerImage?.valid, wrongPhoto.bannerImage?.errorMessage], [
-      true,
+    assert.equal(good?.valid ?? true, true);
+    assert.deepEqual([wrong?.valid, wrong?.errorMessage], [
       false,
-      "اندازه این تصویر ۱۰۸۰ در ۷۲۰ است و برای بنر مناسب نیست. تصویری با اندازه ۱۹۲۰ در ۱۰۸۰ انتخاب کنید.",
+      "اندازه این تصویر ۱۰۸۰ در ۷۲۰ است و برای بنر مناسب نیست. تصویری با اندازه ۱۸۹۰ در ۹۰۰ انتخاب کنید.",
     ]);
-    assert.equal((await changed({ sections: sections.slice(1) })).sections?.valid, false);
   });
 }

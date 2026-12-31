@@ -5,7 +5,7 @@ import { refusal, runFeature } from "@test/run-feature";
 
 import { CartProvider, useCart } from "./cart.provider.client";
 import { useCartSeed } from "./seed.feature.client";
-import { useCartSuggestions } from "./suggestions.feature.client";
+import { type SuggestedProduct, useCartSuggestions } from "./suggestions.feature.client";
 
 const line = (id: number, variantId: number, quantity: number, productId = 1) => ({
   appliedTier: null,
@@ -23,10 +23,12 @@ const line = (id: number, variantId: number, quantity: number, productId = 1) =>
 const cartOf = (...items: ReturnType<typeof line>[]) => ({ id: "c", items, subtotal: items.reduce((sum, { lineTotal }) => sum + lineTotal, 0) });
 const suggested = (id: number) => ({ id, title: `کالای ${id}` });
 
+const popular = [1, 2, 3, 4, 5, 6].map(suggested) as unknown as SuggestedProduct[];
+
 const run = (answers: Record<string, unknown>, cart = cartOf(line(70, 7, 2, 1))) => runFeature(() => {
   useCartSeed(cart);
 
-  return { cart: useCart(), suggestions: useCartSuggestions() };
+  return { cart: useCart(), suggestions: useCartSuggestions(popular) };
 }, { answers, within: CartProvider });
 const idsOf = (page: Awaited<ReturnType<typeof run>>) => page.now.suggestions.products.map(({ id }) => id);
 const questions = (page: Awaited<ReturnType<typeof run>>) => page.calls.filter(({ path }) => path.startsWith("/catalog/suggestions")).length;
@@ -44,19 +46,29 @@ test("the suggestions are asked for the products of the cart, again only when th
   assert.equal(questions(page), 1);
   // The shop still answers with the product that was just added; the visitor does not see it again.
   answer = [suggested(5), suggested(9)];
-  await page.act(({ cart }) => cart.addItem({ quantity: 1, variantId: 8 }, { isQuiet: true }));
+  await page.act(({ cart }) => cart.addItem({ quantity: 1, variantId: 8 }));
   assert.equal(questions(page), 2);
   assert.deepEqual(idsOf(page), [9]);
   await page.close();
 });
 
-test("an empty cart asks nothing, and a failed question leaves the part empty", async () => {
-  const empty = await run({}, cartOf());
+test("an empty cart asks nothing and shows what sells best, four at most", async () => {
+  const page = await run({}, cartOf());
 
-  assert.deepEqual([idsOf(empty), questions(empty)], [[], 0]);
-  await empty.close();
-  const failed = await run({ "GET /catalog/suggestions": () => refusal(503, "SERVICE_UNAVAILABLE", "بعداً تلاش کنید.") });
+  assert.deepEqual([idsOf(page), questions(page)], [[1, 2, 3, 4], 0]);
+  await page.close();
+});
 
-  assert.deepEqual(idsOf(failed), []);
-  await failed.close();
+test("a cart that nothing goes with shows what sells best without its own products", async () => {
+  const page = await run({ "GET /catalog/suggestions": [] });
+
+  assert.deepEqual(idsOf(page), [2, 3, 4, 5]);
+  await page.close();
+});
+
+test("a failed question leaves the part empty", async () => {
+  const page = await run({ "GET /catalog/suggestions": () => refusal(503, "SERVICE_UNAVAILABLE", "بعداً تلاش کنید.") });
+
+  assert.deepEqual(idsOf(page), []);
+  await page.close();
 });

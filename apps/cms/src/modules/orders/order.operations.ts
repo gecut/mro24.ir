@@ -14,11 +14,12 @@ import {
   refundProjection,
 } from "@/modules/refunds";
 import { customerOrderReturns, ordersTakingReturns } from "@/modules/returns";
+import { readOrderReviews } from "@/modules/reviews";
 import { readCommercePolicy } from "@/modules/settings";
 import { relationId, staffActor } from "@/shared/lib";
 import { withTransaction } from "@nexload-sdk/payload-hooks";
 
-import { getReceiptForCustomerHandler, getStaffReceiptHandler } from "./_receipt.operations";
+import { getStaffReceiptHandler } from "./_receipt.operations";
 import { getStaffViewHandler } from "./_staff-view.operations";
 import { applyTrackingCode, logTrackingCodeSet } from "./_tracking-code.service";
 import { runStaffTransition, runTransition, writeOrderInTransaction } from "./_transition-runner.service";
@@ -97,10 +98,9 @@ export const orderHandlers: OrderHandlers = {
       paidAt: await orderPaidAt(req, order.id),
       refunds,
       returns: await customerOrderReturns(req, order.id, items.docs),
+      reviews: await readOrderReviews(req, order.id),
     });
   },
-
-  getReceiptForCustomer: getReceiptForCustomerHandler,
 
   getStaffReceipt: getStaffReceiptHandler,
 

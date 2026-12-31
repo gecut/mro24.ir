@@ -3,32 +3,30 @@ import test from "node:test";
 
 import { runFeature } from "@test/run-feature";
 import { AppRouterContext, type AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
-import { type ComponentProps, createElement, type ReactNode, use, useState } from "react";
+import { createElement, type FunctionComponent, type ReactNode, use, useState } from "react";
 
 import type { AwaitedCatalogFacets } from "./awaited.types";
 
-import { CatalogProvider } from "./_listing.provider.client";
+import { CatalogProvider, ResultsArrival } from "./_listing.provider.client";
 import { ListingNavigationProvider } from "./_navigation.provider.client";
-import { type CatalogState, wholeShop } from "./_state.util";
-import { type CatalogData, useCatalogCommands, useCatalogData, useCatalogQuantity, useCatalogStatus } from "./listing.feature.client";
+import { catalogHref, type CatalogState, wholeShop } from "./_state.util";
+import { useCatalogListing } from "./listing.feature.client";
 
-const facets: AwaitedCatalogFacets = { brands: [], categories: [], hasSale: false, priceRange: null, tags: [] };
+const facets: AwaitedCatalogFacets = { brands: [], categories: [], hasSale: false, priceRange: null };
 
-function listing(applied: CatalogState, children: ReactNode, quantityOptions: CatalogData["quantityOptions"] = []) {
-  const props = { applied, facets, quantityOptions, resultPage: 3, totalItems: 90, totalPages: 4 };
-
-  return createElement(ListingNavigationProvider, null, createElement(CatalogProvider, props as unknown as ComponentProps<typeof CatalogProvider>, children));
+function listing(applied: CatalogState, children: ReactNode, total = 90) {
+  return createElement(ListingNavigationProvider, null,
+    createElement(CatalogProvider as FunctionComponent<{ applied: CatalogState; facets: AwaitedCatalogFacets }>, { applied, facets },
+      children, createElement(ResultsArrival, { href: catalogHref(applied), total })));
 }
 
-const useListing = () => ({ ...useCatalogCommands(), ...useCatalogData(), ...useCatalogStatus() });
 const run = (applied: Partial<CatalogState> = {}) =>
-  runFeature(useListing, { within: ({ children }) => listing({ ...wholeShop(), ...applied }, children) });
+  runFeature(useCatalogListing, { within: ({ children }) => listing({ ...wholeShop(), ...applied }, children) });
 
 test("a filter leads to its results, which start at the first page", async () => {
   const page = await run({ category: "bags", page: 3 });
 
-  assert.equal(page.now.identity, "/shop/c/bags/page/3");
-  await page.act(({ commit }) => commit({ patch: { brand: ["nex"] }, type: "filters" }));
+  await page.act(({ commit }) => commit({ patch: { brand: "nex" }, type: "filters" }));
 
   assert.deepEqual(page.router, ["push /shop/results?category=bags&brand=nex"]);
   await page.close();
@@ -44,28 +42,14 @@ test("a link of the listing has the address that its press leads to", async () =
   await page.close();
 });
 
-const options = [{ quantity: 6, savingPercent: 10 }, { quantity: 24, savingPercent: 30 }];
+test("the filters know how many products the results hold, and stay open while a filter leads to another page", async () => {
+  const page = await run();
 
-test("a count between two thresholds has the price of the lower one, and choosing one keeps the page", async () => {
-  const page = await runFeature(useCatalogQuantity, {
-    within: ({ children }) => listing({ ...wholeShop(), page: 2, qty: 12 }, children, options),
-  });
+  assert.deepEqual([page.now.total, page.now.areFiltersOpen], [90, false]);
+  await page.act(({ setFiltersOpen }) => setFiltersOpen(true));
+  await page.act(({ commit }) => commit({ patch: { inStock: true }, type: "filters" }));
 
-  assert.deepEqual(page.now.stops, [
-    { isCurrent: false, quantity: 1, savingPercent: 0 },
-    { isCurrent: true, quantity: 6, savingPercent: 10 },
-    { isCurrent: false, quantity: 24, savingPercent: 30 },
-  ]);
-  await page.act(({ choose }) => choose(24));
-
-  assert.deepEqual(page.router, ["push /shop/results?page=2&qty=24"]);
-  await page.close();
-});
-
-test("products without quantity prices give no count to choose", async () => {
-  const page = await runFeature(useCatalogQuantity, { within: ({ children }) => listing(wholeShop(), children) });
-
-  assert.deepEqual(page.now.stops, []);
+  assert.equal(page.now.areFiltersOpen, true);
   await page.close();
 });
 
@@ -78,7 +62,7 @@ test("a press that changes nothing leads nowhere", async () => {
   await page.close();
 });
 
-test("a second press before the answer keeps the first one, and the results of the old address stay until then", async () => {
+test("a second press before the answer keeps the first one", async () => {
   const addresses: string[] = [];
   let arrive: () => void = () => undefined;
   const nextPage = new Promise<void>((resolve) => (arrive = resolve));
@@ -97,12 +81,11 @@ test("a second press before the answer keeps the first one, and the results of t
 
     return createElement(AppRouterContext.Provider, { value: router }, listing(wholeShop(), children));
   }
-  const page = await runFeature(useListing, { within: SlowRouter });
+  const page = await runFeature(useCatalogListing, { within: SlowRouter });
 
   await page.act(({ commit }) => commit({ patch: { inStock: true }, type: "filters" }));
   assert.equal(page.now.pending, true);
   assert.equal(page.now.filters.inStock, true);
-  assert.equal(page.now.identity, "/shop");
   await page.act(({ commit }) => commit({ sort: "best-selling", type: "sort" }));
 
   assert.deepEqual(addresses, ["/shop/results?inStock=1", "/shop/results?inStock=1&sort=best-selling"]);

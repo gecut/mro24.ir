@@ -47,7 +47,6 @@ import { MessageRetryAction as MessageRetryAction_993c0f8ea9de85215eeab297474600
 import { SmsTemplateCell as SmsTemplateCell_278517101452ef4d45e55e27bac04a36 } from '@/admin/lists/sms-template-cell.comp.client'
 import { SmsTemplateField as SmsTemplateField_769d5b4662830cd0974109bbf137b76a } from '@/admin/fields/sms-template-field.comp.client'
 import { TaskRetryAction as TaskRetryAction_cbf3c1a61fa235860dfd5fbaab6ec672 } from '@nexload-sdk/payment/payload/client'
-import { SectionList as SectionList_d4354c8050d304709fa2bb74bc1f1d40 } from '@/admin/home-page/section-list.comp.client'
 import { PreviewWindow as PreviewWindow_fba9a99e8af5f6d11b97cc737c2d9413 } from '@/admin/home-page/preview-window.comp.client'
 import { SmsCredit as SmsCredit_0f9b33bcfe16dfaaf28da81e530c7656 } from '@/admin/sms-settings/credit.comp'
 import { SmsTestSend as SmsTestSend_6a0a7619ec647432b2ed99c6dc50de43 } from '@/admin/sms-settings/test-send.comp'
@@ -118,7 +117,6 @@ export const importMap = {
   "@/admin/lists/sms-template-cell.comp.client#SmsTemplateCell": SmsTemplateCell_278517101452ef4d45e55e27bac04a36,
   "@/admin/fields/sms-template-field.comp.client#SmsTemplateField": SmsTemplateField_769d5b4662830cd0974109bbf137b76a,
   "@nexload-sdk/payment/payload/client#TaskRetryAction": TaskRetryAction_cbf3c1a61fa235860dfd5fbaab6ec672,
-  "@/admin/home-page/section-list.comp.client#SectionList": SectionList_d4354c8050d304709fa2bb74bc1f1d40,
   "@/admin/home-page/preview-window.comp.client#PreviewWindow": PreviewWindow_fba9a99e8af5f6d11b97cc737c2d9413,
   "@/admin/sms-settings/credit.comp#SmsCredit": SmsCredit_0f9b33bcfe16dfaaf28da81e530c7656,
   "@/admin/sms-settings/test-send.comp#SmsTestSend": SmsTestSend_6a0a7619ec647432b2ed99c6dc50de43,

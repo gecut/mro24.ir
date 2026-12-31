@@ -1,54 +1,19 @@
-function recipientNames(
-  receiverName: string,
-  firstName?: string,
-  lastName?: string,
-) {
-  if (firstName && lastName) return { firstName, lastName, };
-  const [legacyFirstName, ...legacyLastName] = receiverName.trim().split(/\s+/u);
+import type { AddressPosition } from "@repo/schema/customers/address";
 
-  return {
-    firstName: firstName ?? legacyFirstName ?? "نامشخص",
-    lastName: lastName ?? (legacyLastName.join(" ") || "نامشخص"),
-  };
-}
-
+/** The fields of the address form as an address stores them; what the form leaves out stays out. */
 export function toAddressData(input: {
-  addressLine?: string
-  fullAddress?: string
-  phone?: string | null
-  plaque?: string
-  position?: { lat: number; lng: number } | null
-  recipientFirstName?: string
-  recipientLastName?: string
-  recipientPhone?: string | null
-  receiverName?: string
-  unit?: string | null
+  addressLine?: string | undefined
+  city?: string | undefined
+  label?: string | null | undefined
+  position?: AddressPosition | null | undefined
 }) {
-  const recipientPhone = input.recipientPhone ?? input.phone ?? undefined;
-  const receiverName = input.receiverName ?? [
-    input.recipientFirstName,
-    input.recipientLastName
-  ].filter(Boolean).join(" ");
-  const names = recipientNames(
-    receiverName || "نامشخص",
-    input.recipientFirstName,
-    input.recipientLastName,
-  );
-
   return {
-    ...(input.addressLine || input.fullAddress
-      ? { addressLine: input.addressLine ?? input.fullAddress, }
-      : {}),
-    ...(input.plaque || input.fullAddress ? { plaque: input.plaque ?? "نامشخص", } : {}),
-    ...(recipientPhone ? { recipientPhone, } : {}),
-    ...(receiverName ? {
-      recipientFirstName: names.firstName,
-      recipientLastName: names.lastName,
-    } : {}),
+    ...(input.addressLine === undefined ? {} : { addressLine: input.addressLine, }),
+    ...(input.city === undefined ? {} : { city: input.city, }),
+    ...(input.label === undefined ? {} : { label: input.label, }),
     // Null takes the point off; without the field it stays.
-    ...(input.position !== undefined
-      ? { lat: input.position?.lat ?? null, lng: input.position?.lng ?? null, }
-      : {}),
-    ...(input.unit !== undefined ? { unit: input.unit, } : {}),
+    ...(input.position === undefined
+      ? {}
+      : { lat: input.position?.lat ?? null, lng: input.position?.lng ?? null, }),
   };
 }

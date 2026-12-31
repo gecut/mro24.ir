@@ -63,10 +63,10 @@ mock.module(
         customers: { getSessionProfile: cmsOperation("customers.getSessionProfile"), },
         inquiries: {
           submitContact: cmsOperation("inquiries.submitContact"),
-          submitSupplierApplication: cmsOperation("inquiries.submitSupplierApplication"),
         },
-        notifications: { unreadCount: cmsOperation("notifications.unreadCount"), },
         orders: { getForCustomer: cmsOperation("orders.getForCustomer"), },
+        reviews: { submitForShop: cmsOperation("reviews.submitForShop"), },
+        wishlist: { list: cmsOperation("wishlist.list"), },
       },
     },
   })
@@ -181,7 +181,6 @@ test(
       "catalog.detail",
       "catalog.listing",
       "catalog.suggestions",
-      "checkout.deliveryArea",
       "checkout.placeOrder",
       "checkout.preview",
       "content.getArticle",
@@ -195,21 +194,16 @@ test(
       "customers.updateAddress",
       "customers.updateProfile",
       "inquiries.submitContact",
-      "inquiries.submitSupplierApplication",
-      "notifications.list",
-      "notifications.markAllRead",
-      "notifications.markRead",
-      "notifications.unreadCount",
       "orders.cancel",
       "orders.detail",
       "orders.list",
-      "orders.receipt",
       "orders.submitRefundDestination",
       "payments.createAttempt",
       "returns.create",
       "returns.options",
       "reviews.list",
-      "reviews.submit",
+      "reviews.submitForOrder",
+      "reviews.submitForShop",
       "stockAlerts.create",
       "stockAlerts.list",
       "stockAlerts.remove",
@@ -223,11 +217,11 @@ test(
 test(
   "a CMS UNAUTHORIZED behind the authenticated middleware answers 401", async () => {
     cmsStubs.set(
-      "notifications.unreadCount", async () => { throw cmsUnauthorized(); }
+      "wishlist.list", async () => { throw cmsUnauthorized(); }
     );
 
     const response = await call(
-      "GET", "/notifications/unread-count", { cookie: sessionCookie, }
+      "GET", "/wishlist", { cookie: sessionCookie, }
     );
 
     assert.equal(
@@ -239,11 +233,11 @@ test(
 test(
   "a CMS UNAUTHORIZED behind the authenticated middleware clears the session cookies", async () => {
     cmsStubs.set(
-      "notifications.unreadCount", async () => { throw cmsUnauthorized(); }
+      "wishlist.list", async () => { throw cmsUnauthorized(); }
     );
 
     const response = await call(
-      "GET", "/notifications/unread-count", { cookie: sessionCookie, }
+      "GET", "/wishlist", { cookie: sessionCookie, }
     );
 
     assert.deepEqual(
@@ -255,11 +249,11 @@ test(
 test(
   "another CMS failure behind the authenticated middleware keeps the session cookie", async () => {
     cmsStubs.set(
-      "notifications.unreadCount", async () => { throw new Error("CMS unavailable"); }
+      "wishlist.list", async () => { throw new Error("CMS unavailable"); }
     );
 
     const response = await call(
-      "GET", "/notifications/unread-count", { cookie: sessionCookie, }
+      "GET", "/wishlist", { cookie: sessionCookie, }
     );
 
     assert.equal(
@@ -390,7 +384,10 @@ test(
     cmsStubs.set(
       "customers.getSessionProfile", async () => ({
         displayName: "Sara Ahmadi",
+        email: "sara@example.com",
+        firstName: "Sara",
         hasPassword: false,
+        lastName: "Ahmadi",
         phone: "+989120000000",
         profileComplete: false,
         userId: 7,
@@ -404,8 +401,11 @@ test(
     assert.deepEqual(
       await response.json(), {
         displayName: "Sara Ahmadi",
+        email: "sara@example.com",
+        firstName: "Sara",
         hasPassword: false,
         id: 7,
+        lastName: "Ahmadi",
         phone: "+989120000000",
         requiresProfileCompletion: true,
       }
@@ -614,7 +614,7 @@ test(
     const outcomes = await outcomesFor(
       11, (index) => call(
         "POST", "/inquiries/contact", {
-          body: { fullName: "Sara Ahmadi", message: "Hello there", phone: mobile(index), subject: "Order", },
+          body: { fullName: "Sara Ahmadi", message: "Hello there", phone: mobile(index), },
           clientAddress: "10.0.0.4",
         }
       )
@@ -636,7 +636,7 @@ test(
     const outcomes = await outcomesFor(
       spellings.length, (index) => call(
         "POST", "/inquiries/contact", {
-          body: { fullName: "Sara Ahmadi", message: "Hello there", phone: spellings[index], subject: "Order", },
+          body: { fullName: "Sara Ahmadi", message: "Hello there", phone: spellings[index], },
           clientAddress: "10.0.0.5",
         }
       )
@@ -649,22 +649,15 @@ test(
 );
 
 test(
-  "supplier applications that rotate phones from one client stop at 5 per day", async () => {
+  "reviews of the shop from one client stop at 5 per hour, and need no session", async () => {
     cmsStubs.set(
-      "inquiries.submitSupplierApplication", inquiryAnswer
+      "reviews.submitForShop", async () => ({ received: true, })
     );
 
     const outcomes = await outcomesFor(
-      6, (index) => call(
-        "POST", "/inquiries/supplier", {
-          body: {
-            businessName: "Kolah Co",
-            city: "Tehran",
-            fullName: "Sara Ahmadi",
-            message: "Hello there",
-            phone: mobile(index),
-            productCategories: "Hats",
-          },
+      6, () => call(
+        "POST", "/reviews", {
+          body: { authorName: "سارا احمدی", body: "ارسال سریع بود و همه چیز تازه رسید.", rating: 5, },
           clientAddress: "10.0.0.6",
         }
       )

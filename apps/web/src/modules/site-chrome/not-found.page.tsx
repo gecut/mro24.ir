@@ -1,9 +1,25 @@
-import { LinkButton } from "@/shared/ui";
+import Link from "next/link";
+
+const linkClassName = "inline-flex min-h-11 items-center justify-center rounded-lg px-5 py-2.5 text-xs font-bold transition-colors sm:text-sm";
 
 export function NotFoundPage() {
   return (
-    <div className="site-container grid page-state-min-height place-items-center pt-header-clear">
-      <section className="max-w-xl text-center"><span className="type-page-title text-accent">۴۰۴</span><h1 className="mt-3 type-display">این صفحه پیدا نشد</h1><p className="mt-4 type-body text-muted">ممکن است نشانی تغییر کرده باشد یا محتوا دیگر منتشر نشده باشد.</p><div className="mt-7 flex flex-wrap justify-center gap-inline"><LinkButton href="/shop" size="lg">مشاهده فروشگاه</LinkButton><LinkButton href="/" size="lg" variant="secondary">صفحه اصلی</LinkButton></div></section>
+    <div className="mx-auto grid min-h-[70svh] max-w-7xl place-items-center px-4 pb-8 sm:px-6">
+      <section className="w-full max-w-xl space-y-4 rounded-3xl bg-default/60 p-6 text-center">
+        <p className="text-2xl font-black text-primary">۴۰۴</p>
+        <h1 className="text-lg font-black text-foreground">این صفحه پیدا نشد</h1>
+        <p className="text-xs leading-relaxed text-muted">
+          ممکن است نشانی تغییر کرده باشد یا محتوا دیگر منتشر نشده باشد.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+          <Link className={`${linkClassName} bg-primary text-primary-foreground hover:bg-primary-hover`} href="/shop">
+            مشاهده محصولات
+          </Link>
+          <Link className={`${linkClassName} bg-background text-foreground hover:bg-surface-secondary`} href="/">
+            صفحه خانه
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

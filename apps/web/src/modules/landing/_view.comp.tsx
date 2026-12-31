@@ -1,69 +1,69 @@
-import { match } from "ts-pattern";
-
-import { type ContactChannel, primarySupportChannel } from "@/modules/contact-channels";
+import { ArticlesCarousel } from "@/modules/articles";
+import { CategoryShowcase, ProductShelf } from "@/modules/catalog";
+import { ShopReviewForm, Testimonials } from "@/modules/reviews";
+import { BRAND_NAME } from "@/shared/lib";
+import { CmsRichText, SectionHeading } from "@/shared/ui";
 
 import type { LandingData } from "./_data.types";
 
-import { AboutSection } from "./_about.comp";
-import { LatestArticlesSection } from "./_articles.comp";
-import { BannerSection } from "./_banner.comp";
-import { BestSellersSection } from "./_best-sellers.comp";
-import { BrandsSection } from "./_brands.comp";
-import { CategoriesSection } from "./_categories.comp";
-import { composeHome, type HomeSection } from "./_composition.util";
-import { FaqSection } from "./_faq.comp";
-import { HeroSlider } from "./_hero-slider.comp.client";
-import { HeroSection } from "./_hero.comp";
+import { FaqSection } from "./_faq.comp.client";
+import { HeroSection } from "./_hero.comp.client";
 import { OffersSection } from "./_offers.comp.client";
-import { FeaturedProductsSection } from "./_products.comp";
+import { ShelvesSection } from "./_shelves.comp.client";
 
-type LandingViewProps = { contactChannels: ContactChannel[]; landing: LandingData };
-
-type HomeSectionViewProps = LandingViewProps & { section: HomeSection };
-
-/** One section with its data. The id of each section is its key. */
-function HomeSectionView({ contactChannels, landing, section }: HomeSectionViewProps) {
-  return match(section)
-    .with({ key: "about", variant: "story" }, () => <AboutSection />)
-    .with({ key: "brands", variant: "marquee" }, () => <BrandsSection brands={landing.brands} />)
-    .with({ key: "categories" }, ({ variant }) => (
-      <CategoriesSection categories={landing.categories} variant={variant} />
-    ))
-    .with({ key: "products" }, ({ variant }) => (
-      <FeaturedProductsSection
-        categories={landing.categories}
-        products={landing.featuredProducts}
-        variant={variant}
-      />
-    ))
-    .with({ key: "offers", variant: "carousel" }, () => <OffersSection offers={landing.offers} />)
-    .with({ key: "bestSellers" }, ({ variant }) => (
-      <BestSellersSection products={landing.bestSellers} variant={variant} />
-    ))
-    .with({ key: "banner" }, ({ variant }) => (
-      <BannerSection image={landing.home.bannerImage} variant={variant} />
-    ))
-    .with({ key: "articles" }, ({ variant }) => (
-      <LatestArticlesSection articles={landing.latestArticles} variant={variant} />
-    ))
-    .with({ key: "faq", variant: "hub" }, () => (
-      <FaqSection
-        faqs={landing.faqs}
-        supportChannel={primarySupportChannel(contactChannels)}
-      />
-    ))
-    .exhaustive();
+function BandSection({ text }: { text: string }) {
+  return (
+    <section aria-label={`داستان فروشگاه ${BRAND_NAME}`} className="section-animate w-full bg-orange-400">
+      <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 md:py-6 lg:py-7">
+        <h2 className="text-center text-xl font-black leading-snug text-background sm:text-[clamp(1.375rem,1.5vw+0.85rem,1.875rem)]">
+          {text}
+        </h2>
+      </div>
+    </section>
+  );
 }
 
-/** The whole home page from its data: the site and the preview in the panel draw the same. */
-export function LandingView({ contactChannels, landing }: LandingViewProps) {
+function BestSellersSection({ products }: { products: LandingData["bestSellers"] }) {
   return (
-    // The space at the end keeps a green band clear of the black footer.
-    <div className="pb-section flex flex-col">
-      {landing.home.slides.length > 0 ? <HeroSlider slides={landing.home.slides} /> : <HeroSection variant={landing.home.heroVariant} />}
-      {composeHome(landing).map((section) => (
-        <HomeSectionView key={section.key} contactChannels={contactChannels} landing={landing} section={section} />
-      ))}
+    <section aria-label="محصولات پرفروش اخیر" className="section-animate mx-auto max-w-7xl space-y-6">
+      <div className="px-4 sm:px-6">
+        <SectionHeading actionHref="/shop/results?sort=best-selling" actionLabel="همه پرفروش‌ها" title="محصولات پرفروش اخیر" />
+      </div>
+      <ProductShelf products={products} />
+    </section>
+  );
+}
+
+function ArticlesSection({ articles }: { articles: LandingData["latestArticles"] }) {
+  const title = `مجله و مقالات ${BRAND_NAME}`;
+
+  return (
+    <section aria-label={title} className="section-animate mx-auto max-w-7xl space-y-6 px-4 sm:px-6">
+      <SectionHeading actionHref="/blogs" actionLabel="همه مقالات" title={title} />
+      <ArticlesCarousel articles={articles} label={`کروسل ${title}`} />
+    </section>
+  );
+}
+
+/** The whole home page from its data: the site and the preview in the panel draw the same. A section without content is left out. */
+export function LandingView({ landing }: { landing: LandingData }) {
+  const { bestSellers, categories, faqs, firstShelf, home, latestArticles, offers, testimonials } = landing;
+
+  return (
+    <div className="space-y-8 pb-6 md:space-y-12 lg:space-y-16">
+      <h1 className="sr-only">هایپرمارکت {BRAND_NAME}</h1>
+      <HeroSection slides={home.slides} />
+      {categories.length > 0 ? <CategoryShowcase categories={categories} /> : null}
+      <OffersSection offers={offers} />
+      <ShelvesSection categories={categories} firstShelf={firstShelf} />
+      {home.bandText ? <BandSection text={home.bandText} /> : null}
+      {bestSellers.length > 0 ? <BestSellersSection products={bestSellers} /> : null}
+      {latestArticles.length > 0 ? <ArticlesSection articles={latestArticles} /> : null}
+      <div className="space-y-12 md:space-y-14 lg:space-y-16">
+        <Testimonials reviews={testimonials} />
+        <FaqSection items={faqs.map(({ answer, id, question }) => ({ answer: <CmsRichText data={answer} />, id, question }))} />
+        <ShopReviewForm />
+      </div>
     </div>
   );
 }

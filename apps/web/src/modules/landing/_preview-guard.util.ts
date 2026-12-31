@@ -7,9 +7,9 @@ const controls = "a, button, input, select, textarea, label, summary, [role=butt
 /** Text fields: typing stays, because Enter alone would send them. */
 const fields = "input, select, textarea";
 
-/** What only moves or opens something inside the page: jumps, the questions and their filter. */
+/** What only moves or opens something inside the page: jumps, the slides and the questions. */
 const pageControls =
-  'a[href^="#"], #faq button[aria-expanded], #faq [role=radio]';
+  'a[href^="#"], #faq button[aria-expanded], [aria-roledescription=carousel] button';
 
 /**
  * Whether the preview swallows this press. Nothing that leaves the page or changes a cart, a list or

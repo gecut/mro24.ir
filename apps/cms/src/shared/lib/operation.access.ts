@@ -63,7 +63,6 @@ export const cmsOperationAccess: CMSOperationAccessOverrides<typeof cmsOperation
     getArticle: publicOperationAccess,
     getLanding: publicOperationAccess,
     getLegalPage: publicOperationAccess,
-    getPage: publicOperationAccess,
     getSiteChrome: publicOperationAccess,
     listArticleCategories: publicOperationAccess,
     listArticles: publicOperationAccess,
@@ -92,7 +91,8 @@ export const cmsOperationAccess: CMSOperationAccessOverrides<typeof cmsOperation
   reviews: {
     listForProduct: publicOperationAccess,
     moderate: staffOperationAccess,
-    submit: commerceOperationAccess,
+    submitForOrder: commerceOperationAccess,
+    submitForShop: commerceOperationAccess,
   },
   sms: {
     getCredit: adminOperationAccess,

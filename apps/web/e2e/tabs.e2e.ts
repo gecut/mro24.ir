@@ -14,6 +14,8 @@ const heart = (page: Page) => page.locator("main").getByRole("button", { name: /
 const buy = (page: Page) => page.getByRole("button", { exact: true, name: "افزودن به سبد خرید" }).filter({ visible: true }).first();
 const more = (page: Page) => page.locator("main").getByRole("button", { name: "افزایش تعداد" }).filter({ visible: true }).first();
 
+const memberName = (page: Page) => page.getByRole("textbox", { name: "نام و نام خانوادگی" });
+
 async function open(context: BrowserContext, address: string): Promise<Page> {
   const page = await context.newPage();
 
@@ -25,7 +27,7 @@ async function open(context: BrowserContext, address: string): Promise<Page> {
 
 /** Signs in as a visitor of the sample shop. Each test takes somebody else. */
 async function signIn(page: Page, phone: string) {
-  await page.goto("/auth?tab=password&return=%2Fshop");
+  await page.goto("/auth?return=%2Fshop");
   await fillSignIn(page, phone);
   await page.waitForURL("**/shop");
   await expect(account(page)).toHaveAttribute("href", "/profile");
@@ -36,8 +38,9 @@ async function signIn(page: Page, phone: string) {
 async function fillSignIn(page: Page, phone: string) {
   await page.waitForLoadState("networkidle");
   await page.getByRole("textbox", { name: "شماره موبایل" }).fill(phone);
+  await page.getByRole("button", { name: "ورود با رمز عبور" }).click();
   await page.getByRole("textbox", { name: "رمز عبور" }).fill(rigSecrets().seedPassword as string);
-  await page.getByRole("button", { name: "ورود به حساب" }).click();
+  await page.getByRole("button", { exact: true, name: "ورود" }).click();
 }
 
 test.beforeAll(() => warmedUp());
@@ -101,10 +104,10 @@ test("a sign-in and the wishlist reach the other tab, and the list page empties 
   await expect(heart(one)).toHaveAttribute("aria-pressed", "true");
   await expect(heart(two)).toHaveAttribute("aria-pressed", "true");
 
-  await one.goto("/profile/wish-list");
-  await one.getByRole("button", { name: "حذف از علاقه‌مندی‌ها", exact: true }).click();
-  await one.getByRole("button", { name: "حذف از فهرست" }).click();
-  await expect(one.getByText("فهرست علاقه‌مندی‌ها خالی است")).toBeVisible();
+  await one.goto("/profile?tab=wishlist");
+  await one.waitForLoadState("networkidle");
+  await heart(one).click();
+  await expect(one.getByText("فهرست علاقه‌مندی‌های شما خالی است.")).toBeVisible();
   await expect(heart(two)).toHaveAttribute("aria-pressed", "false");
 });
 
@@ -185,7 +188,6 @@ async function signInByLink(page: Page, phone: string) {
   await account(page).click();
   await page.waitForURL(/\/auth/u);
   await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "ورود با رمز عبور" }).click();
   await fillSignIn(page, phone);
   await expect(account(page)).toHaveAttribute("href", "/profile");
 }
@@ -195,14 +197,16 @@ test("the next member in the same tab never sees the pages of the member before"
 
   await signIn(page, "09130000113");
   await account(page).click();
-  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(/هانیه/u);
+  await page.getByRole("tab", { name: "پروفایل کاربر" }).click();
+  await expect(memberName(page)).toHaveValue(/هانیه/u);
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "خروج از حساب" }).click();
   await expect(account(page)).toHaveAttribute("href", "/auth");
   await signInByLink(page, "09130000114");
   if (!page.url().endsWith("/profile")) await account(page).click();
   await expect(page).toHaveURL(/\/profile$/u);
-  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(/یاسر/u);
+  await page.getByRole("tab", { name: "پروفایل کاربر" }).click();
+  await expect(memberName(page)).toHaveValue(/یاسر/u);
 });
 
 test("a sign-in on the page of its own brings the cart of the member", async ({ context }) => {
@@ -240,9 +244,9 @@ test("the wishlist page follows the hearts, its own and those of the other tab",
   // The sample shop gave this member a list, so the product starts off it.
   if (await heart(two).getAttribute("aria-pressed") === "true") await heart(two).click();
   await expect(heart(two)).toHaveAttribute("aria-pressed", "false");
-  await one.goto("/profile/wish-list");
+  await one.goto("/profile?tab=wishlist");
   await one.waitForLoadState("networkidle");
-  const cards = one.getByRole("button", { exact: true, name: "حذف از علاقه‌مندی‌ها" }).filter({ hasText: "حذف" });
+  const cards = one.locator("main").getByRole("button", { exact: true, name: "حذف از علاقه‌مندی‌ها" });
   const before = await cards.count();
 
   await heart(two).click();

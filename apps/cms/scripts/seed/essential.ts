@@ -8,7 +8,7 @@ import type { SeedRuntime } from "./seed-helpers";
 
 import { recordSeedAction, SEED_CONTEXT } from "./seed-helpers";
 import { seedShippingRows } from "./shipping-rows";
-import { seedContactChannels, seedHomeSections, seedNavigationItems, seedStoreSettings } from "./site-globals";
+import { seedStoreSettings } from "./site-globals";
 
 async function createGlobal<TSlug extends GlobalSlug>(
   { payload, summary }: SeedRuntime,
@@ -23,7 +23,7 @@ async function createHomePage(runtime: SeedRuntime): Promise<void> {
   const versions = await runtime.payload.findGlobalVersions({ depth: 0, limit: 1, slug: "home-page", });
 
   if (versions.totalDocs > 0) return;
-  await createGlobal(runtime, "home-page", { _status: "published", sections: seedHomeSections, });
+  await createGlobal(runtime, "home-page", { _status: "published", });
 }
 
 async function createShippingMethods({ admin, payload, summary }: SeedRuntime): Promise<void> {
@@ -47,15 +47,14 @@ async function createShippingMethods({ admin, payload, summary }: SeedRuntime): 
  * overwrites what the staff changed.
  */
 export async function seedEssential(runtime: SeedRuntime): Promise<void> {
-  await createGlobal(runtime, "navigation", { items: seedNavigationItems, });
   await createGlobal(runtime, "store-settings", seedStoreSettings);
-  await createGlobal(runtime, "contact-channels", { channels: seedContactChannels, });
+  // Empty: only the owner knows how to reach the shop, and the site draws no line without a value.
+  await createGlobal(runtime, "contact-info", {});
   // No values: the defaults of the fields make the row.
   await createGlobal(runtime, "commerce-policy", {});
   // Titles only: the owner writes the legal texts.
   await createGlobal(runtime, "legal-pages", {
     privacy: { title: legalPageDefaultTitles.privacy, },
-    returns: { title: legalPageDefaultTitles.returns, },
     terms: { title: legalPageDefaultTitles.terms, },
   });
   await createHomePage(runtime);

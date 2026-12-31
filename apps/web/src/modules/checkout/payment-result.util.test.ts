@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { type PaymentRejectionReason, type PaymentResultOutcome, paymentResultOutcomes } from "@repo/contracts/cms";
+import { type PaymentRejectionReason, paymentResultOutcomes } from "@repo/contracts/cms";
 
 import { paymentResultCopy, purchasedOrderId, readPaymentResult } from "./payment-result.util";
 
@@ -25,7 +25,7 @@ for (const outcome of paymentResultOutcomes) {
   });
 
   test(`paymentResultCopy covers the shared outcome ${outcome}`, () => {
-    const copy = paymentResultCopy({ orderId: null, outcome, reason: null });
+    const copy = paymentResultCopy({ orderId: null, outcome, reason: null }, null);
 
     assert.ok(copy.title.length > 0);
     assert.ok(copy.description.length > 0);
@@ -60,18 +60,8 @@ test("readPaymentResult drops an unknown reason on a rejected outcome", () => {
   assert.equal(readPaymentResult({ outcome: "rejected", reason: "<b>" }).reason, null);
 });
 
-test("paymentResultCopy for a rejected expired order names the expiry and the refund", () => {
-  assert.deepEqual(
-    paymentResultCopy({ orderId: "42", outcome: "rejected", reason: "order-expired" }),
-    {
-      description: `مهلت پرداخت این سفارش تمام شده بود. ${refund}`,
-      title: "پرداخت ثبت نشد",
-      tone: "danger",
-    },
-  );
-});
-
 const rejectedCases: [null | PaymentRejectionReason, string][] = [
+  ["order-expired", "مهلت پرداخت این سفارش تمام شده بود."],
   ["order-cancelled", "این سفارش لغو شده بود."],
   ["order-already-paid", "این سفارش قبلاً پرداخت شده است."],
   ["amount-mismatch", "مبلغ پرداخت با مبلغ سفارش یکسان نبود."],
@@ -80,34 +70,25 @@ const rejectedCases: [null | PaymentRejectionReason, string][] = [
 ];
 
 for (const [reason, sentence] of rejectedCases) {
-  test(`paymentResultCopy for rejected with reason ${String(reason)}`, () => {
-    assert.deepEqual(
-      paymentResultCopy({ orderId: null, outcome: "rejected", reason }),
-      {
-        description: `${sentence} ${refund}`,
-        title: "پرداخت ثبت نشد",
-        tone: "danger",
-      },
-    );
+  test(`a payment rejected for ${String(reason)} names the reason and the refund`, () => {
+    const { description, title, tone } = paymentResultCopy({ orderId: "42", outcome: "rejected", reason }, null);
+
+    assert.deepEqual({ description, title, tone }, { description: `${sentence} ${refund}`, title: "پرداخت ثبت نشد", tone: "danger" });
   });
 }
 
-const otherCases: [PaymentResultOutcome, string, string, string][] = [
-  ["succeeded", "پرداخت با موفقیت تأیید شد", "سفارش شما ثبت شده و وضعیت پرداخت آن در حساب کاربری به‌روزرسانی شد.", "success"],
-  ["cancelled", "پرداخت انجام نشد", "پرداخت لغو شد یا در درگاه کامل نشد. از صفحه سفارش می‌توانید دوباره تلاش کنید.", "danger"],
-  ["failed", "پرداخت تأیید نشد", "درگاه پرداخت این تراکنش را تأیید نکرد. از صفحه سفارش می‌توانید دوباره تلاش کنید.", "danger"],
-  ["pending", "پرداخت در حال بررسی است", "نتیجه تا چند دقیقه دیگر در صفحه سفارش دیده می‌شود. لطفاً دوباره پرداخت نکنید.", "warning"],
-  ["error", "نتیجه پرداخت مشخص نشد", `اگر مبلغی از حساب شما کم شده و سفارش پرداخت‌شده نیست، ${refund}`, "warning"],
-];
+test("a paid order is named by its number, when the shop could say it", () => {
+  const titleOf = (number: null | string) => paymentResultCopy({ orderId: "42", outcome: "succeeded", reason: null }, number).title;
 
-for (const [outcome, title, description, tone] of otherCases) {
-  test(`paymentResultCopy for outcome ${outcome}`, () => {
-    assert.deepEqual(
-      paymentResultCopy({ orderId: null, outcome, reason: null }),
-      { description, title, tone },
-    );
-  });
-}
+  assert.equal(titleOf("MO-1042"), "سفارش شما با شماره MO-1042 با موفقیت ثبت گردید");
+  assert.equal(titleOf(null), "سفارش شما با موفقیت ثبت گردید");
+});
+
+test("only a payment that certainly failed offers another one", () => {
+  const retries = paymentResultOutcomes.filter((outcome) => paymentResultCopy({ orderId: "42", outcome, reason: null }, null).canRetry);
+
+  assert.deepEqual([...retries].sort(), ["cancelled", "failed", "rejected"]);
+});
 
 test("only a paid or pending payment of a shop order may count as a purchase", () => {
   const order = (outcome: string, orderId?: string) =>

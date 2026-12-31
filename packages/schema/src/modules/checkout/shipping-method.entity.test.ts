@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { payloadFields } from "@nexload-sdk/payload-schema/payload";
-import { IRAN_PROVINCES } from "@nexload-sdk/persian/geo";
 
 import { shippingMethodSnapshotFields } from "../orders/index";
 import {
@@ -77,19 +76,6 @@ test("tracking url template needs https and exactly one {code}", () => {
   assert.equal(schema.safeParse("https://tracking.post.ir/").success, false);
   assert.equal(schema.safeParse("https://t.ir/{code}/{code}").success, false);
   assert.equal(schema.safeParse(`https://t.ir/{code}${"a".repeat(500)}`).success, false);
-});
-
-test("provinces is a list of IRAN_PROVINCES codes with Persian labels", () => {
-  const schema = shippingMethodEntity.fields.provinces.schema;
-
-  assert.equal(schema.safeParse([]).success, true);
-  assert.equal(schema.safeParse(["tehran", "east-azerbaijan"]).success, true);
-  assert.equal(schema.safeParse(["nowhere"]).success, false);
-
-  const options = compiled("provinces").options ?? [];
-
-  assert.equal(options.length, IRAN_PROVINCES.length);
-  assert.deepEqual(options.find((option) => option.value === "tehran")?.label, "تهران");
 });
 
 test("order amount bounds and item count are nullable", () => {

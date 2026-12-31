@@ -1,179 +1,116 @@
 "use client";
 
 import { Button } from "@heroui/react";
-import { MapPointAdd } from "@solar-icons/react-perf/category/map/Linear";
 import Link from "next/link";
 import { useState } from "react";
 import { match } from "ts-pattern";
 
-import type { AddressPayload, DeliveryArea } from "@/modules/account/features";
-import type { LegalLink } from "@/modules/content/features";
-
-import { DeferredAddressFormDialog } from "@/modules/account/client";
-import { CartSuggestions } from "@/modules/catalog";
-import { SectionHeader } from "@/shared/ui";
+import { AddressSheet } from "@/modules/account/client";
+import { CartEmptyState } from "@/modules/carts";
+import { showToast } from "@/shared/ui";
 
 import type { CheckoutState } from "./_state.types";
 
-import { CheckoutAddressOptions } from "./_address-options.comp.client";
-import { CheckoutItemsReview } from "./_items-review.comp";
-import { CheckoutNoteField } from "./_note-field.comp.client";
+import { CheckoutDetailsStep } from "./_details-step.comp.client";
 import { CheckoutNotice } from "./_notice.comp";
-import { CheckoutPaymentSummary } from "./_payment-summary.comp.client";
-import { CheckoutShippingOptions } from "./_shipping-options.comp.client";
-import { useCheckoutPanel } from "./panel.feature.client";
+import { orderAddress } from "./_order-address.util";
+import { CheckoutPageSkeleton } from "./_page.skeleton";
+import { CheckoutPaymentStep } from "./_payment-step.comp.client";
+import { CheckoutSummary } from "./_summary.comp.client";
+import { type CheckoutCustomer, useCheckoutPanel } from "./panel.feature.client";
 
-export function CheckoutPanel({
-  deliveryArea,
-  initial,
-  legalLinks,
-  mapKey,
-}: {
-  /** The cities of the address form; null lets the customer write any city. */
-  deliveryArea: DeliveryArea | null;
+export type CheckoutPanelProps = {
+  customer: CheckoutCustomer;
   initial: CheckoutState;
-  legalLinks: ReadonlyArray<LegalLink>;
-  /** The key of the map in the browser; null hides the map from the address form. */
+  /** Null leaves the map out of the sheet for a new address. */
   mapKey: null | string;
-}) {
-  const [isFormOpen, setFormOpen] = useState(false);
-  const { address, can, cart, discount, failure, isLoading, isPending, isPreviewPending, note, notice, pay, preview, reload, shipping, unpaidOrderId, waitingOrderId } =
-    useCheckoutPanel(initial);
+};
 
-  if (isLoading)
-    return (
-      <div className="rounded-surface bg-surface-secondary h-96 motion-safe:animate-pulse" />
+const wayOn =
+  "inline-flex h-11 items-center justify-center rounded-lg bg-primary px-6 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover sm:h-auto sm:py-3";
+
+/** The checkout: one of its two steps beside the summary, or why there is nothing to pay. */
+export function CheckoutPanel({ customer, initial, mapKey }: CheckoutPanelProps) {
+  const [isSheetOpen, setSheetOpen] = useState(false);
+  const checkout = useCheckoutPanel({ customer, initial, tell: showToast });
+  const { address, can, cart, failure, preview, step, waitingOrderId } = checkout;
+  const addAddress = () => setSheetOpen(true);
+
+  if (checkout.isLoading) return <CheckoutPageSkeleton />;
+  if (cart.items.length === 0) {
+    return waitingOrderId === null ? (
+      <CartEmptyState />
+    ) : (
+      <CheckoutNotice message="اگر هنوز پرداخت نکرده‌اید، از داشبورد پرداخت کنید." title="سفارش شما ثبت شده است">
+        <Link className={wayOn} href={orderAddress(waitingOrderId)}>
+          مشاهده در داشبورد
+        </Link>
+      </CheckoutNotice>
     );
-  if (cart.items.length === 0 && waitingOrderId !== null)
+  }
+  if (failure) {
     return (
-      <CheckoutNotice
-        actionHref={`/profile/orders/${waitingOrderId}`}
-        actionLabel="دیدن سفارش"
-        message="اگر هنوز پرداخت نکرده‌اید، از صفحهٔ سفارش پرداخت کنید."
-        title="سفارش شما ثبت شده است"
-      />
+      <CheckoutNotice message={failure.message} title="مبلغ سفارش حساب نشد">
+        {match(failure.kind)
+          .with("conflict", () => (
+            <Link className={wayOn} href="/cart">
+              بازگشت به سبد خرید
+            </Link>
+          ))
+          .with("failed", () => (
+            <Button className="rounded-lg px-6 text-sm font-bold" onPress={() => void checkout.reload()} variant="primary">
+              تلاش دوباره
+            </Button>
+          ))
+          .exhaustive()}
+      </CheckoutNotice>
     );
-  if (cart.items.length === 0)
-    return (
-      <CheckoutNotice
-        actionHref="/shop"
-        actionLabel="رفتن به فروشگاه"
-        message="پیش از تسویه، محصول موردنظر را به سبد اضافه کنید."
-        title="سبد خرید شما خالی است"
-      />
-    );
-  // A failed preview carries no addresses, so it is explained before the missing-address notice.
-  if (failure)
-    return match(failure)
-      .with({ kind: "conflict" }, ({ message }) => (
-        <CheckoutNotice
-          actionHref="/cart"
-          actionLabel="بازگشت به سبد خرید"
-          message={message}
-          title="پیش‌نمایش سفارش آماده نشد"
-        />
-      ))
-      .with({ kind: "failed" }, ({ message }) => (
-        <CheckoutNotice
-          actionLabel="تلاش دوباره"
-          message={message}
-          onAction={() => void reload()}
-          title="پیش‌نمایش سفارش آماده نشد"
-        />
-      ))
-      .exhaustive();
-  async function saveAddress(payload: AddressPayload) {
-    if (await address.add(payload)) setFormOpen(false);
   }
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-12">
-      {/* min-w-0 and grid-cols-1 keep a long truncated item title from widening */}
-      {/* the column; otherwise the two tracks stop filling the row. */}
-      <div className="grid min-w-0 grid-cols-1 gap-4 lg:col-span-8">
-        <section className="rounded-surface bg-surface-secondary p-5">
-          <SectionHeader
-            actions={shipping.isPickup ? undefined : (
-              <Button isDisabled={!can.choose} onPress={() => setFormOpen(true)} size="sm" variant="primary">
-                <MapPointAdd aria-hidden="true" className="size-4" />
-                ثبت نشانی جدید
-              </Button>
-            )}
-            title={shipping.isPickup ? "تحویل حضوری" : "نشانی تحویل"}
-          />
-          {shipping.isPickup ? (
-            <p className="bg-surface rounded-card type-body text-muted mt-4 p-4">
-              سفارش را خودتان از فروشگاه می‌گیرید و نشانی لازم نیست. وقتی آماده شد، به شماره حساب شما خبر می‌دهیم.
-            </p>
-          ) : address.options.length === 0 ? (
-            <p className="bg-surface rounded-card type-body text-muted mt-4 p-4">
-              هنوز نشانی‌ای ثبت نکرده‌اید. برای ادامه، یک نشانی تحویل ثبت کنید.
-            </p>
-          ) : (
-            <>
-              <CheckoutAddressOptions
-                addresses={address.options}
-                isDisabled={!can.choose}
-                onChange={address.choose}
-                value={address.id}
-              />
-              <Link
-                className="type-label text-accent min-h-control-sm mt-2 inline-flex items-center"
-                href="/profile/addresses"
-              >
-                ویرایش نشانی‌ها
-              </Link>
-            </>
-          )}
-        </section>
-
-        {address.options.length === 0 && preview.availableShippingMethods.length === 0 ? null : (
-          <section className="rounded-surface bg-surface-secondary p-5">
-            <SectionHeader title="روش ارسال" />
-            <CheckoutShippingOptions
-              isDisabled={!can.choose}
-              isUnreachable={shipping.isUnreachable}
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="space-y-6 lg:col-span-8">
+        {match(step.now)
+          .with("details", () => (
+            <CheckoutDetailsStep
+              address={address}
+              canChoose={can.choose}
               methods={preview.availableShippingMethods}
-              needsPoint={shipping.needsPoint}
-              onAddAddress={() => setFormOpen(true)}
-              onChange={shipping.choose}
-              value={shipping.id}
+              note={checkout.note}
+              onAddAddress={addAddress}
+              recipient={checkout.recipient}
+              shipping={checkout.shipping}
             />
-          </section>
-        )}
-
-        <CheckoutNoteField isDisabled={!can.choose} note={note} />
-
-        <CheckoutItemsReview cart={cart} isEditable={can.choose} />
+          ))
+          .with("payment", () => (
+            <CheckoutPaymentStep
+              address={address}
+              canChoose={can.choose}
+              onAddAddress={addAddress}
+              recipient={checkout.recipient}
+              shipping={checkout.shipping}
+              step={step}
+            />
+          ))
+          .exhaustive()}
       </div>
 
-      <CheckoutPaymentSummary
-        canChoose={can.choose}
-        canPay={can.pay}
-        discount={discount}
-        isPending={isPending}
-        isPreviewPending={isPreviewPending}
-        legalLinks={legalLinks}
-        message={notice}
-        onPay={pay}
+      <CheckoutSummary
+        can={can}
+        cart={cart}
+        discount={checkout.discount}
+        isChecking={checkout.isChecking}
+        isPending={checkout.isPending}
+        isPreviewPending={checkout.isPreviewPending}
+        notice={checkout.notice}
+        pay={checkout.pay}
         preview={preview}
-        shippingPaymentMode={shipping.selected?.paymentMode ?? null}
-        unpaidOrderId={unpaidOrderId}
+        shipping={checkout.shipping}
+        step={step}
+        unpaidOrderId={checkout.unpaidOrderId}
       />
 
-      <div className="min-w-0 lg:col-span-12">
-        <CartSuggestions />
-      </div>
-
-      <DeferredAddressFormDialog
-        deliveryArea={deliveryArea}
-        error={address.refusal}
-        isOpen={isFormOpen}
-        isPending={address.isSaving}
-        mapKey={mapKey}
-        onOpenChange={setFormOpen}
-        onSubmit={saveAddress}
-      />
+      <AddressSheet isOpen={isSheetOpen} mapKey={mapKey} onOpenChange={setSheetOpen} onSaved={address.take} place="checkout" />
     </div>
   );
 }

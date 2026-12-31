@@ -40,7 +40,8 @@ export function useQuickView(slug: null | string) {
     };
   }, [attempt, slug]);
 
-  const view: QuickView = slug !== null && shown?.slug === slug ? shown.view : { kind: "loading" };
+  // While the sheet leaves the screen it keeps its product.
+  const view: QuickView = shown !== null && (slug === null || shown.slug === slug) ? shown.view : { kind: "loading" };
 
   return {
     retry: () => setAttempt((count) => count + 1),

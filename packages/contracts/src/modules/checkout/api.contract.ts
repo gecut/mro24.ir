@@ -4,13 +4,9 @@ import * as z from "zod";
 
 import { moneyAmountSchema } from "../../shared/lib/index";
 import { orderSummarySchema } from "../orders/index";
-import { checkoutPreviewSchema, deliveryAreaSchema } from "./projection.schema";
+import { checkoutPreviewSchema } from "./projection.schema";
 
 export const checkoutApiContract = {
-  /** The cities to choose from in an address; null while the shop limits none. */
-  deliveryArea: oc.route({ method: "GET", path: "/checkout/delivery-area", })
-    .input(z.object({}))
-    .output(deliveryAreaSchema.nullable()),
   placeOrder: oc.route({ method: "POST", path: "/checkout/orders", })
     .input(z.object({
       /** Absent only for a pickup. */

@@ -1,6 +1,6 @@
 /**
  * The shipping methods that a new shop starts with. The shop sends only by in-city courier. It starts switched off, because
- * only the owner can say where it goes and for how much: the panel turns it on with rings, cities or provinces.
+ * only the owner can say where it goes and for how much: the panel turns it on with rings or cities.
  */
 export const seedShippingRows = [
   {

@@ -93,7 +93,8 @@ async function hasSameChoices(req: PayloadRequest, order: Order, input: PlaceOrd
 
   if (!address) return false;
 
-  return Object.entries(toAddressSnapshot(address)).every(([name, value]) => (kept[name as keyof typeof kept] ?? null) === value);
+  // The receiver of the order itself: a changed profile is no other address.
+  return Object.entries(toAddressSnapshot(address, order.customerSnapshot)).every(([name, value]) => (kept[name as keyof typeof kept] ?? null) === value);
 }
 
 /** Places the order with the prices of `now`, the moment the call arrived: waiting for a lock changes no price. */
@@ -136,7 +137,10 @@ export async function placeOrderAt({ errors, input, req }: PlaceOrderArgs, now: 
       lockPricing: true,
       now,
     });
-    const { settings, } = checkout;
+    const { customer, settings, } = checkout;
+
+    // The checkout asks for the name on its own page, so only the order itself needs one.
+    if (!customer.firstName?.trim() || !customer.lastName?.trim()) throw new Error("CUSTOMER_PROFILE_INCOMPLETE");
     // An order ships only with the requested method. The method and the code were good for the amounts the customer saw,
     // so one that no longer fits, as after the start of a sale, is a changed price: a new preview shows what is left.
     const shipping = findShippingOption(checkout.shippingOptions, input.shippingMethodId);

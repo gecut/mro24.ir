@@ -15,21 +15,16 @@ export function shopRules(now: Date): readonly ShopRule[] {
   return [
     {
       broken: sql`
-        SELECT product.id FROM products AS product LEFT JOIN reviews AS review ON review.product_id = product.id AND review.status = 'approved'
-        GROUP BY product.id
-        HAVING product.review_count <> count(review.id) OR product.rating_sum <> coalesce(sum(review.rating), 0)`,
-      rule: "the rating of a product is that of its approved reviews",
-    },
-    {
-      broken: sql`
         SELECT review.id FROM reviews AS review
-        LEFT JOIN order_items AS item ON item.id = review.order_item_id
-        LEFT JOIN orders ON orders.id = item.order_id
-        WHERE review.verified_purchase IS DISTINCT FROM (item.id IS NOT NULL)
-          OR (item.id IS NOT NULL AND (item.product_id <> review.product_id OR orders.customer_id <> review.customer_id
-            OR review.created_at < orders.created_at))
+        LEFT JOIN orders ON orders.id = review.order_id
+        WHERE (review.source = 'order') IS DISTINCT FROM (orders.id IS NOT NULL)
+          OR (orders.id IS NOT NULL AND (orders.customer_id <> review.customer_id OR review.created_at < orders.created_at))
           OR (review.status = 'pending') <> (review.moderated_at IS NULL)`,
       rule: "a review of a buyer belongs to the order it is about",
+    },
+    {
+      broken: sql`SELECT id FROM reviews WHERE show_on_home AND status <> 'approved'`,
+      rule: "the home page shows only approved reviews",
     },
     {
       broken: sql`SELECT id FROM product_variants WHERE sale_live IS DISTINCT FROM ${saleRuns(now)}`,
@@ -69,15 +64,8 @@ export function shopRules(now: Date): readonly ShopRule[] {
         UNION ALL SELECT id FROM payments WHERE paid_at > ${moment}
         UNION ALL SELECT id FROM reviews WHERE created_at > ${moment} OR moderated_at > ${moment}
         UNION ALL SELECT id FROM stock_alerts WHERE requested_at > ${moment} OR notified_at > ${moment}
-        UNION ALL SELECT id FROM notifications WHERE created_at > ${moment}
         UNION ALL SELECT id FROM articles WHERE published_at > ${moment}`,
       rule: "nothing happened in the future",
-    },
-    {
-      broken: sql`
-        SELECT note.id FROM notifications AS note JOIN orders ON orders.id = note.order_id
-        WHERE note.created_at < orders.created_at`,
-      rule: "a message to a customer comes after its order",
     },
     { broken: sql`SELECT id FROM outbox_events WHERE status <> 'delivered'`, rule: "every event is delivered", },
     {

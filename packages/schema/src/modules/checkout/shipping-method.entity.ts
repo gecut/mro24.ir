@@ -1,5 +1,4 @@
 import { defineEntity, field } from "@nexload-sdk/payload-schema";
-import { IRAN_PROVINCES, PROVINCE_CODES, type ProvinceCode } from "@nexload-sdk/persian/geo";
 
 import { addressBounds } from "../customers/index";
 import { canonicalMoney, cityListField, ltrTextField } from "../fields/index";
@@ -26,8 +25,6 @@ export const shippingPaymentModeLabels = {
   prepaid: "همراه سفارش",
   "pay-on-delivery": "هنگام تحویل",
 } as const satisfies Record<(typeof shippingPaymentModes)[number], string>;
-
-const provinceLabels = Object.fromEntries(IRAN_PROVINCES.map((province) => [province.code, province.nameFa])) as Record<ProvinceCode, string>;
 
 // https:// at the start and the literal {code} exactly once.
 const trackingUrlTemplatePattern = /^https:\/\/(?!(?:.*\{code\}){2})\S*\{code\}\S*$/u;
@@ -102,21 +99,11 @@ export const shippingMethodEntity = defineEntity({
     trackingUrlTemplate: trackingUrlTemplateField({
       description: "لینک سایت شرکت ارسال را وارد کنید و به جای کد رهگیری، {code} بگذارید.",
     }),
-    provinces: field.select({
-      defaultValue: [],
-      hasMany: true,
-      labels: provinceLabels,
-      payload: {
-        label: "استان‌های زیر پوشش",
-        admin: { condition: hasNoRings, description: "تا وقتی حلقه‌ای نساخته‌اید، پیک فقط به این استان‌ها و شهرها می‌رود.", },
-      },
-      values: PROVINCE_CODES,
-    }),
-    // A courier with rings ignores both lists, and a pickup needs no area: the form shows them only while they count.
+    // A courier with rings ignores the list, and a pickup needs no area: the form shows it only while it counts.
     cities: cityListField({
       admin: {
         condition: hasNoRings,
-        description: "بعد از نام هر شهر Enter بزنید. خالی یعنی همه شهرهای استان‌های بالا. مشتری شهرش را از همین فهرست انتخاب می‌کند.",
+        description: "بعد از نام هر شهر Enter بزنید. تا وقتی حلقه‌ای نساخته‌اید، پیک فقط به این شهرها می‌رود.",
       },
       label: "شهرهای زیر پوشش",
       maxLength: addressBounds.city.maxLength,

@@ -1,9 +1,9 @@
 import { oc } from "@orpc/contract";
-import { productEntity, reviewEntity } from "@repo/schema";
+import { orderEntity, orderReviewInput, productEntity, siteReviewInput } from "@repo/schema";
 import * as z from "zod";
 
 import { pageInputSchema } from "../../shared/lib/index";
-import { ratingSummarySchema, reviewProjectionSchema } from "./projection.schema";
+import { ownReviewSchema, reviewProjectionSchema } from "./projection.schema";
 
 /**
  * The public reviews page input. It matches the cms `reviews.listForProduct`
@@ -24,18 +24,17 @@ export const reviewsApiContract = {
       items: z.array(reviewProjectionSchema),
       page: z.number().int()
         .positive(),
-      rating: ratingSummarySchema.nullable(),
       totalItems: z.number().int()
         .nonnegative(),
       totalPages: z.number().int()
         .nonnegative(),
     })),
-  submit: oc.route({ method: "POST", path: "/products/{productId}/reviews", })
-    .input(z.object({
-      body: reviewEntity.fields.body.schema,
-      productId: productEntity.idSchema,
-      rating: reviewEntity.fields.rating.schema,
-      title: reviewEntity.fields.title.schema.optional(),
-    }))
-    .output(reviewProjectionSchema),
+  /** The review of one of the customer's own orders. */
+  submitForOrder: oc.route({ method: "POST", path: "/orders/{orderId}/reviews", })
+    .input(orderReviewInput.extend({ orderId: orderEntity.idSchema, }))
+    .output(ownReviewSchema),
+  /** The form of the home page: nobody has to sign in. */
+  submitForShop: oc.route({ method: "POST", path: "/reviews", })
+    .input(siteReviewInput)
+    .output(z.object({ received: z.literal(true), })),
 };

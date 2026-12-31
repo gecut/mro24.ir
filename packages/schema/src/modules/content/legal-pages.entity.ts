@@ -6,7 +6,7 @@ import { canonicalJalaliDate } from "../fields/index";
 import { limitedText, seoFields } from "./page-kit.util";
 
 // One source for the legal page keys: the contract, the CMS and the storefront iterate this tuple.
-export const legalPageKeys = ["terms", "privacy", "returns"] as const;
+export const legalPageKeys = ["terms", "privacy"] as const;
 
 export type LegalPageKey = (typeof legalPageKeys)[number];
 
@@ -14,14 +14,12 @@ export type LegalPageKey = (typeof legalPageKeys)[number];
 export const legalPageDefaultTitles = {
   terms: "قوانین و مقررات",
   privacy: "حریم خصوصی",
-  returns: "رویه بازگرداندن کالا",
 } as const satisfies Record<LegalPageKey, string>;
 
 /** What the panel calls the pages. The titles above are stored and shown on the site, so they stay as they are. */
 export const legalPageLabels = {
   terms: "قوانین و مقررات",
   privacy: "حریم خصوصی",
-  returns: "بازگرداندن کالا",
 } as const satisfies Record<LegalPageKey, string>;
 
 // The fields of one legal page; each key in `legalPageKeys` is a group of these.

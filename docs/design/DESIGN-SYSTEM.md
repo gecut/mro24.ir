@@ -163,9 +163,9 @@ These `@utility` classes in `globals.css` name a page-level measure once, so the
 | `radius-outer`               | border-radius: var(--outer-radius)                                             | An overlay inside a `card-fluid` card (the stretched link's focus layer) that takes the card's corner         |
 | `hero-cutout-{1,2}-inset-{lg,xl}` | inset-inline-end 2% / 8% (first), inset-inline-start 7% / 12% (second) | Home hero cutouts from lg and xl: a share of the hero width from its inline edge |
 
-`header-sticky` holds the header. Below 64rem it has two rows, the logo and then the menu with the search; the first one scrolls away. From 64rem it is one row.
+The header sticks to the top. On a phone it has two rows, the logo and then the menu with the search; from `md` it is one row.
 
-**Bars at the foot of the phone.** One variable, `--bottom-bar-height`, says how much room they take: the bottom navigation (`data-bottom-navigation`), the row of the cart above it (`data-cart-bar`) or the purchase bar of the cart page (`data-mobile-purchase-bar`), which replaces the navigation. The end of the page and the contact button read it. A new fixed bar sets this variable in `globals.css` and adds no padding of its own to a page.
+**Bars at the foot of the phone.** The bottom navigation floats 1rem above the edge below `md` and holds the row of the cart while the cart has something in it. The footer is high enough to end above it; a page without the footer (cart, checkout) brings its own padding.
 
 A value that no scale token can express (a `max(…, env(safe-area-inset-bottom))` padding, a `calc()` against the viewport, an inherited radius) gets a named `@utility` in `globals.css` with a comment that says why, and a row in this table when another page can use it. Markup does not use an arbitrary value for it.
 
@@ -175,7 +175,6 @@ A value that no scale token can express (a `max(…, env(safe-area-inset-bottom)
 - A skeleton mirrors its page: the same container, grid, card geometry and fold at each breakpoint, so nothing moves when the content arrives. What is known before the data (a breadcrumb, a fixed title) stands as text. A path that is not known yet is `BreadcrumbsSkeleton`; the shape of one line of text is `type-<step> h-lh`, so it follows the type scale.
 - A skeleton that can be shorter than the screen takes `page-loading-min-height`, so the footer never shows under it and then jumps away. A state that replaces the skeleton in the open page (the empty cart) keeps the same class.
 - The shapes are fills (`surface-secondary`, `bg-default/<n>`) with `motion-safe:animate-pulse` and `aria-hidden`; one `sr-only` sentence with `role="status"` says what loads.
-- A control whose code comes later is drawn at once by a plain stand-in with the same classes (`useLazyPart` in `shared/lib`, `StandInButton` and `StandInSearchInput` in `shared/ui`).
 - A page without a skeleton of its own uses `RouteLoading`.
 
 ## Radius
@@ -335,7 +334,7 @@ Use these components before building the same thing by hand. Paths are relative 
 | `ProductCard`     | A product in a grid or row; `surface="raised"` on a coloured band. Geometry: [Card geometry](#card-geometry)       | `modules/catalog/product-card.comp.tsx`      |
 | `PageHeader`      | The page `h1` with an optional description and actions; `size="display"` for a landing hero                         | `shared/ui/page-header.comp.tsx`             |
 | `SectionHeader`   | A section `h2` inside a page, with an optional description and actions                                             | `shared/ui/section-header.comp.tsx`          |
-| `Breadcrumbs`     | The trail of `next/link` anchors above a page header                                                               | `shared/ui/breadcrumbs.comp.tsx`             |
+| `Breadcrumb`      | The trail of `next/link` anchors above a page                                                                     | `shared/ui/breadcrumb.comp.tsx`              |
 | `CardPrice`       | The one price of a card, with the struck normal price during a sale                                                | `shared/ui/card-price.comp.client.tsx`       |
 | `CategoryTile`    | A category with its picture on a tile                                                                              | `shared/ui/category-tile.comp.tsx`           |
 | `Marquee`         | A moving row; it needs a stop button that sets `data-marquee-paused` on an ancestor                                | `shared/ui/marquee.comp.tsx`                 |

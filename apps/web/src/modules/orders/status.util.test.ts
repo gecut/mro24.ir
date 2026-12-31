@@ -1,14 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { orderStatusTone } from "./status.util";
+import { matchesFilter, type OrderFilter, type OrderStatus, orderStatusLabels } from "./status.util";
 
-test("orderStatusTone gives each order status its tone", () => {
-  assert.equal(orderStatusTone("pending-payment"), "warning");
-  assert.equal(orderStatusTone("paid"), "success");
-  assert.equal(orderStatusTone("processing"), "neutral");
-  assert.equal(orderStatusTone("shipped"), "neutral");
-  assert.equal(orderStatusTone("delivered"), "success");
-  assert.equal(orderStatusTone("cancelled"), "danger");
-  assert.equal(orderStatusTone("expired"), "danger");
+const statuses = Object.keys(orderStatusLabels) as OrderStatus[];
+const shown = (filter: OrderFilter) => statuses.filter((status) => matchesFilter(status, filter));
+
+test("every order is either confirmed or not", () => {
+  assert.deepEqual(shown("all"), statuses);
+  assert.deepEqual(shown("confirmed"), ["paid", "processing", "shipped", "delivered"]);
+  assert.deepEqual(shown("unconfirmed"), ["pending-payment", "cancelled", "expired"]);
+});
+
+test("the other filters show one status", () => {
+  for (const filter of ["pending-payment", "processing", "delivered"] as const) assert.deepEqual(shown(filter), [filter]);
 });

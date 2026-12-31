@@ -2,7 +2,7 @@ import { match } from "ts-pattern";
 
 export const orderStatusLabels = {
   "pending-payment": "در انتظار پرداخت",
-  paid: "پرداخت‌شده",
+  paid: "ثبت‌شده",
   processing: "در حال آماده‌سازی",
   shipped: "ارسال‌شده",
   delivered: "تحویل‌شده",
@@ -10,20 +10,33 @@ export const orderStatusLabels = {
   expired: "منقضی‌شده",
 } as const;
 
-/** The words of a status. The goods of a pickup are not sent: they wait at the shop. */
-export function orderStatusLabel(status: OrderStatus, isPickup: boolean): string {
-  return isPickup && status === "shipped" ? "آماده تحویل" : orderStatusLabels[status];
-}
-
 export type OrderStatus = keyof typeof orderStatusLabels;
 
-export type OrderStatusTone = "danger" | "neutral" | "success" | "warning";
-
-export function orderStatusTone(status: OrderStatus): OrderStatusTone {
+/** The shop has the order: it is paid and nobody took it back. */
+export function isConfirmedOrder(status: OrderStatus): boolean {
   return match(status)
-    .with("paid", "delivered", () => "success" as const)
-    .with("cancelled", "expired", () => "danger" as const)
-    .with("pending-payment", () => "warning" as const)
-    .with("processing", "shipped", () => "neutral" as const)
+    .with("paid", "processing", "shipped", "delivered", () => true)
+    .with("pending-payment", "cancelled", "expired", () => false)
+    .exhaustive();
+}
+
+/** The choices above the orders. */
+export const orderFilters = [
+  { id: "all", label: "همه" },
+  { id: "confirmed", label: "تأییدشده" },
+  { id: "unconfirmed", label: "تأییدنشده" },
+  { id: "pending-payment", label: "در انتظار پرداخت" },
+  { id: "processing", label: "در حال آماده‌سازی" },
+  { id: "delivered", label: "تحویل‌شده" },
+] as const;
+
+export type OrderFilter = (typeof orderFilters)[number]["id"];
+
+export function matchesFilter(status: OrderStatus, filter: OrderFilter): boolean {
+  return match(filter)
+    .with("all", () => true)
+    .with("confirmed", () => isConfirmedOrder(status))
+    .with("unconfirmed", () => !isConfirmedOrder(status))
+    .with("pending-payment", "processing", "delivered", (wanted) => status === wanted)
     .exhaustive();
 }

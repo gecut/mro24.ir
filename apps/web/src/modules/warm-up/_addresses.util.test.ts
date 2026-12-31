@@ -32,7 +32,8 @@ test("a cleared tag names the pages to renew, each once", () => {
 
   assert.deepEqual(changedAddresses(["product:کلاه", "product-id:4", "product-card:4"], known), [product, "/", "/shop", "/shop/c/hats"]);
   assert.deepEqual(changedAddresses(["article:care", "articles"], known), ["/blogs/care", "/", "/blogs"]);
-  assert.deepEqual(changedAddresses(["page:about"], known), ["/about"]);
+  assert.deepEqual(changedAddresses(["contact-info"], known), ["/", "/shop", "/blogs", "/contact"]);
+  assert.deepEqual(changedAddresses(["testimonials"], known), ["/"]);
 });
 
 test("a price or a sale names the product only by its id, and its page is renewed all the same", () => {

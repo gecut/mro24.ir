@@ -10,8 +10,9 @@ import * as z from "zod";
 
 import { canonicalPhoneSchema, isoTimestampSchema, moneyAmountSchema } from "../../shared/lib/index";
 import { pricingSnapshotSchema } from "../catalog/index";
-import { addressOutputSchema, staffReceiverSchema } from "../customers/index";
+import { orderAddressSchema, staffReceiverSchema } from "../customers/index";
 import { orderReturnSchema } from "../returns/index";
+import { ownReviewSchema } from "../reviews/index";
 
 export const orderSummarySchema = z.object({
   availableActions: z.array(z.enum(orderCustomerActions)),
@@ -24,8 +25,6 @@ export const orderSummarySchema = z.object({
   number: z.string().min(1),
   status: orderEntity.fields.status.schema,
 });
-
-const orderAddressSchema = addressOutputSchema.omit({ id: true, isDefault: true, label: true, });
 
 /** The buyer as the order recorded them; a later change of the account does not change the order. */
 const orderBuyerSchema = z.object({ name: z.string().min(1), phone: canonicalPhoneSchema, });
@@ -54,11 +53,13 @@ export const orderDetailSchema = orderSummarySchema.extend({
     quantity: orderItemEntity.fields.quantity.schema,
     unitPrice: moneyAmountSchema,
   })),
-  /** Null until the payment is captured; the receipt exists from then on. */
+  /** Null until the payment is captured. */
   paidAt: isoTimestampSchema.nullable(),
   refunds: z.array(refundProjectionSchema),
   /** The return requests of the order, newest first. */
   returns: z.array(orderReturnSchema),
+  /** What the customer said about the order, newest first, also while staff have not read it. */
+  reviews: z.array(ownReviewSchema),
   shippingAmount: moneyAmountSchema,
   shippingMethod: orderShippingMethodSchema,
   subtotal: moneyAmountSchema,
@@ -69,7 +70,7 @@ export const orderDetailSchema = orderSummarySchema.extend({
 });
 
 /**
- * The order as a document to print: the invoice of the customer, the invoice of the panel and the packing slip. It is
+ * The order as a document that staff print: the invoice and the packing slip. It is
  * called a receipt because an "invoice" is the record of the payment SDK.
  */
 export const orderReceiptSchema = z.object({
@@ -92,7 +93,7 @@ export const orderReceiptSchema = z.object({
     variantTitle: z.string(),
   })),
   number: z.string().min(1),
-  /** Null only in the panel, where staff may print an order that is not paid. */
+  /** Null for an order that is not paid. */
   paidAt: isoTimestampSchema.nullable(),
   /** Only money that has gone back to the customer. */
   refunds: z.array(z.object({ amount: moneyAmountSchema, transferredAt: isoTimestampSchema.nullable(), })),

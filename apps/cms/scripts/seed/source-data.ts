@@ -26,7 +26,6 @@ const productSchema = z.object({
   sku: z.string().min(1),
   slug: z.string().min(1),
   stock: z.number().int().nonnegative(),
-  tags: z.array(z.string()),
   title: z.string().min(1),
   wholesaleTiers: z.array(pricingTierSchema),
 });

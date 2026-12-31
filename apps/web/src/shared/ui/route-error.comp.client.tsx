@@ -33,14 +33,14 @@ export function RouteError({
   }, [error]);
 
   return (
-    <div className="site-container page-state-min-height pb-section pt-header-clear grid place-items-center">
-      <section className="rounded-surface bg-surface-secondary p-block max-w-xl text-center">
-        <h1 className="type-page-title">{title}</h1>
-        <p className="type-body text-muted mt-4">
+    <div className="mx-auto grid min-h-[70svh] max-w-7xl place-items-center px-4 pb-8 sm:px-6">
+      <section className="w-full max-w-xl space-y-4 rounded-3xl bg-default/60 p-6 text-center">
+        <h1 className="text-lg font-black text-foreground">{title}</h1>
+        <p className="text-xs leading-relaxed text-muted">
           صفحه بارگذاری نشد. دوباره تلاش کنید.
         </p>
         <button
-          className="rounded-soft bg-accent text-accent-foreground mt-7 min-h-12 px-5 font-semibold"
+          className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-hover sm:text-sm"
           onClick={retry}
           type="button"
         >

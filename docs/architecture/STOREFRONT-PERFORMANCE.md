@@ -19,18 +19,18 @@ RSC; the build works without a CMS.
 
 | Kind | Routes | How |
 | --- | --- | --- |
-| Stored | `/`, `/cooperation`, `/auth/*`, `/[slug]`, `/shop/[slug]`, `/shop/c/[slug]`, `/shop/page/[page]`, `/shop/c/[slug]/page/[page]`, `/blogs/[slug]`, `/blogs/page/[page]` | `export const ensureStatic = "navigation"` in the route file, plus `generateStaticParams` from `buildPlaceholder…Params` when the route has a parameter |
-| Stored after the first visit | `/shop`, `/blogs`, `/about-us`, `/privacy`, `/returns`, `/terms` | `await skipInBuild()` before the first read of the CMS: there is no neutral form of this content |
-| Frame stored, content per request | `/shop/results`, `/blogs/results`, `/contact`, `/cart`, `/checkout`, `/payment/result`, `/preview/home`, `/profile/*` with the receipt | The request-time read stands in a component under `<Suspense>`, or in the page below the boundary of its layout or `loading.tsx` |
+| Stored | `/`, `/contact`, `/auth`, `/shop/[slug]`, `/shop/c/[slug]`, `/shop/page/[page]`, `/shop/c/[slug]/page/[page]`, `/blogs/[slug]` | `export const ensureStatic = "navigation"` in the route file, plus `generateStaticParams` from `buildPlaceholder…Params` when the route has a parameter |
+| Stored after the first visit | `/shop`, `/blogs`, `/privacy`, `/terms` | `await skipInBuild()` before the first read of the CMS: there is no neutral form of this content |
+| Frame stored, content per request | `/shop/results`, `/cart`, `/checkout`, `/payment/result`, `/preview/home`, `/profile/*` with the receipt | The request-time read stands in a component under `<Suspense>`, or in the page below the boundary of its layout or `loading.tsx` |
 
 `ensureStatic = "navigation"` makes a new address wait for its finished page. So a missing address is a real 404 and an outage a
 real 500, and the page is stored from then on. The placeholder parameter (`__build__`) exists because Next.js stores pages of
 their own address only for a route that names at least one; every reader answers `null` for it without a call.
 
-The listings take **no query**. A filter, a search, a sort or a quantity leads to `/shop/results` (`catalogHref` in
-`apps/web/src/modules/catalog/_state.util.ts` decides), and `next.config.ts` redirects the old addresses. The title, the filter
-panel and the bar of a phone stand in `listing.layout.server.tsx` and read their state from the address. So the first filter, which
-leaves the stored page, changes only the results: a half-typed price, an open fold and the focus stay.
+The listings take **no query**. A filter, a search or a sort leads to `/shop/results` (`catalogHref` in
+`apps/web/src/modules/catalog/_state.util.ts` decides), and `next.config.ts` redirects the old addresses. The title, the categories, the
+filter panel and the filter sheet of a phone stand in `listing.layout.server.tsx` and read their state from the address. So the first filter, which
+leaves the stored page, changes only the results: a half-typed word, the open sheet and the focus stay.
 
 ## Rules for code on a stored page
 
@@ -124,8 +124,8 @@ Senders are the rules in `apps/cms/src/modules/integration/cache-tags.util.ts`; 
 | Product page | `product:<slug>`, `product-id:<id>`, `brands`, `categories`, `tags`, `sms-settings` |
 | List of products | `products`, `brands`, `categories`, `tags`, `product-card:<id>` of each card (not in a list of 100, because Next.js takes 128 tags); `product-prices` when ordered by price or narrowed to sales; `product-stock` when narrowed to stock or sales; `product-sales` when ordered by best sellers |
 | Filters of the shop | `products`, `product-prices`, `product-stock`, `brands`, `categories`, `tags` |
-| Home page | `global:home-page`, `products`, `product-card:<id>`, `brands`, `categories`, `articles`, `article-categories`, `faqs` |
-| Menu, footer, banner, notes of the product page | `categories`, `navigation`, `contact-channels`, `store-settings`, `global:legal-pages` |
+| Home page | `global:home-page`, `products`, `product-card:<id>`, `brands`, `categories`, `articles`, `article-categories`, `faqs`, `testimonials` |
+| Footer, contact page, promises of the shop | `contact-info`, `store-settings`, `global:legal-pages` |
 | Article, list of articles | `article:<slug>` or `articles`, and `article-categories` |
 | Content page, legal page | `page:<slug>`, `global:legal-pages` |
 | Reviews | `reviews:<id>` |

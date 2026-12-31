@@ -112,7 +112,7 @@ export function productMediaTags(doc: ProductRelatedDoc, previousDoc?: ProductRe
   return productIdsOf(doc, previousDoc,).flatMap(shownProductTags,);
 }
 
-/** A link of a product to a category or a tag. The page shows both; a card shows neither. */
+/** A link of a product to a category. The page shows it; a card does not. */
 export function productLinkTags(doc: ProductRelatedDoc, previousDoc?: ProductRelatedDoc,): string[] {
   return [...productIdsOf(doc, previousDoc,).map(CACHE_TAGS.productById,), CACHE_TAGS.products,];
 }
@@ -154,16 +154,13 @@ export function salesScoreTags(): string[] {
   return [CACHE_TAGS.productSales,];
 }
 
-export function reviewTags(doc: ProductRelatedDoc,): string[] {
-  return productIdsOf(doc,).flatMap((id,) => [CACHE_TAGS.reviews(id,), ...shownProductTags(id,),],);
+/** A review stands under every product of its order, and on the home page when staff chose it. */
+export function reviewTags(productIds: number[],): string[] {
+  return [CACHE_TAGS.testimonials, ...productIds.map(CACHE_TAGS.reviews,),];
 }
 
 export function categoryTags(): string[] {
   return [CACHE_TAGS.categories,];
-}
-
-export function tagCollectionTags(): string[] {
-  return [CACHE_TAGS.tags,];
 }
 
 export function brandTags(): string[] {
@@ -173,10 +170,6 @@ export function brandTags(): string[] {
 /** The product page says whether the back-in-stock request is offered, and that follows the SMS switches. */
 export function smsSettingsTags(): string[] {
   return [CACHE_TAGS.smsSettings,];
-}
-
-export function pageTags(doc: SluggedDoc, previousDoc?: SluggedDoc,): string[] {
-  return slugTags(CACHE_TAGS.page, doc, previousDoc,);
 }
 
 export function articleTags(doc: SluggedDoc, previousDoc?: SluggedDoc,): string[] {
@@ -191,12 +184,8 @@ export function faqTags(): string[] {
   return [CACHE_TAGS.faqs,];
 }
 
-export function navigationTags(): string[] {
-  return [CACHE_TAGS.navigation,];
-}
-
-export function contactChannelsTags(): string[] {
-  return [CACHE_TAGS.contactChannels,];
+export function contactInfoTags(): string[] {
+  return [CACHE_TAGS.contactInfo,];
 }
 
 export function storeSettingsTags(): string[] {

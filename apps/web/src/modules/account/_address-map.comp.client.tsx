@@ -1,85 +1,82 @@
 "use client";
 
-import { Button } from "@heroui/react";
-import { cn } from "@heroui/styles";
-import { Gps, MapPoint, MapPointAdd } from "@solar-icons/react-perf/category/map/Linear";
+import { Skeleton } from "@heroui/react";
+import { Gps, MapPoint } from "@solar-icons/react-perf/category/map/Bold";
 import { match } from "ts-pattern";
 
-import { StatusMessage, StatusRegion, TextButton } from "@/shared/ui";
+import { showToast } from "@/shared/ui";
 
-import type { AccountAddressForm } from "./address-form.feature.client";
+import type { AddressForm } from "./address-form.feature.client";
 
 import { useAddressMap } from "./_address-map.feature.client";
 
-export type AddressMapProps = { className?: string; mapKey: string; point: AccountAddressForm["map"] };
+export type AddressMapProps = { form: AddressForm; mapKey: string };
 
-const controlClass = "bg-surface text-foreground rounded-soft h-control-sm min-w-control-sm min-h-0 px-2.5";
+const zoomClass =
+  "flex size-8 cursor-pointer items-center justify-center rounded-lg bg-background/95 text-base font-black text-foreground shadow-sm transition-colors hover:bg-background";
 
-/** The point of an address on the map. It helps to write the address; without it the form is just as complete. */
-export function AddressMap({ className, mapKey, point }: AddressMapProps) {
-  const { findMe, isFinding, mapRef, notice, open, status, zoomIn, zoomOut } = useAddressMap({
+/** The point of an address on the map, with the address of the point under the pin. */
+export function AddressMap({ form, mapKey }: AddressMapProps) {
+  const { findMe, isFinding, mapRef, middle, status, zoomIn, zoomOut } = useAddressMap({
     key: mapKey,
-    onPlace: (position) => void point.place(position),
-    position: point.position,
+    onPlace: form.place,
+    position: form.position,
+    tell: showToast,
   });
 
-  const box = (
-    <div className="grid gap-2">
-      <div className="bg-accent/5 rounded-card relative isolate h-56 overflow-hidden">
-        {/* The library draws left to right; its box fills this one. */}
-        <div ref={mapRef} className="absolute inset-0" dir="ltr" />
-        {status === "loading" ? (
-          <p className="type-caption text-muted absolute inset-0 grid place-items-center" role="status">در حال باز کردن نقشه…</p>
-        ) : (
-          <>
-            <span aria-hidden="true" className="text-accent pointer-events-none absolute inset-x-0 bottom-1/2 z-10 grid place-items-center">
-              <MapPoint className="size-9" />
-            </span>
-            <div className="absolute inset-x-2.5 top-2.5 z-10 flex items-start justify-between gap-2">
-              <Button className={cn(controlClass, "type-label")} isPending={isFinding} onPress={findMe} type="button" variant="ghost">
-                <Gps aria-hidden="true" className="size-4" />
-                {isFinding ? "در حال یافتن…" : "موقعیت من"}
-              </Button>
-              <div className="grid gap-1.5">
-                <Button aria-label="نزدیک‌تر" className={controlClass} onPress={zoomIn} type="button" variant="ghost">+</Button>
-                <Button aria-label="دورتر" className={controlClass} onPress={zoomOut} type="button" variant="ghost">−</Button>
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-      <div className="flex min-h-control-sm flex-wrap items-center justify-between gap-x-3">
-        <p className="type-caption text-muted" role="status">
-          {point.isLocating
-            ? "در حال خواندن نشانی این نقطه…"
-            : point.position === null
-              ? "نقشه را جابه‌جا کنید تا نشان روی محل شما بایستد."
-              : "نقطه ثبت شد. نشانی زیر را بخوانید و کامل کنید."}
-        </p>
-        {point.position === null ? null : (
-          <TextButton className="type-caption text-muted min-h-control-sm cursor-pointer font-semibold" onPress={point.clear} type="button">
-            حذف نقطه
-          </TextButton>
-        )}
-      </div>
-      <StatusRegion message={notice === null ? null : { text: notice, tone: "warning" }} />
-    </div>
-  );
-
   return (
-    <div className={className}>
-      {match(status)
-        .with("closed", () => (
-          <Button className="w-full" onPress={open} type="button" variant="secondary">
-            <MapPointAdd aria-hidden="true" className="size-4.5" />
-            {point.position === null ? "انتخاب روی نقشه (اختیاری)" : "تغییر نقطه روی نقشه"}
-          </Button>
-        ))
-        .with("loading", "ready", () => box)
-        .with("failed", () => (
-          <StatusMessage tone="warning">نقشه باز نشد. نشانی را در فرم زیر بنویسید؛ ثبت آن به نقشه نیاز ندارد.</StatusMessage>
-        ))
-        .exhaustive()}
+    <div className="space-y-2">
+      <div className="relative h-48 w-full overflow-hidden rounded-2xl bg-default/40 sm:h-56">
+        {match(status)
+          .with("failed", () => (
+            <div className="flex h-full w-full items-center justify-center bg-default/40 px-4 text-center text-xs font-bold text-muted">
+              نقشه باز نشد. نشانی را در فرم زیر بنویسید.
+            </div>
+          ))
+          .with("loading", "ready", () => (
+            <>
+              {/* The library draws left to right; its box fills this one. */}
+              <div className="neshan-map-host absolute inset-0" dir="ltr" ref={mapRef} />
+              {status === "loading" ? <Skeleton className="absolute inset-0 h-full w-full rounded-2xl" /> : null}
+
+              <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-full">
+                <MapPoint className="size-9 text-primary drop-shadow-md" />
+                <span className="mx-auto -mt-1 block h-1.5 w-3.5 rounded-full bg-black/30 blur-[1px]" />
+              </div>
+
+              <div className="absolute left-2.5 top-2.5 z-10 flex flex-col gap-1.5">
+                <button aria-label="بزرگ‌نمایی نقشه" className={zoomClass} onClick={zoomIn} type="button">
+                  +
+                </button>
+                <button aria-label="کوچک‌نمایی نقشه" className={zoomClass} onClick={zoomOut} type="button">
+                  −
+                </button>
+              </div>
+
+              <button
+                aria-label="یافتن موقعیت فعلی من"
+                className="absolute right-2.5 top-2.5 z-10 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-background/95 px-2.5 text-[11px] font-bold text-foreground shadow-sm transition-colors hover:bg-primary hover:text-primary-foreground disabled:opacity-60"
+                disabled={isFinding}
+                onClick={findMe}
+                type="button"
+              >
+                <Gps className="size-3.5 shrink-0" />
+                <span>{isFinding ? "در حال یافتن..." : "موقعیت من"}</span>
+              </button>
+            </>
+          ))
+          .exhaustive()}
+      </div>
+
+      <div className="flex items-center justify-between gap-2 rounded-lg bg-background px-3 py-2 text-[11px]">
+        <div className="min-w-0 flex-1">
+          <p className="font-bold text-muted">{form.isLocating ? "در حال دریافت نشانی از نشان..." : "نشانی انتخاب‌شده روی نقشه:"}</p>
+          <p className="mt-0.5 line-clamp-1 font-extrabold text-foreground">{form.located ?? "نقشه را جابه‌جا یا لمس کنید"}</p>
+        </div>
+        <span className="shrink-0 rounded-lg bg-default/40 px-2 py-1 text-[10px] font-bold text-muted tabular-nums" dir="ltr">
+          {middle.lat.toFixed(4)}, {middle.lng.toFixed(4)}
+        </span>
+      </div>
     </div>
   );
 }

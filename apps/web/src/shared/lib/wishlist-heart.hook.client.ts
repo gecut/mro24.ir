@@ -2,42 +2,46 @@
 
 import { useState } from "react";
 
-import type { Notice } from "./notice.types";
+import type { Tell } from "./notice.types";
 
 import { useAccountGate } from "./account-gate.hook.client";
 import { readableApiError } from "./api.adapter.client";
 import { changeWishlist, useWishlist } from "./wishlist.hook.client";
 
-/** The heart of a product: whether it is on the wishlist, and the press that changes that. A guest is asked to sign in first. */
-export function useWishlistHeart(productId: number | string) {
+/**
+ * The heart of a product: whether it is on the wishlist, and the press that changes that. The heart shows a press at once
+ * and goes back when it failed. A guest is asked to sign in first.
+ */
+export function useWishlistHeart(productId: number | string, { tell }: { tell: Tell }) {
   const isWished = useWishlist(productId);
-  const [isPending, setPending] = useState(false);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  /** What the last press asked for, while the shop has not answered. */
+  const [asked, setAsked] = useState<boolean | null>(null);
   const openAccountGate = useAccountGate();
 
   // After a sign-in the press still means «add», also when the member has the product on the list already.
   async function change(next: boolean) {
-    if (isPending) return;
-    setPending(true);
-    setNotice(null);
+    if (asked !== null) return;
+    setAsked(next);
     try {
       const result = await changeWishlist(productId, next);
 
       if (result === "signed-out") {
-        openAccountGate({ onSignedIn: () => void change(true), reason: "wishlist" });
+        tell({ description: "برای افزودن محصول به علاقه‌مندی‌ها ابتدا وارد شوید.", title: "ورود به حساب کاربری لازم است", tone: "info" });
+        openAccountGate({ onSignedIn: () => void change(true), reason: "برای افزودن محصول به فهرست علاقه‌مندی‌ها، لطفاً وارد حساب کاربری خود شوید." });
 
         return;
       }
-      setNotice({
-        text: result === "added" ? "محصول به علاقه‌مندی‌ها اضافه شد." : "محصول از علاقه‌مندی‌ها حذف شد.",
-        tone: "info",
-      });
+      tell(result === "added"
+        ? { title: "به فهرست علاقه‌مندی‌ها اضافه شد", tone: "success" }
+        : { title: "از فهرست علاقه‌مندی‌ها حذف شد", tone: "info" });
     } catch (error) {
-      setNotice({ text: readableApiError(error), tone: "danger" });
+      tell({ title: readableApiError(error), tone: "danger" });
     } finally {
-      setPending(false);
+      setAsked(null);
     }
   }
 
-  return { isPending, isWished, notice, press: () => change(!isWished) };
+  const isShownWished = asked ?? isWished;
+
+  return { isWished: isShownWished, press: () => change(!isShownWished) };
 }

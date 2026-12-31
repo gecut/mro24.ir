@@ -1,64 +1,60 @@
 "use client";
 
-import { cn } from "@heroui/styles";
-import { CartLarge2, Shop } from "@solar-icons/react-perf/category/shopping/Linear";
-import { Home2 } from "@solar-icons/react-perf/category/style/Linear";
-import { UserRounded } from "@solar-icons/react-perf/category/users/Linear";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 
-import { cartFocusReturnProps } from "@/modules/carts";
-
-import { AccountLink } from "./_account-link.comp.client";
 import { CartBar } from "./_cart-bar.comp.client";
-import { CartCount } from "./_cart-count.comp.client";
-import { formatCartLabel } from "./_cart-label.util";
-import { useSiteChromeBottomNavigation } from "./bottom-navigation.feature.client";
-
-const itemClassName =
-  "rounded-soft type-label duration-fast flex h-14 flex-col items-center justify-center gap-1 text-ink-muted transition-colors select-none active:scale-[0.96] motion-reduce:active:scale-100 aria-[current=page]:bg-white/15 aria-[current=page]:text-white";
+import { isCurrentPage } from "./_is-current-page.util";
+import { MainNavigationIcon } from "./_main-navigation-icon.comp";
+import { mainNavigation } from "./_main-navigation.constants";
 
 function BottomNavigationBar() {
-  const { cartCount, place } = useSiteChromeBottomNavigation();
-  const currentOf = (own: typeof place) => (place === own ? ("page" as const) : undefined);
+  const pathname = usePathname() as null | string;
+  const activeIndex = mainNavigation.findIndex(({ href }) => isCurrentPage(pathname, href));
 
   return (
     <>
       {/* The page never shows between the bar and the edge of the screen. */}
       <div
         aria-hidden="true"
-        className="bg-background h-bottom-navigation-strip z-sticky-bar pointer-events-none fixed inset-x-0 bottom-0 lg:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-[calc(1.5rem+env(safe-area-inset-bottom,0px))] bg-white md:hidden"
       />
+
       <nav
-        aria-label="ناوبری پایین"
-        className="bottom-navigation-offset bg-ink-deep focus-on-accent rounded-card z-sticky-bar fixed inset-x-4 mx-auto max-w-xl p-1.5"
+        aria-label="ناوبری پایین موبایل"
+        className="fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-40 mx-auto w-[calc(100%-32px)] max-w-xl rounded-2xl border-0 bg-black p-1.5 shadow-none backdrop-blur-xl md:hidden"
       >
-        <CartBar place="navigation" />
-        <div className="grid grid-cols-4 gap-1">
-          <Link aria-current={currentOf("home")} className={itemClassName} href="/">
-            <Home2 aria-hidden="true" className="size-5" />
-            خانه
-          </Link>
-          <Link aria-current={currentOf("shop")} className={itemClassName} href="/shop">
-            <Shop aria-hidden="true" className="size-5" />
-            محصولات
-          </Link>
-          <Link
-            aria-current={currentOf("cart")}
-            aria-label={formatCartLabel(cartCount)}
-            className={itemClassName}
-            href="/cart"
-            {...cartFocusReturnProps("trigger")}
-          >
-            <CartCount count={cartCount}>
-              <CartLarge2 aria-hidden="true" className="size-5" />
-            </CartCount>
-            سبد خرید
-          </Link>
-          <AccountLink aria-current={currentOf("account")} className={cn(itemClassName)} href="/profile" reason="account">
-            <UserRounded aria-hidden="true" className="size-5" />
-            حساب من
-          </AccountLink>
+        <CartBar />
+
+        <div className="relative grid h-14 grid-cols-4 items-center gap-1">
+          {/* One pill for all links: it slides from the page before to the page that opens. */}
+          {activeIndex >= 0 ? (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 start-0 w-[calc((100%-0.75rem)/4)] rounded-xl bg-white/12 transition-transform duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)]"
+              style={{ transform: `translateX(calc(${-activeIndex} * (100% + 0.25rem)))` }}
+            />
+          ) : null}
+          {mainNavigation.map(({ href, label }, index) => {
+            const isActive = index === activeIndex;
+
+            return (
+              <Link
+                key={href}
+                aria-current={isActive ? "page" : undefined}
+                className={`relative flex h-full w-full touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold transition duration-200 active:scale-95 ${
+                  isActive ? "text-white [&_svg]:stroke-[2.2]" : "text-white/60 [&_svg]:stroke-2"
+                }`}
+                href={href}
+              >
+                <span aria-hidden="true" className="relative z-10 shrink-0">
+                  <MainNavigationIcon href={href} />
+                </span>
+                <span className="relative z-10 truncate leading-none">{label}</span>
+              </Link>
+            );
+          })}
         </div>
       </nav>
     </>
@@ -66,17 +62,13 @@ function BottomNavigationBar() {
 }
 
 /**
- * The bars that follow the visitor: the black navigation of the phone with the row of the cart in it, and the green bar of
- * the cart on a wide screen. A page with a purchase bar of its own shows that one instead (globals.css). They need the
- * address of the page, which the shell of a route does not know, so they come right after it.
+ * The black navigation of the phone with the row of the cart in it. It needs the address of the page, which the shell of a
+ * route does not know, so it comes right after it.
  */
 export function BottomNavigation() {
   return (
     <Suspense fallback={null}>
-      <div className="lg:hidden" data-bottom-navigation="">
-        <BottomNavigationBar />
-      </div>
-      <CartBar place="floating" />
+      <BottomNavigationBar />
     </Suspense>
   );
 }

@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import test, { after } from "node:test";
 
 import { sql } from "@payloadcms/db-postgres";
-import { defaultHomeSections } from "@repo/schema/content/home-sections-rules";
 
 import { integrationPayload } from "../../../test/integration";
 import { storefrontMessages } from "../../../test/storefront-fixtures";
@@ -25,13 +24,11 @@ if (!payload) {
 
   after(clear);
 
-  const sections = defaultHomeSections.map((section) => ({ ...section }));
-
   /** Saves the page and gives the tags that leave the CMS because of it. */
-  const tagsOf = async (sent: string[][], heroVariant: "compact" | "full", save: { autosave?: true; draft?: true }) => {
+  const tagsOf = async (sent: string[][], bandText: string, save: { autosave?: true; draft?: true }) => {
     sent.length = 0;
     await database.updateGlobal({
-      data: { _status: save.draft ? "draft" : "published", heroVariant, sections },
+      data: { _status: save.draft ? "draft" : "published", bandText },
       overrideAccess: true,
       slug,
       ...save,

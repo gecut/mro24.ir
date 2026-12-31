@@ -1,93 +1,105 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 
-import type { Notice } from "@/shared/lib";
+import type { Tell } from "@/shared/lib";
 
-import { browserApi, readableApiError, useAccountGate, useSessionChange, visitorHint } from "@/shared/lib/client";
+import { browserApi, readableApiError, useSessionChange, visitorHint } from "@/shared/lib/client";
 
 import type { AccountAddress } from "./profile.types";
 
+import { addressStoreRevision, readAddressStore, subscribeAddressStore, writeAddressStore } from "./_address-store.service.client";
+
 type AddressId = AccountAddress["id"];
 
-/**
- * The delivery address at hand on every page: the default address of the member, the others to choose from, and the way
- * for a guest to sign in first. The choice is the default address of the account, so the checkout starts with it.
- */
-export function useDeliveryAddress() {
-  /** Null while nothing is known: for a guest, before the first answer, and when it failed. */
-  const [addresses, setAddresses] = useState<AccountAddress[] | null>(null);
-  const [pendingId, setPendingId] = useState<AddressId | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
-  const openAccountGate = useAccountGate();
-  /** Counts what makes an answer on its way too old: a newer reading, a choice, the end of the session. */
-  const revision = useRef(0);
+export type DeliveryAddressOptions = {
+  /** What the server read for this page; without it the browser asks for the addresses. */
+  initial?: AccountAddress[];
+  tell: Tell;
+};
 
-  const read = useCallback(async () => {
-    const own = ++revision.current;
-    // The API client logged a failure; the addresses of before stay.
-    const answer = await browserApi.customers.listAddresses({}).catch(() => null);
+async function readAddresses(): Promise<void> {
+  const before = addressStoreRevision();
+  // The API client logged a failure; the addresses of before stay.
+  const answer = await browserApi.customers.listAddresses({}).catch(() => null);
 
-    if (own === revision.current && answer !== null) setAddresses(answer);
-  }, []);
+  if (answer !== null && before === addressStoreRevision()) writeAddressStore(answer);
+}
+
+const withDefault = (list: AccountAddress[], id: AddressId) => list.map((address) => ({ ...address, isDefault: address.id === id }));
+
+/** The addresses of the member and the one that the next order goes to: the default address of the account. */
+export function useDeliveryAddress({ initial, tell }: DeliveryAddressOptions) {
+  const known = useSyncExternalStore(subscribeAddressStore, readAddressStore, () => null);
+  const addresses = known ?? initial ?? null;
+  const current = addresses?.find(({ isDefault }) => isDefault) ?? addresses?.[0] ?? null;
+  /** Decided when the list is opened: the page itself is the same for everybody. */
+  const [isMember, setMember] = useState(initial !== undefined);
 
   useSessionChange(useCallback((change) => {
-    revision.current += 1;
-    setAddresses(null);
-    setNotice(null);
-    if (change === "signed-in") void read();
-  }, [read]));
+    writeAddressStore(null);
+    setMember(change === "signed-in");
+    if (change === "signed-in") void readAddresses();
+  }, []));
 
-  useEffect(() => {
+  const start = useEffectEvent(() => {
+    if (initial) writeAddressStore(initial);
     // The hint saves a call that is known to answer "nobody".
-    if (visitorHint(document.cookie).session) void read();
+    else if (readAddressStore() === null && visitorHint(document.cookie).session) void readAddresses();
+  });
 
-    return () => {
-      revision.current += 1;
-    };
-  }, [read]);
+  useEffect(() => start(), []);
 
-  /** Shows the list to a member and reads it again, because another page may have changed it. A guest signs in first. */
-  function open(show: () => void) {
-    setNotice(null);
-    if (visitorHint(document.cookie).session) {
-      show();
-      void read();
-    } else {
-      // The sign-in itself makes the list be read.
-      openAccountGate({ onSignedIn: show, reason: "address" });
-    }
-  }
+  /** Shows a change at once and takes it back when the shop refuses it. */
+  async function change(next: AccountAddress[], request: Promise<unknown>, refused: string): Promise<boolean> {
+    writeAddressStore(next);
+    const own = addressStoreRevision();
 
-  /** True when the shop took the choice. */
-  async function choose(addressId: AddressId): Promise<boolean> {
-    if (pendingId !== null) return false;
-    setPendingId(addressId);
-    setNotice(null);
     try {
-      await browserApi.customers.setDefaultAddress({ addressId });
-      revision.current += 1;
-      setAddresses((current) => current?.map((address) => ({ ...address, isDefault: address.id === addressId })) ?? null);
+      await request;
 
       return true;
     } catch (error) {
-      setNotice({ text: readableApiError(error), tone: "danger" });
+      tell({ description: readableApiError(error), title: refused, tone: "danger" });
+      if (own === addressStoreRevision()) writeAddressStore(addresses);
 
       return false;
-    } finally {
-      setPendingId(null);
     }
   }
 
   return {
     addresses,
-    choose,
-    /** The address that the next order starts with; null for a guest, without an address, and until it is known. */
-    current: addresses?.find(({ isDefault }) => isDefault) ?? null,
-    notice,
-    open,
-    /** The address that is being chosen. */
-    pendingId,
+    /** Makes it the default address. The text of the success belongs to the place. */
+    async choose(address: AccountAddress, title: string) {
+      if (addresses === null || address.id === current?.id) return;
+      const isDone = await change(withDefault(addresses, address.id), browserApi.customers.setDefaultAddress({ addressId: address.id }), "انتخاب آدرس ناموفق بود");
+
+      if (isDone) tell({ description: address.label ? `${address.label} — ${address.city}` : address.city, title, tone: "success" });
+    },
+    current,
+    /** False for a guest. Good once the list was opened. */
+    isMember,
+    /** Shows the list and reads it again, because another tab may have changed it. */
+    open(show: () => void) {
+      const isKnown = visitorHint(document.cookie).session;
+
+      setMember(isKnown);
+      show();
+      if (isKnown) void readAddresses();
+    },
+    async remove(id: AddressId) {
+      if (addresses === null) return;
+      const isDone = await change(addresses.filter((address) => address.id !== id), browserApi.customers.removeAddress({ addressId: id }), "حذف آدرس ناموفق بود");
+
+      if (isDone) tell({ title: "آدرس حذف شد", tone: "info" });
+    },
+    /** Takes an address that the sheet saved: a new one or a changed one. */
+    take(saved: AccountAddress) {
+      const isKnown = addresses?.some(({ id }) => id === saved.id);
+      const next = isKnown ? addresses?.map((address) => (address.id === saved.id ? saved : address)) : [...(addresses ?? []), saved];
+
+      writeAddressStore(saved.isDefault ? withDefault(next ?? [], saved.id) : (next ?? []));
+    },
   };
 }
 

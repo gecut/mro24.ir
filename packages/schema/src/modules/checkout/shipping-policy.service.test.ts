@@ -4,10 +4,9 @@ import test from "node:test";
 import {
   availableShippingMethods,
   courierRingFee,
-  deliveryArea,
   freeShippingGap,
+  isInCity,
   needsAddressPoint,
-  resolveProvinceCode,
   type ShippingContext,
   shippingCost,
   type ShippingRule,
@@ -25,7 +24,6 @@ const rule: ShippingRule = {
   paymentMode: "prepaid",
   price: 50_000,
   provider: "courier",
-  provinces: [],
   sortOrder: 0,
 };
 
@@ -36,7 +34,6 @@ const context: ShippingContext = {
   hasAddress: true,
   itemCount: 1,
   point: null,
-  provinceCode: null,
 };
 
 // Shop at Tehran; a point ~1.1 km north is within a 2 km ring, ~2.3 km north is within 5 km only.
@@ -54,26 +51,12 @@ const far = { lat: 35.8, lng: 51.4 };
 
 const ids = (methods: ShippingRule[]) => methods.map((method) => method.id);
 
-test("a province typed with Arabic letters and double spaces resolves to the same code", () => {
-  assert.equal(resolveProvinceCode("آذربایجان شرقی"), "east-azerbaijan");
-  assert.equal(resolveProvinceCode(" آذربايجان  شرقي "), "east-azerbaijan");
-  assert.equal(resolveProvinceCode("ناکجا"), null);
-});
-
-test("a province written with a leading «استان» word resolves", () => {
-  assert.equal(resolveProvinceCode("استان تهران"), "tehran");
-});
-
-test("a method limited to a province is offered there and nowhere else", () => {
-  const limited: ShippingRule = { ...rule, id: 2, provinces: ["tehran"] };
-  assert.deepEqual(ids(availableShippingMethods([limited], { ...context, provinceCode: "tehran" })), [2]);
-  assert.deepEqual(ids(availableShippingMethods([limited], { ...context, provinceCode: "east-azerbaijan" })), []);
-});
-
-test("an unresolved province keeps only methods without a province list", () => {
-  const limited: ShippingRule = { ...rule, id: 2, provinces: ["tehran"] };
-  const open = { ...rule, id: 3 };
-  assert.deepEqual(ids(availableShippingMethods([limited, open], { ...context, provinceCode: null })), [3]);
+test("a city is found alone or in front of its quarter, however it is written", () => {
+  for (const written of ["تهران", "تهران، سعادت‌آباد", "تهران - ونک", "شهر تهران سعادت آباد", "تهران,نارمک"]) {
+    assert.equal(isInCity(written, "تهران"), true, written);
+  }
+  assert.equal(isInCity("اسلام شهر، مهدیه", "اسلام‌شهر"), true);
+  for (const written of ["", "سعادت‌آباد", "کرج، خیابان تهران", "تهرانپارس"]) assert.equal(isInCity(written, "تهران"), false, written);
 });
 
 test("inactive methods are not offered", () => {
@@ -119,7 +102,7 @@ test("without any threshold the price applies and there is no gap", () => {
 
 test("the method threshold overrides the global one", () => {
   const context: ShippingContext = {
-    city: null, discountedSubtotal: 900_000, globalFreeThreshold: 500_000, hasAddress: true, itemCount: 1, point: null, provinceCode: null,
+    city: null, discountedSubtotal: 900_000, globalFreeThreshold: 500_000, hasAddress: true, itemCount: 1, point: null,
   };
   assert.equal(shippingCost({ ...rule, freeAbove: 1_000_000, price: 60_000 }, context), 60_000);
   assert.equal(shippingCost({ ...rule, freeAbove: null, price: 60_000 }, context), 0);
@@ -150,35 +133,14 @@ test("a method limited to cities is offered there, however the customer types th
   assert.deepEqual(offered(null), []);
 });
 
-test("a method limited to a province and to cities needs both", () => {
-  const limited: ShippingRule = { ...rule, cities: ["کرج"], provinces: ["alborz"], };
-
-  assert.deepEqual(ids(availableShippingMethods([limited], { ...context, city: "کرج", provinceCode: "alborz", })), [1]);
-  assert.deepEqual(ids(availableShippingMethods([limited], { ...context, city: "کرج", provinceCode: "tehran", })), []);
-});
-
 test("without an address only a pickup is offered, and its area counts for nothing", () => {
-  const pickup: ShippingRule = { ...rule, cities: ["کرج"], id: 2, provider: "pickup", provinces: ["alborz"], };
+  const pickup: ShippingRule = { ...rule, cities: ["کرج"], id: 2, provider: "pickup", };
   const nowhere: ShippingContext = { ...context, hasAddress: false, };
 
   assert.deepEqual(ids(availableShippingMethods([rule, pickup], nowhere)), [2]);
-  assert.deepEqual(ids(availableShippingMethods([rule, pickup], { ...context, city: "تهران", provinceCode: "tehran", })), [1, 2]);
+  assert.deepEqual(ids(availableShippingMethods([rule, pickup], { ...context, city: "تهران", })), [1, 2]);
   // The limits of the order itself still hold.
   assert.deepEqual(ids(availableShippingMethods([{ ...pickup, minimumOrderAmount: 900_000, }], nowhere)), []);
-});
-
-test("the delivery area is the cities of the active deliveries", () => {
-  const courier: ShippingRule = { ...rule, cities: ["کرج", "تهران"], };
-  const second: ShippingRule = { ...rule, cities: ["كرج", "اسلام‌شهر"], id: 2, };
-
-  assert.deepEqual(deliveryArea([courier, second]), { cities: ["اسلام‌شهر", "تهران", "کرج"], isClosed: true, });
-  assert.deepEqual(deliveryArea([courier, { ...rule, id: 3, }])?.isClosed, false);
-});
-
-test("no limited delivery leaves no area: an inactive one and a pickup count for nothing", () => {
-  assert.equal(deliveryArea([]), null);
-  assert.equal(deliveryArea([rule]), null);
-  assert.equal(deliveryArea([rule, { ...rule, active: false, cities: ["کرج"], }, { ...rule, cities: ["کرج"], provider: "pickup", }]), null);
 });
 
 test("courierRingFee returns the smallest covering ring, or null beyond the last ring", () => {
@@ -195,10 +157,10 @@ test("a zoned courier is offered only when the address point falls in a ring", (
   assert.deepEqual(ids(availableShippingMethods([zoned], { ...context, point: null })), []);
 });
 
-test("a zoned courier ignores its city and province list and uses the point instead", () => {
-  const zoned: ShippingRule = { ...rule, cities: ["کرج"], courierZones: zones, provinces: ["alborz"] };
+test("a zoned courier ignores its city list and uses the point instead", () => {
+  const zoned: ShippingRule = { ...rule, cities: ["کرج"], courierZones: zones };
 
-  assert.deepEqual(ids(availableShippingMethods([zoned], { ...context, city: "تهران", point: near, provinceCode: "tehran" })), [1]);
+  assert.deepEqual(ids(availableShippingMethods([zoned], { ...context, city: "تهران", point: near })), [1]);
 });
 
 test("a zoned courier charges the fee of the ring the point falls in", () => {
@@ -220,10 +182,6 @@ test("rings that stay on a method after it became a pickup charge nothing", () =
 
   assert.equal(shippingCost(pickup, { ...context, point: near }), 0);
   assert.deepEqual(ids(availableShippingMethods([pickup], { ...context, point: far })), [1]);
-});
-
-test("a city list behind the rings closes no city", () => {
-  assert.equal(deliveryArea([{ ...rule, cities: ["کرج"], courierZones: zones }]), null);
 });
 
 test("only an address without a point waits for one, and only while a courier with rings fits the order", () => {

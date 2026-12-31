@@ -2,27 +2,27 @@ import type { Metadata } from "next";
 
 import { Suspense } from "react";
 
-import { getArticle, getStorefrontSeoSite } from "@/modules/content/server";
+import { getArticle } from "@/modules/content/server";
 import { articleJsonLd, articleMetadata, getSeoSite } from "@/shared/lib/server";
 import { JsonLdScript } from "@/shared/ui/server";
 
-import { BlogPostPage } from "./post.page.server";
+import { ArticleSkeleton } from "./_detail.skeleton";
+import { ArticlePage } from "./detail.page.server";
 
-type BlogRouteProps = { params: Promise<{ slug: string }> };
+type ArticleRouteProps = { params: Promise<{ slug: string }> };
 
-export async function generateArticleDetailRouteMetadata({
-  params,
-}: BlogRouteProps): Promise<Metadata> {
+export async function generateArticleDetailRouteMetadata({ params }: ArticleRouteProps): Promise<Metadata> {
   const { slug } = await params;
   const article = await getArticle(slug);
 
-  if (!article) return {};
-
-  // Metadata takes `getSeoSite` (no sameAs needed); the JSON-LD below takes `getStorefrontSeoSite` for the sameAs. Do not swap them.
-  return articleMetadata(article, await getSeoSite());
+  return article ? articleMetadata(article, await getSeoSite()) : {};
 }
 
-export function ArticleDetailRoutePage(props: BlogRouteProps) {
+async function ArticleContent({ params }: ArticleRouteProps) {
+  return <ArticlePage slug={(await params).slug} />;
+}
+
+export function ArticleDetailRoutePage(props: ArticleRouteProps) {
   return (
     <>
       <Suspense fallback={null}>
@@ -31,11 +31,13 @@ export function ArticleDetailRoutePage(props: BlogRouteProps) {
           load={async ({ slug }) => {
             const article = await getArticle(slug);
 
-            return article && articleJsonLd(article, await getStorefrontSeoSite());
+            return article && articleJsonLd(article, await getSeoSite());
           }}
         />
       </Suspense>
-      <BlogPostPage {...props} />
+      <Suspense fallback={<ArticleSkeleton />}>
+        <ArticleContent {...props} />
+      </Suspense>
     </>
   );
 }

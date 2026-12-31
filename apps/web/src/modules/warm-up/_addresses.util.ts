@@ -5,12 +5,11 @@ import { match, P } from "ts-pattern";
  * CMS, so its menu and footer are neutral until somebody asks for the page once.
  */
 const frameAddresses = [
-  "/shop/results", "/blogs/results", "/cart", "/checkout", "/payment/result",
-  "/profile", "/profile/orders", "/profile/orders/0", "/profile/addresses", "/profile/wish-list", "/profile/notifications",
+  "/shop/results", "/cart", "/checkout", "/payment/result", "/profile",
 ];
 
 /** Public pages that the sitemap leaves out. */
-const legalAddresses = ["/privacy", "/returns", "/terms"];
+const legalAddresses = ["/privacy", "/terms"];
 
 const productLimit = 150;
 const articleLimit = 30;
@@ -54,11 +53,10 @@ export function changedAddresses(tags: readonly string[], known: KnownPages): st
     })
     .with(P.string.startsWith("product-card:"), () => ["/", ...known.knownListings(nameIn(tag))])
     .with(P.string.startsWith("article:"), () => [slugAddress(nameIn(tag), "/blogs")])
-    .with(P.string.startsWith("page:"), () => [slugAddress(nameIn(tag), "")])
-    .with(P.union("storefront", "products", "categories", "brands", "tags"), () => ["/", "/shop", ...known.knownListings()])
+    .with(P.union("storefront", "products", "categories", "brands"), () => ["/", "/shop", ...known.knownListings()])
     .with(P.union("articles", "article-categories"), () => ["/", "/blogs"])
-    .with(P.union("faqs", "global:home-page"), () => ["/"])
-    .with(P.union("navigation", "contact-channels", "store-settings"), () => ["/", "/shop", "/blogs"])
+    .with(P.union("faqs", "global:home-page", "testimonials"), () => ["/"])
+    .with(P.union("contact-info", "store-settings"), () => ["/", "/shop", "/blogs", "/contact"])
     .with("global:legal-pages", () => ["/", "/shop", ...legalAddresses])
     // Open input: a tag that no often visited page carries.
     .otherwise(() => []));

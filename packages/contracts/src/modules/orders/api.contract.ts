@@ -4,7 +4,7 @@ import * as z from "zod";
 
 import { pageInputSchema } from "../../shared/lib/index";
 import { refundDestinationInputSchema } from "../refunds/index";
-import { orderDetailSchema, orderReceiptSchema, orderSummarySchema } from "./projection.schema";
+import { orderDetailSchema, orderSummarySchema } from "./projection.schema";
 
 export const ordersApiContract = {
   cancel: oc.route({ method: "POST", path: "/orders/{orderId}/cancel", })
@@ -29,10 +29,6 @@ export const ordersApiContract = {
       totalPages: z.number().int()
         .nonnegative(),
     })),
-  /** Only for a paid order; any other order answers `CONFLICT`. */
-  receipt: oc.route({ method: "GET", path: "/orders/{orderId}/receipt", })
-    .input(z.object({ orderId: orderEntity.idSchema, }))
-    .output(orderReceiptSchema),
   submitRefundDestination: oc.route({ method: "POST", path: "/orders/{orderId}/refunds/{refundId}/destination", })
     .input(refundDestinationInputSchema.extend({
       orderId: orderEntity.idSchema,

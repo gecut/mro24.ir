@@ -21,6 +21,10 @@ export type PaymentResultQuery = {
 };
 
 export type PaymentResultCopy = {
+  /** The outcome in two words, above the title. */
+  badge: string;
+  /** The same order may be paid again after this outcome. */
+  canRetry: boolean;
   description: string;
   title: string;
   tone: "danger" | "success" | "warning";
@@ -63,34 +67,47 @@ function rejectionSentence(reason: null | PaymentRejectionReason): string {
     .exhaustive();
 }
 
-export function paymentResultCopy(result: PaymentResultQuery): PaymentResultCopy {
+/** `orderNumber`: null when the shop could not say which order it is. */
+export function paymentResultCopy(result: PaymentResultQuery, orderNumber: null | string): PaymentResultCopy {
   return match<PaymentResultOutcome, PaymentResultCopy>(result.outcome)
     .with("succeeded", () => ({
-      description: "سفارش شما ثبت شده و وضعیت پرداخت آن در حساب کاربری به‌روزرسانی شد.",
-      title: "پرداخت با موفقیت تأیید شد",
+      badge: "سفارش ثبت شد",
+      canRetry: false,
+      description: "سفارش شما به بخش «سفارشات انجام شده» در داشبورد کاربری اضافه شد.",
+      title: orderNumber === null ? "سفارش شما با موفقیت ثبت گردید" : `سفارش شما با شماره ${orderNumber} با موفقیت ثبت گردید`,
       tone: "success",
     }))
     .with("cancelled", () => ({
-      description: "پرداخت لغو شد یا در درگاه کامل نشد. از صفحه سفارش می‌توانید دوباره تلاش کنید.",
+      badge: "پرداخت ناموفق",
+      canRetry: true,
+      description: "پرداخت لغو شد یا در درگاه کامل نشد. از داشبورد هم می‌توانید دوباره تلاش کنید.",
       title: "پرداخت انجام نشد",
       tone: "danger",
     }))
     .with("failed", () => ({
-      description: "درگاه پرداخت این تراکنش را تأیید نکرد. از صفحه سفارش می‌توانید دوباره تلاش کنید.",
+      badge: "پرداخت ناموفق",
+      canRetry: true,
+      description: "درگاه پرداخت این تراکنش را تأیید نکرد. از داشبورد هم می‌توانید دوباره تلاش کنید.",
       title: "پرداخت تأیید نشد",
       tone: "danger",
     }))
     .with("pending", () => ({
-      description: "نتیجه تا چند دقیقه دیگر در صفحه سفارش دیده می‌شود. لطفاً دوباره پرداخت نکنید.",
+      badge: "در حال بررسی",
+      canRetry: false,
+      description: "نتیجه تا چند دقیقه دیگر در داشبورد دیده می‌شود. لطفاً دوباره پرداخت نکنید.",
       title: "پرداخت در حال بررسی است",
       tone: "warning",
     }))
     .with("rejected", () => ({
+      badge: "پرداخت ناموفق",
+      canRetry: true,
       description: `${rejectionSentence(result.reason)} ${refundNotice}`,
       title: "پرداخت ثبت نشد",
       tone: "danger",
     }))
     .with("error", () => ({
+      badge: "نتیجه نامشخص",
+      canRetry: false,
       description: `اگر مبلغی از حساب شما کم شده و سفارش پرداخت‌شده نیست، ${refundNotice}`,
       title: "نتیجه پرداخت مشخص نشد",
       tone: "warning",

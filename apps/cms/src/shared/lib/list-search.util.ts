@@ -23,7 +23,7 @@ const orderSearchFields = [
 /** The fields that the search of a list names. */
 export const listSearchFields: Record<SearchableCollection, readonly string[]> = {
   customers: ["firstName", "lastName", "phone"],
-  inquiries: ["fullName", "phone", "email", "businessName"],
+  inquiries: ["fullName", "phone"],
   "order-returns": ["order.number", "customer.phone", "customer.firstName", "customer.lastName"],
   orders: orderSearchFields,
   "product-variants": ["sku", "barcodes", "title", "product.title"],

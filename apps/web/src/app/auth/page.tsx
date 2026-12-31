@@ -1,1 +1,1 @@
-export { SignInRoutePage as default } from "@/modules/auth";
+export { AuthRoutePage as default } from "@/modules/auth";

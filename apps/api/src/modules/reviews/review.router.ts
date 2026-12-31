@@ -1,14 +1,25 @@
-import { cms, customerCmsOptions, protectedProcedures, publicProcedures } from "@/shared/lib";
+import {
+  cms,
+  consumeRateLimit,
+  customerCmsOptions,
+  protectedProcedures,
+  publicProcedures,
+  requestClientIdentity
+} from "@/shared/lib";
 
 export const reviewRouter = {
   list: publicProcedures.reviews.list.handler(({ input, }) => cms.operations.reviews.listForProduct(input)),
-  submit: protectedProcedures.reviews.submit.handler(({ context, input, }) => cms.operations.reviews.submit(
-    {
-      body: input.body,
-      customer: context.session.userId,
-      product: input.productId,
-      rating: input.rating,
-      title: input.title,
-    }, customerCmsOptions(context)
+  submitForOrder: protectedProcedures.reviews.submitForOrder.handler(({ context, input, }) => cms.operations.reviews.submitForOrder(
+    { customerId: context.session.userId, ...input, }, customerCmsOptions(context)
   )),
+  // Nobody signs in for this form, so the address of the sender is the only limit.
+  submitForShop: publicProcedures.reviews.submitForShop.handler(({ context, errors, input, }) => {
+    if (!consumeRateLimit(
+      `shop-review:${requestClientIdentity(context)}`, 5, 60 * 60_000
+    )) {
+      throw errors.RATE_LIMITED();
+    }
+
+    return cms.operations.reviews.submitForShop(input);
+  }),
 };

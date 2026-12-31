@@ -9,6 +9,7 @@ import { useCart } from "@/modules/carts/features";
 import { usePaymentVisit } from "@/modules/orders/features";
 import { browserApi, readableApiError } from "@/shared/lib/client";
 
+import { clearCheckoutDraft } from "./_draft.service";
 import { type ConfirmedOrder, newPaymentIntent, type PaymentIntent, placeAndPay } from "./_place-and-pay.service";
 
 type CheckoutPaymentOptions = {
@@ -32,7 +33,7 @@ export function useCheckoutPayment({ confirmed, onPriceChanged, onRefused, setMe
   const comeBack = useCallback(() => {
     setUnpaidOrderId(intent.current?.placedOrderId ?? null);
     setMessage({
-      text: "سفارش شما ثبت شده است. اگر هنوز پرداخت نکرده‌اید، دوباره پرداخت را بزنید یا از صفحهٔ سفارش پرداخت کنید.",
+      text: "سفارش شما ثبت شده است. اگر هنوز پرداخت نکرده‌اید، دوباره پرداخت را بزنید یا از داشبورد پرداخت کنید.",
       tone: "warning",
     });
   }, [setMessage]);
@@ -49,7 +50,7 @@ export function useCheckoutPayment({ confirmed, onPriceChanged, onRefused, setMe
   async function pay() {
     if (isBusy()) return;
     if (confirmed === null) {
-      setMessage({ text: "نشانی و روش ارسال را انتخاب کنید.", tone: "danger" });
+      setMessage({ text: "آدرس و روش ارسال را انتخاب کنید.", tone: "danger" });
 
       return;
     }
@@ -57,7 +58,10 @@ export function useCheckoutPayment({ confirmed, onPriceChanged, onRefused, setMe
     setMessage(null);
     try {
       intent.current ??= newPaymentIntent();
-      const step = await placeAndPay(browserApi, intent.current, confirmed, () => void refreshCart());
+      const step = await placeAndPay(browserApi, intent.current, confirmed, () => {
+        clearCheckoutDraft();
+        void refreshCart();
+      });
 
       await match(step)
         // The button stays pending while the browser leaves the page.
@@ -65,7 +69,7 @@ export function useCheckoutPayment({ confirmed, onPriceChanged, onRefused, setMe
         .with({ kind: "payment-not-started" }, ({ orderId }) => {
           setUnpaidOrderId(orderId);
           setMessage({
-            text: "سفارش شما ثبت شد، اما درگاه پرداخت باز نشد. دوباره پرداخت را بزنید یا بعداً از صفحهٔ سفارش پرداخت کنید.",
+            text: "سفارش شما ثبت شد، اما درگاه پرداخت باز نشد. دوباره پرداخت را بزنید یا بعداً از داشبورد پرداخت کنید.",
             tone: "warning",
           });
           end();
@@ -73,7 +77,7 @@ export function useCheckoutPayment({ confirmed, onPriceChanged, onRefused, setMe
         .with({ kind: "payment-refused" }, ({ orderId }) => {
           setUnpaidOrderId(orderId);
           setMessage({
-            text: "سفارش شما ثبت شده است، اما اکنون نمی‌توان آن را پرداخت کرد. وضعیت پرداخت را در صفحهٔ سفارش ببینید.",
+            text: "سفارش شما ثبت شده است، اما اکنون نمی‌توان آن را پرداخت کرد. وضعیت پرداخت را در داشبورد ببینید.",
             tone: "warning",
           });
           end();

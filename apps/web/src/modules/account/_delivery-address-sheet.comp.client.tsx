@@ -1,78 +1,111 @@
 "use client";
 
 import { Button } from "@heroui/react";
-import { cn } from "@heroui/styles";
 import { MapPoint, MapPointAdd } from "@solar-icons/react-perf/category/map/Linear";
 import { CheckCircle } from "@solar-icons/react-perf/category/ui/Linear";
+import { UserRounded } from "@solar-icons/react-perf/category/users/Linear";
+import Link from "next/link";
 
-import { DrawerSheet, LinkButton, StatusRegion } from "@/shared/ui";
+import { useAccountGate } from "@/shared/lib/client";
+import { BottomSheet } from "@/shared/ui";
 
 import type { DeliveryAddress } from "./delivery-address.feature.client";
 
 export type DeliveryAddressSheetProps = {
   delivery: DeliveryAddress;
+  hasMap: boolean;
   isOpen: boolean;
+  onAdd: () => void;
   onClose: (options?: { isNavigating?: boolean }) => void;
 };
 
-/** The addresses of the member as one list to choose from. The choice is the default address of the account. */
-export function DeliveryAddressSheet({ delivery, isOpen, onClose }: DeliveryAddressSheetProps) {
-  const { addresses, choose, notice, pendingId } = delivery;
+const noteClass = "rounded-xl bg-default/60 p-4 text-xs leading-relaxed text-muted";
+
+function AddressChoices({ delivery, onClose }: Pick<DeliveryAddressSheetProps, "delivery" | "onClose">) {
+  const { addresses, choose, current, isMember } = delivery;
+
+  if (!isMember) return <div className={noteClass}>برای مشاهده، انتخاب و ثبت آدرس‌های تحویل، ابتدا وارد حساب کاربری خود شوید.</div>;
+  if (addresses === null) return <div className={noteClass} role="status">در حال دریافت آدرس‌ها...</div>;
+  if (addresses.length === 0) return <div className={noteClass}>هنوز آدرسی ثبت نکرده‌اید. می‌توانید از دکمه زیر آدرس جدید اضافه کنید.</div>;
 
   return (
-    <DrawerSheet
-      description="سفارش بعدی به این نشانی فرستاده می‌شود."
-      footer={
-        <LinkButton
-          className="w-full"
-          href="/profile/addresses"
-          onClick={() => onClose({ isNavigating: true })}
-        >
-          <MapPointAdd aria-hidden="true" className="size-4.5" />
-          ثبت و ویرایش نشانی‌ها
-        </LinkButton>
-      }
-      icon={<MapPoint className="size-5" />}
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
-      open={isOpen}
-      title="انتخاب نشانی تحویل"
-    >
-      <div className="grid gap-2 px-4 pb-4 sm:px-6">
-        {addresses?.length === 0 ? (
-          <p className="bg-surface-secondary rounded-soft type-body text-muted p-4">
-            هنوز نشانی‌ای ثبت نکرده‌اید. اولین نشانی را در داشبورد ثبت کنید.
-          </p>
-        ) : null}
-        {addresses === null ? <p className="type-body text-muted p-4">در حال خواندن نشانی‌ها…</p> : null}
-        {addresses?.map((address) => (
-          <Button
+    <div className="space-y-2">
+      {addresses.map((address) => {
+        const isActive = address.id === current?.id;
+
+        return (
+          <button
             key={address.id}
-            aria-pressed={address.isDefault}
-            className={cn(
-              "h-auto w-full justify-between gap-3 px-3.5 py-3 text-start whitespace-normal",
-              address.isDefault ? "bg-accent text-accent-foreground" : "bg-surface-secondary text-foreground",
-            )}
-            isPending={pendingId === address.id}
-            onPress={async () => {
-              if (await choose(address.id)) onClose();
+            aria-pressed={isActive}
+            className={`flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg p-3 text-right transition-colors ${
+              isActive ? "bg-primary text-primary-foreground" : "bg-default/60 text-foreground hover:bg-default/30"
+            }`}
+            onClick={() => {
+              void choose(address, "آدرس تحویل انتخاب شد");
+              onClose();
             }}
-            variant="ghost"
+            type="button"
           >
-            <span className="grid min-w-0 gap-0.5">
-              <span className="type-body truncate font-semibold">
-                {address.label || address.receiverName}، {address.city}
-              </span>
-              <span className={cn("type-caption line-clamp-1 font-normal", !address.isDefault && "text-muted")}>
-                {address.fullAddress}
-              </span>
-            </span>
-            {address.isDefault ? <CheckCircle aria-hidden="true" className="size-5 shrink-0" /> : null}
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-xs font-black">{address.label ? `${address.label} — ${address.city}` : address.city}</p>
+              <p className={`line-clamp-1 text-[11px] ${isActive ? "text-primary-foreground/85" : "text-muted"}`}>{address.addressLine}</p>
+            </div>
+            {isActive ? <CheckCircle className="shrink-0 text-primary-foreground" size={18} /> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The addresses to deliver to, from the header of every page. */
+export function DeliveryAddressSheet({ delivery, hasMap, isOpen, onAdd, onClose }: DeliveryAddressSheetProps) {
+  const openAccountGate = useAccountGate();
+
+  return (
+    <BottomSheet
+      closeAriaLabel="بستن انتخابگر آدرس"
+      description="آدرس ارسال سفارش‌های هایپرمارکتی خود را انتخاب کنید."
+      footer={
+        delivery.isMember ? (
+          <div className="flex w-full flex-col gap-2">
+            <Button className="rounded-lg text-xs font-bold" fullWidth onPress={onAdd} size="md" variant="primary">
+              <MapPointAdd size={16} />
+              {hasMap ? "ثبت آدرس جدید روی نقشه" : "ثبت آدرس جدید"}
+            </Button>
+            <Link
+              className="flex min-h-10 w-full items-center justify-center rounded-lg bg-default/40 px-4 py-2 text-xs font-bold text-foreground transition-colors hover:bg-default/60"
+              href="/profile?tab=addresses"
+              onClick={() => onClose({ isNavigating: true })}
+            >
+              مدیریت آدرس‌ها در داشبورد
+            </Link>
+          </div>
+        ) : (
+          <Button
+            className="rounded-lg text-xs font-bold"
+            fullWidth
+            onPress={() => {
+              onClose();
+              openAccountGate({ reason: "برای مشاهده و ثبت آدرس‌های تحویل، وارد حساب کاربری خود شوید." });
+            }}
+            size="md"
+            variant="primary"
+          >
+            <UserRounded size={16} />
+            ورود برای مدیریت آدرس‌ها
           </Button>
-        ))}
-        <StatusRegion message={notice} />
-      </div>
-    </DrawerSheet>
+        )
+      }
+      icon={<MapPoint size={18} />}
+      isOpen={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      size="sm"
+      title="انتخاب آدرس تحویل"
+    >
+      <AddressChoices delivery={delivery} onClose={onClose} />
+    </BottomSheet>
   );
 }

@@ -1,6 +1,6 @@
 import { relationId } from "@/shared/lib";
 
-import type { Category, Tag } from "../../generated/payload-types";
+import type { Category } from "../../generated/payload-types";
 
 import { toMedia } from "./media.mapper";
 
@@ -17,8 +17,4 @@ export function toCatalogCategory(category: Category, requestURL?: string) {
     slug: category.slug,
     title: category.title,
   };
-}
-
-export function toCatalogTag(tag: Tag) {
-  return { group: tag.group, id: tag.id, slug: tag.slug, title: tag.title, };
 }

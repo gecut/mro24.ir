@@ -20,9 +20,9 @@ const signed = await rpc("auth/verifyOtp", { challengeToken, code: "111111", pho
 if (signed.requiresProfileCompletion) await rpc("customers/completeProfile", { firstName: "آزمون", lastName: "خرید" });
 const { readFileSync, writeFileSync } = await import("node:fs");
 const rows = readFileSync(process.argv[3], "utf8").trim().split("\n").map((l) => l.split(":").map(Number)), ids = rows.map(([v]) => v), products = rows.map(([, p]) => p);
-const base = { city: "تهران", province: "تهران", plaque: "۱۰", postalCode: "1234567890", phone, recipientPhone: phone, receiverName: "آزمون خرید", recipientFirstName: "آزمون", recipientLastName: "خرید" };
-const address = await rpc("customers/createAddress", { ...base, label: "خانه", addressLine: "خیابان آزادی، نرسیده به میدان انقلاب، کوچه نمونه، ساختمان شماره ۱۲", fullAddress: "خیابان آزادی" });
-await rpc("customers/createAddress", { ...base, label: "محل کار", addressLine: "خیابان ولیعصر، پلاک ۲۰", fullAddress: "خیابان ولیعصر" });
+const base = { city: "تهران" };
+const address = await rpc("customers/createAddress", { ...base, label: "خانه", addressLine: "خیابان آزادی، نرسیده به میدان انقلاب، کوچه نمونه، ساختمان شماره ۱۲" });
+await rpc("customers/createAddress", { ...base, label: "محل کار", addressLine: "خیابان ولیعصر، پلاک ۲۰" });
 await rpc("cart/clear");
 for (const i of [3, 7]) await rpc("cart/setItem", { quantity: 2, variantId: ids[i] });
 const preview = await rpc("checkout/preview", { addressId: address.id });
