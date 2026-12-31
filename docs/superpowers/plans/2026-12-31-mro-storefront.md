@@ -192,6 +192,7 @@ One quick pass per module in the browser, on imported data or a separate `demo` 
 | Date | Decision | Reason |
 | --- | --- | --- |
 | 2026-12-31 | `.enola/hooks.json` stays uncommitted | A hook of the machine writes it at every session start |
+| 2026-12-31 | Test purchases use the sandbox of Zibal, not the mock gateway | The API pays only with a `zibal` method, and changing that is no approved feature |
 | 2026-12-31 | The speed comparison of phase 4 measures "before" again, from a worktree of the baseline commit | `STOREFRONT-PERFORMANCE.md` allows only numbers of the same day and machine |
 
 ## Log
@@ -199,3 +200,27 @@ One quick pass per module in the browser, on imported data or a separate `demo` 
 ### Phase 0
 
 Machine: macOS, 8 GB, Node 25.9 (the engines name 22, 24 and 26; CI uses 24.24.0), Bun 1.4.4 (CI 1.4.5), PostgreSQL 17.2.
+
+Source: the unchanged template copy (local tag `mro-baseline`).
+
+| Check | Result |
+| --- | --- |
+| `env:check`, `env:audit`, `check-types`, `lint`, `check-workspace-boundaries`, `check-cycles`, `check-payload-schema-coverage`, `check-nexload-adoption`, `check-doctrine-names`, `check-design-tokens`, `brand:check`, `assets:check` | exit 0 each |
+| Unit and integration tests | 0 failures: api 232, cms 1,601 (3 skipped), web 1,402, contracts 80, observability 17, schema 251 |
+| `pnpm build:ci` | exit 0, 65 s |
+| Browser tests on the rig, testing build | 53 passed |
+| Speed on the rig, build `before` | Pages, priorities and navigation measured. Load, memory and deploy **not measured**: `measure.mjs` reads the memory from `/proc`, which macOS does not have, and stops there |
+| Test purchase | Order `NX-00001033`, 1,498,000 Toman, went from `placed` to `paid` through the sandbox of Zibal (merchant `zibal`, no money moves). The gateway showed 14,980,000 Rial, so the change of unit is right |
+
+Speed of the phone, middle value of the runs. Phase 4 measures "before" again on its own day.
+
+| Page | First paint, ms | Largest paint, ms | Interaction, ms | Layout shift | HTML, KB | Scripts, KB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Home | 2,244 | 2,744 | 144 | 0 | 31 | 489 |
+| Listing | 2,468 | 2,816 | 120 | 0 | 29 | 544 |
+| Category | 2,464 | 2,856 | 120 | 0 | 26 | 544 |
+| Product | 2,476 | 2,812 | 120 | 0 | 26 | 552 |
+| Article | 2,020 | 2,368 | 128 | 0 | 20 | 451 |
+| Cart | 2,256 | 2,324 | 120 | 0 | 16 | 509 |
+
+What the purchase taught: `payments.createAttempt` takes only a method of the type `zibal`, and a test pins that. The mock gateway can be stored, but the storefront never pays with it, so a local purchase needs the sandbox and the network.
