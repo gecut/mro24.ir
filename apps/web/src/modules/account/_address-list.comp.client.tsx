@@ -2,6 +2,7 @@
 
 import { Button } from "@heroui/react";
 import { cn } from "@heroui/styles";
+import { MapPoint } from "@solar-icons/react-perf/category/map/Linear";
 import { Pen } from "@solar-icons/react-perf/category/messages/Linear";
 import { CheckCircle, TrashBinTrash } from "@solar-icons/react-perf/category/ui/Linear";
 
@@ -90,7 +91,7 @@ export function AddressList({
         </ul>
       ) : (
         <EmptyState
-          icon={<CheckCircle className="size-8" />}
+          icon={<MapPoint className="size-8" />}
           action={
             <Button onPress={onAdd} variant="primary">
               افزودن نشانی

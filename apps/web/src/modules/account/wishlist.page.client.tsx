@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@heroui/react";
-import { CheckCircle } from "@solar-icons/react-perf/category/ui/Linear";
+import { Heart } from "@solar-icons/react-perf/category/like/Linear";
 import { useState } from "react";
 
 import { ProductCard } from "@/modules/catalog";
@@ -54,7 +54,7 @@ export function WishlistPage({ initial }: { initial: WishlistProduct[] }) {
         </ul>
       ) : (
         <EmptyState
-          icon={<CheckCircle className="size-8" />}
+          icon={<Heart className="size-8" />}
           action={
             <LinkButton href="/shop" size="lg">
               مشاهده محصولات

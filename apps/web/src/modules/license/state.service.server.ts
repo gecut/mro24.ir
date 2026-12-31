@@ -61,12 +61,14 @@ export function advanceLicenseState(now: number, value?: number): LicenseState {
 
 /**
  * Whether the notice stands in place of the shop. A cached read with the tag of the whole storefront: it gives that tag to
- * every page, also to one that reads nothing from the CMS, such as the login, so a new state clears all of them.
+ * every page, also to one that reads nothing from the CMS, such as the login, so a new state clears all of them. It
+ * never expires before the page around it: a page that expired is rendered while the visitor waits, and that is an error
+ * page while the CMS is down.
  */
 export async function isShopSuspended(): Promise<boolean> {
   "use cache";
 
-  cacheLife("content");
+  cacheLife("max");
   cacheTag(CACHE_TAGS.storefront);
 
   return licenseMemory().applied.kind === "suspend";
