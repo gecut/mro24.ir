@@ -852,21 +852,21 @@
    * Home hero cutouts: on load each one moves in from its own side (`data-enter`: the inline end or
    * start) and settles, 900ms on the strong ease-out, the second 120ms behind the first.
    * `translate`, not `transform`: the float keyframes own `transform` on the inner element, and the
-   * tilt classes own `rotate`. Below lg the way is short and the start is almost clear, never
-   * outside of the screen and never 0: the browser counts the largest picture of the page only when
-   * it paints a visible one, and otherwise waits for the next paint, seconds later on a phone. From
-   * lg they come from the side of the screen. Reduced motion: a fade only.
+   * tilt classes own `rotate`. Below lg they only move a short way and stand there fully visible from
+   * the first paint: they are the largest picture of the page, and a visitor on a slow phone must
+   * see it at once. From lg they fade in from the side of the screen. Reduced motion: no movement.
    */
   .hero-cutout-enter {
     /* Inline end is the physical left in RTL. */
     --cutout-side: -1;
+    --cutout-from: 1;
     --cutout-way: 2rem;
     transition:
       translate 900ms var(--ease-standard),
       opacity 500ms var(--ease-standard);
 
     @starting-style {
-      opacity: 0.01;
+      opacity: var(--cutout-from);
       translate: calc(var(--cutout-side) * var(--cutout-way)) 0;
     }
 
@@ -884,6 +884,7 @@
     }
 
     @media (width >= 64rem) {
+      --cutout-from: 0;
       --cutout-way: 60vw;
     }
 
