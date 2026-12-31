@@ -201,18 +201,107 @@ Surfaces of DEMO and their counterpart here. "Closed" says that the row was comp
 
 **Done when:** every row of the table is closed, screenshots at 390, 768 and 1440 px beside DEMO show no unexplained difference, the unit and browser tests pass, and the rig shows no regression against phase 0 that this plan does not explain.
 
-### Handover to the cloud, after phase 4
+#### State of phase 4 at the move
 
-The owner decided on 2026-12-31: work stops after phase 4. The owner moves the session to the cloud, which pushes this branch to the public repository, and phases 5 to 8 run there after the owner says "continue". Before the stop:
+An empty "Closed" cell in the table is open work. In detail:
 
-- [ ] Phase 4 is committed with green checks and its results stand here.
-- [ ] A section "Continue in the cloud" here: how to rebuild the environment on a clean Linux machine (PostgreSQL, migrations, seed, test stack), the names of the environment variables without values, and the remaining steps that need the owner's Mac, DEMO, PRODUCTS, or access to Zibal or Neshan.
-- [ ] The scripts that phases 5 to 8 need stand in the repository, without secrets and without paths of the owner's Mac.
-- [ ] What phases 5 to 8 still need from DEMO is written here.
-- [ ] Every commit that a push would publish is checked for secrets, purchase prices, extracts of PRODUCTS and the Peyda font files. A find is reported with file and commit; history is rewritten only after a yes of the owner.
-- [ ] The working tree is clean; the change of `.enola/hooks.json` is discarded. The local servers are stopped. Nothing is pushed.
+| Rows | State | What is left |
+| --- | --- | --- |
+| Home: slider, categories, offers, products, about, best sellers, articles, FAQ | Half done: coded, unit tests pass, seen once at 390 and 1440 px | Compare closely, look at 768 px, a shop without slides, sections without data. `CategoryShowcase` as a strip on the shop page |
+| `LiveSearchBar` | Open | Rows and sheet of `search`. The old side space of 1.5rem stands in `_category-tiles.comp.tsx` and `_sheet-field.comp.client.tsx` |
+| `AuthFlow`, `AuthModal` | Open | Logo in the middle, «ورود به مستر اُ», one grey field with a green ring, a wide main button |
+| Dashboard | Open | Overview, orders, addresses, wishlist, profile |
+| Articles list and article | The card is done, the pages are open | Filter panel in grey with chips and search; two columns on the phone, three on the desktop; the article on a grey panel; skeletons like the new card |
+| Contact | Open | A panel with the channels beside a panel with the form |
+| Skeletons, breadcrumb, toast, empty states | Open | |
+| Pages that DEMO lacks | Open | Payment result, order detail, receipt, returns, notifications, legal pages, password reset, errors |
 
-In the cloud: read this plan, rebuild the environment, run the checks once and compare them with the results here, then go on with phase 5. Commits and pushes go to `feat/mro-storefront` only. Every other hard stop still holds.
+Not run since the look changed: the browser tests, the rig, `check-cycles` and `check-workspace-boundaries`, photos at 768 px and photos of the account. The unit tests, types, lint, design tokens and a production build of `apps/web` pass.
+
+Differences from DEMO that are decided:
+
+- The phone shell holds below `lg`. The bottom navigation has home, products, cart and account.
+- One checkout page instead of two steps, and green is the only colour of a choice there.
+- No breadcrumb on the cart. No OpenStreetMap in place of a Neshan map that fails.
+- The category chips of the home page are links, not tabs: the home page has no products for each category.
+- Every question of the FAQ has the same icon. Texts of 11 px in DEMO have 12 px here.
+- Article cards show no reading time, because the list has no data for it.
+- Claims, testimonials, the review form of the shop, invented numbers and contact details of DEMO are left out.
+- The archive runs with Vazirmatn. Without the Peyda files the shop does too, so the two still compare; a line may break elsewhere than in the approved demo.
+
+Left-overs to clean before phase 4 closes:
+
+- `embla-carousel-autoplay` in `apps/web/package.json` has no user any more. `data-on-hero` and `group-data-[on-hero=true]` in `site-chrome` have none either.
+- `apps/cms/scripts/seed/site-globals.ts` still holds sentences of the template that are claims about a shop.
+- The browser tests in `apps/web/e2e` expect the old look: a press on a card now opens a sheet, the phone header has no cart button, there are two `input[name="q"]`, the menu has other selectors, adding on a product page opens no cart dialog, and `data-mobile-purchase-bar` is gone.
+- `next dev` warns at `category-route.page.server.tsx` for `/shop/c/[slug]`. A hydration warning appeared once on `/checkout` right after a start and in none of five later loads.
+- Documents to bring up to date: `DESIGN-SYSTEM.md`, `DESIGN-SKILLS.md`, the colour rules in `AGENTS.md`, `NEW-SHOP.md`, `STOREFRONT-FEATURES.md`.
+
+### Continue in the cloud
+
+The owner moved the work to the cloud on 2026-12-31, before the end of phase 4. The rest of phase 4 and phases 5 to 8 run there. When the owner says "continue": read this plan, rebuild the environment, run the checks once and compare them with the log below, finish phase 4 against `docs/demo-archive`, then go on through phase 8.
+
+Commits and pushes go to `feat/mro-storefront` only. Every other hard stop holds: no pull request, no push to `main`, no image, no deploy, no real SMS or payment.
+
+#### Rebuild the environment
+
+A clean Linux machine needs Node 24.24.0, pnpm 10.26.0 (`corepack enable`), Bun 1.4.5, PostgreSQL 17 with `psql`, Python 3 and OpenSSL: the versions of `.github/workflows`. A local PostgreSQL gets the password `postgres`, or `STACK_PG` names another local server.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm --filter web exec playwright install --with-deps chromium
+pnpm build:deps
+bash scripts/stack/checks.sh build
+bash scripts/stack/env.sh mro_look
+bash scripts/stack/shop.sh mro_look
+bash scripts/stack/stack.sh up cmsdev api webdev media
+```
+
+[scripts/stack/README.md](../../../scripts/stack/README.md) has the rest: pictures, a signed-in customer, the rig, a purchase. On Linux the rig measures load, memory and deploy too. "Before" is measured on the same day from a worktree of `6885094`, the commit of `main` where this branch starts; the tag `mro-baseline` is not pushed.
+
+Good to know:
+
+- The seed `demo` writes the service account that `apps/api` needs. A shop that was seeded with `essential` has none, and the cart answers with an error until a row in `service-accounts` holds the key with the scopes `catalog:read`, `content:read`, `commerce:write` and `payments:verify`.
+- `payments.createAttempt` pays only with a method of the type `zibal`. `buy.mjs` makes one in sandbox mode.
+- `next build` of the CMS ends with 0 even when the panel config fails: read its output.
+- A one-time script for the CMS imports `./src/payload.config` and runs with `bash scripts/stack/cms-env.sh <database> pnpm payload run <file>`. Delete it afterwards.
+
+The network has to reach the npm registry, GitHub, `fonts.googleapis.com` and `fonts.gstatic.com` (the builds load Vazirmatn), the browser download of Playwright, and for a real map or a real test purchase the hosts of Neshan and `gateway.zibal.ir`.
+
+#### Compare with DEMO
+
+[docs/demo-archive](../../demo-archive/README.md) says how to build it. Then:
+
+```bash
+bash scripts/stack/stack.sh up demo
+FULL=1 node scripts/stack/shot.cjs .stack/demo http://127.0.0.1:4173 390,768,1440 home=/ auth=/auth/ contact=/contact/
+node scripts/stack/pair.cjs .stack/pair.png 2000 .stack/now/home-390.png .stack/demo/home-390.png
+```
+
+`STEPS=$PWD/scripts/stack/steps/demo.cjs` fills its cart and opens its sheets. The folder leaves the repository when phase 4 is closed.
+
+The business context and the data design of DEMO are not in the archive. What phases 5 to 8 need from them stands in this plan: the data mapping, the features and the review focus.
+
+#### Environment variables
+
+`env.sh` makes local values for all but the last three groups. No value belongs in Git.
+
+| Where | Names |
+| --- | --- |
+| CMS | `NODE_ENV`, `PORT`, `SITE_URL`, `WEB_URL`, `CDN_URL`, `DATABASE_URL`, `TEST_DATABASE_URL`, `PAYLOAD_SECRET`, `CUSTOMER_ASSERTION_SECRET`, `WEB_REVALIDATION_SECRET`, `PAYMENT_SERVICE_TOKEN`, `SMS_SERVICE_TOKEN`, `NEXLOAD_SEAL_PUBLIC_KEY`, `CMS_HEALTHCHECK_TOKEN`, `CMS_SEED_ADMIN_PASSWORD`, `CMS_SEED_SERVICE_API_KEY`, `CMS_TEST_OTP_ENABLED` |
+| API | `NODE_ENV`, `PORT`, `HOSTNAME`, `CMS_URL`, `CMS_SERVICE_AUTHORIZATION`, `CUSTOMER_ASSERTION_SECRET`, `API_SESSION_SECRET`, `API_ALLOWED_ORIGINS`, `API_TRUSTED_PROXY_HEADER`, `API_HEALTHCHECK_TOKEN`, `SESSION_COOKIE_DOMAIN`, `PUBLIC_WEB_URL`, `PAYMENT_CALLBACK_URL`, `PAYMENT_RESULT_URL`, `PAYMENT_SERVICE_TOKEN`, `SMS_SERVICE_TOKEN`, `NEXLOAD_SEAL_PRIVATE_KEY` |
+| Web | `PORT`, `SITE_URL`, `CMS_URL`, `API_INTERNAL_URL`, `NEXT_PUBLIC_API_URL`, `WEB_REVALIDATION_SECRET`, `WEB_WARM_UP`, `WEB_HEALTHCHECK_TOKEN` |
+| Neshan, from the owner | `NESHAN_WEB_KEY` (web, the map), `NESHAN_API_KEY` (API, the address of a point) |
+| Search, optional | `MEILISEARCH_URL`, `MEILISEARCH_API_KEY` |
+| Analytics, optional | `NEXT_PUBLIC_UMAMI_URL`, `NEXT_PUBLIC_UMAMI_WEBSITE_ID` |
+
+#### What needs the Mac of the owner, PRODUCTS or an account
+
+- **PRODUCTS** never goes to the cloud. The import and the stock sync were run with it in phase 3 and have tests with made-up rows. Phases 6 and 7 use the seed `demo`. Whatever needs the real 5,894 products is a step for the owner in the launch list: the import in production, the photos, the review of the brands and of the 11 rows with a bad barcode.
+- **Peyda**: the owner has the four files. [The README beside them](../../../apps/web/src/styles/fonts/README.md) says where they go before a production build. A last look at the shop with Peyda needs them.
+- **Neshan**: the map and the address of a point were seen only without a valid key. Both keys come from the owner.
+- **Zibal**: a sandbox purchase needs only the network. A real merchant code comes from the owner.
+- Local databases of the Mac, with the imported shop, stay there.
 
 ### Phase 5: features 7, 8, 9, 14, 15
 
@@ -260,7 +349,9 @@ One quick pass per module in the browser, on imported data or a separate `demo` 
 | 2026-12-31 | The speed comparison of phase 4 measures "before" again, from a worktree of the baseline commit | `STOREFRONT-PERFORMANCE.md` allows only numbers of the same day and machine |
 | 2026-12-31 | The icon stands on the brand green, not on the gold | White on gold has a contrast of 1.91, white on the green 5.09 |
 | 2026-12-31 | The rail of the panel is the dark green `#174d38` of DEMO, and the panel keeps its font | The font of the panel belongs to no visitor, and Peyda has no figures made for tables |
-| 2026-12-31 | Peyda in the weights 400, 600, 700 and 800 | These are the weights that DEMO uses |
+| 2026-12-31 | Peyda in the weights 400, 700, 800 and 900 | These are the weights of the type steps |
+| 2026-12-31 | The Peyda files stand outside the repository; without them the shop builds with Vazirmatn | The repository is public and the licence of Peyda does not allow that. Vazirmatn is free (OFL) and the panel uses it already |
+| 2026-12-31 | A cleaned copy of DEMO stands in `docs/demo-archive` until phase 4 is closed | The cloud cannot reach the private repository; the owner agreed to publish the copy |
 | 2026-12-31 | `ROADMAP.md` starts empty | Its entries were the plans of the template |
 | 2026-12-31 | The description of the shop does not name fruit | No group of the warehouse holds any |
 | 2026-12-31 | The pictures of the hero and of the about section are small images of DEMO, enlarged | No input has larger ones. The owner can replace them, and slides come from the panel |
@@ -277,6 +368,8 @@ One quick pass per module in the browser, on imported data or a separate `demo` 
 | 2026-12-31 | The model is named after the net content only when the name states exactly one, else «عددی» | A guess on 3,500 products would be wrong text in the shop |
 | 2026-12-31 | Brands are proposed in the report, not created | The first word of a name is often a kind of goods |
 | 2026-12-31 | The import does not touch products without `source` in the list of missing ones | Staff made them; the warehouse never knew them |
+| 2026-12-31 | The content security policy gets no host of the map | The policy of this copy names no `connect-src`, `img-src` or `worker-src`, so it blocks nothing of the map. Only `geolocation` opens, for the shop itself |
+| 2026-12-31 | The web key of Neshan goes from the server to the address form as a prop | A `NEXT_PUBLIC_` value is fixed in the image at build time; the owner sets this one at run time |
 
 ## Log
 
@@ -284,7 +377,7 @@ One quick pass per module in the browser, on imported data or a separate `demo` 
 
 Machine: macOS, 8 GB, Node 25.9 (the engines name 22, 24 and 26; CI uses 24.24.0), Bun 1.4.4 (CI 1.4.5), PostgreSQL 17.2.
 
-Source: the unchanged template copy (local tag `mro-baseline`).
+Source: the unchanged template copy (commit `6885094`, local tag `mro-baseline`).
 
 | Check | Result |
 | --- | --- |
@@ -312,7 +405,7 @@ What the purchase taught: `payments.createAttempt` takes only a method of the ty
 
 Every check of phase 0 again: exit 0. Tests: 3,583 pass, 0 fail. `pnpm build:ci`: exit 0. «فروشگاه نمونه» stands only in two tests, in `NEW-SHOP.md` and in this plan.
 
-**Open for the owner:** Peyda is a commercial font, and its files stand in a public repository. Confirm that the licence allows this before the first push, or name another font.
+The Peyda files stood in this phase's commit until the owner had them taken out of the history before the first push.
 
 ### Phase 2
 
@@ -345,5 +438,3 @@ Run on an empty shop with the seed level `essential`.
 - «دخانیات»: all drafts.
 - Tests: 20 of the command, 4 of the stock count.
 - Checks of phase 0: exit 0 each. Tests: 3,699 pass, 0 fail (api 247, cms 1,652, web 1,437, contracts 83, observability 17, schema 263). `pnpm build:ci`: exit 0.
-| 2026-12-31 | The content security policy gets no host of the map | The policy of this copy names no `connect-src`, `img-src` or `worker-src`, so it blocks nothing of the map. Only `geolocation` opens, for the shop itself |
-| 2026-12-31 | The web key of Neshan goes from the server to the address form as a prop | A `NEXT_PUBLIC_` value is fixed in the image at build time; the owner sets this one at run time |

@@ -1,0 +1,4 @@
+// pair.cjs <out.png> <maxHeight> <img> <img> … : pictures side by side, cut at maxHeight and scaled to COLW (default 390)
+const sharp = require(require("node:path").join(__dirname, "../../apps/web/node_modules/sharp")); const [out, mh, ...f] = process.argv.slice(2); const W = +(process.env.COLW || 390); const Y = +(process.env.Y || 0);
+(async () => { const t = []; for (const x of f) { const m = await sharp(x).metadata(); const top = Math.min(Y, m.height - 1); const hh = Math.min(m.height - top, Math.round(+mh * m.width / W)); t.push(await sharp(await sharp(x).extract({ left: 0, top, width: m.width, height: hh }).toBuffer()).resize({ width: W }).toBuffer({ resolveWithObject: true })); }
+  const H = Math.max(...t.map((i) => i.info.height)); await sharp({ create: { width: (W + 16) * t.length, height: H, channels: 3, background: "#e11d48" } }).composite(t.map((i, n) => ({ input: i.data, left: n * (W + 16), top: 0 }))).png().toFile(out); })();

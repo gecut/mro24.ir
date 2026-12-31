@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 
-import localFont from "next/font/local";
+import { shopFont } from "@shop-font";
 
 import { BRAND_NAME, storeDescription, storeTitle } from "@/shared/lib";
 import "@/styles/globals.css";
@@ -8,18 +8,6 @@ import { clientEnv, webEnv } from "@/shared/lib/server";
 
 import { AnalyticsScript } from "./_analytics-script.comp.client";
 import { PAGE_THEME_COLOR } from "./_theme-color.constants";
-
-// Only the weights of the type steps in globals.css. Each file is preloaded, so a new weight slows the first paint.
-const peyda = localFont({
-  display: "swap",
-  src: [
-    { path: "../../styles/fonts/peyda-regular.woff2", style: "normal", weight: "400" },
-    { path: "../../styles/fonts/peyda-bold.woff2", style: "normal", weight: "700" },
-    { path: "../../styles/fonts/peyda-extrabold.woff2", style: "normal", weight: "800" },
-    { path: "../../styles/fonts/peyda-black.woff2", style: "normal", weight: "900" },
-  ],
-  variable: "--font-peyda",
-});
 
 export const rootLayoutMetadata: Metadata = {
   description: storeDescription,
@@ -59,7 +47,7 @@ export const rootLayoutViewport: Viewport = {
 export function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
-      className={`${peyda.variable} light overflow-x-clip`}
+      className={`${shopFont.variable} light overflow-x-clip`}
       // The page scrolls smoothly to an anchor; Next.js needs the mark to jump to the top on a navigation.
       data-scroll-behavior="smooth"
       data-theme="light"
