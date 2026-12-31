@@ -268,7 +268,8 @@ async function guestWithCart(browser) {
 
 const journeys = {
   "home to listing": { from: "/", link: 'a[href="/shop"]', ready: "main article, main li a[href^='/shop/']", to: "/shop" },
-  "listing to product": { from: "/shop", link: "main a[href='/shop/flower-vase']", ready: "main h1", to: "/shop/flower-vase" },
+  // A press on a card opens the product in a sheet, and the sheet leads to its page.
+  "listing to product": { from: "/shop", link: "[role='dialog'] a[href='/shop/flower-vase']", open: "main a[href='/shop/flower-vase']", ready: "main h1", to: "/shop/flower-vase" },
   "product to category": { from: "/shop/canvas-tote-bag", link: "main nav a[href^='/shop/c/'], main a[href^='/shop/c/']", ready: "main h1", to: "/shop/c/" },
   "magazine to article": { from: "/blogs", link: "main a[href='/blogs/desk-setup-for-focus']", ready: "main h1", to: "/blogs/desk-setup-for-focus" },
 };
@@ -279,6 +280,8 @@ async function navigate(browser, journey, cookies) {
 
   await resetCalls();
   await page.goto(`${publicOrigin}${journey.from}`, { waitUntil: "networkidle" });
+
+  if (journey.open) await page.locator(journey.open).filter({ visible: true }).first().click();
   const link = page.locator(journey.link).filter({ visible: true }).first();
 
   await link.scrollIntoViewIfNeeded();
