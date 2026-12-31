@@ -29,9 +29,9 @@ export type SearchBodyProps = {
   variant: "panel" | "sheet";
 };
 
-/** The sheet spans the phone, so its content sits on the 1.5rem page gutter; the panel is a popover. */
+/** The sheet spans the phone, so its content sits on the 1rem page gutter; the panel is a popover. */
 const bodyInset = (variant: SearchBodyProps["variant"]) =>
-  match(variant).with("sheet", () => "px-6 py-4").with("panel", () => "p-4").exhaustive();
+  match(variant).with("sheet", () => "px-4 py-4").with("panel", () => "p-4").exhaustive();
 
 /** Rows keep a 0.5rem hover inset of their own, so the list pads 0.5rem less than the body. */
 const listInset = (variant: SearchBodyProps["variant"]) =>
@@ -85,7 +85,7 @@ function Results({ dimmed, items, query, quoted, total, variant }: ResultsProps)
         ) : null}
       </ListBox>
       {variant === "sheet" ? (
-        <div className={`px-6 pt-2 pb-4 ${dim}`}>
+        <div className={`px-4 pt-2 pb-4 ${dim}`}>
           <LinkButton className="w-full" href={seeAllHref} size="lg" variant="secondary">
             <span className="min-w-0 truncate">{seeAllLabel}</span>
           </LinkButton>

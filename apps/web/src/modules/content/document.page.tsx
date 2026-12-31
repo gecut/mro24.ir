@@ -1,5 +1,5 @@
 import { formatDate } from "@/shared/lib";
-import { CmsRichText } from "@/shared/ui";
+import { Breadcrumbs, CmsRichText } from "@/shared/ui";
 
 type ContentPageProps = {
   content: unknown;
@@ -11,17 +11,20 @@ export function ContentPage({ content, title, updatedOn }: ContentPageProps) {
   return (
     <article className="bg-background pb-section pt-header-clear">
       <div className="site-container">
-        <header className="mx-auto max-w-176 pb-8">
-          <h1 className="type-display text-balance">{title}</h1>
+        <Breadcrumbs items={[{ label: "خانه", href: "/" }, { label: title }]} />
+        <header className="mt-6">
+          <h1 className="type-page-title text-balance">{title}</h1>
           {updatedOn ? (
-            <p className="type-caption text-muted mt-4 font-semibold">
+            <p className="type-caption text-muted mt-2 font-semibold">
               آخرین به‌روزرسانی:{" "}
               <time dateTime={updatedOn}>{formatDate(updatedOn)}</time>
             </p>
           ) : null}
         </header>
-        <div className="rich-text type-body mx-auto max-w-176 py-10 md:py-14">
-          <CmsRichText data={content} />
+        <div className="bg-surface-secondary rounded-surface mt-6 p-5 sm:p-6 lg:p-block">
+          <div className="rich-text type-body max-w-176">
+            <CmsRichText data={content} />
+          </div>
         </div>
       </div>
     </article>

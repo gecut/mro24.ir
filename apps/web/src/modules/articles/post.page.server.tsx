@@ -1,4 +1,4 @@
-import { UserCircle } from "@solar-icons/react-perf/category/users/Linear";
+import { UserRounded } from "@solar-icons/react-perf/category/users/Linear";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -45,38 +45,30 @@ async function BlogPostContent({ params }: BlogPostProps) {
             { label: article.title },
           ]}
         />
-        <header className="gap-block grid py-9 md:grid-cols-[1.15fr_.75fr] md:items-center">
-          <div>
-            <p className="type-label text-muted flex flex-wrap items-center gap-x-2">
-              <span className="text-accent font-semibold">
+        <div className="bg-surface-secondary rounded-surface mt-6 grid gap-6 p-4 sm:p-6 lg:p-block">
+          <header className="grid gap-4">
+            <p className="type-label flex flex-wrap items-center gap-2">
+              <span className="bg-accent text-accent-foreground rounded-soft-sm px-3 py-1.5">
                 {article.category.title}
               </span>
               {article.publishedAt ? (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <time dateTime={article.publishedAt}>
-                    {formatDate(article.publishedAt)}
-                  </time>
-                </>
+                <time className="bg-surface text-muted rounded-soft-sm px-3 py-1.5" dateTime={article.publishedAt}>
+                  {formatDate(article.publishedAt)}
+                </time>
               ) : null}
             </p>
-            <h1 className="type-page-title mt-4 font-semibold text-balance">
-              {article.title}
-            </h1>
-            <p className="type-body text-muted mt-5 max-w-3xl">
-              {article.excerpt}
-            </p>
+            <h1 className="type-page-title text-balance wrap-anywhere">{article.title}</h1>
             {article.author ? (
-              <div className="type-body text-muted mt-6 inline-flex items-center gap-2 font-semibold">
-                <UserCircle className="text-accent size-5" />
-                <span>نویسنده:</span>
-                <strong className="text-foreground">
-                  {article.author.displayName}
-                </strong>
-              </div>
+              <p className="type-caption flex items-center gap-2 font-semibold">
+                <span aria-hidden="true" className="bg-surface text-accent rounded-soft-sm grid size-8 place-items-center">
+                  <UserRounded className="size-4" />
+                </span>
+                <span className="sr-only">نویسنده:</span>
+                {article.author.displayName}
+              </p>
             ) : null}
-          </div>
-          <div className="rounded-surface bg-overlay relative aspect-[4/3] overflow-hidden">
+          </header>
+          <div className="rounded-card bg-surface-tertiary relative aspect-video max-h-96 w-full overflow-hidden">
             <CdnImage
               alt={article.featuredImage?.alt ?? article.title}
               className="object-cover"
@@ -84,20 +76,20 @@ async function BlogPostContent({ params }: BlogPostProps) {
               fill
               media={article.featuredImage}
               preload
-              sizes="(max-width: 767px) 100vw, 38vw"
+              sizes="(max-width: 1279px) 100vw, 1216px"
               variant="large"
             />
           </div>
-        </header>
-
-        <div className="py-section">
-          <div className="rich-text type-body mx-auto max-w-176">
+          {article.excerpt ? (
+            <p className="type-body bg-surface rounded-card p-4 font-semibold text-pretty">{article.excerpt}</p>
+          ) : null}
+          <div className="rich-text type-body w-full max-w-176">
             <CmsRichText data={article.content} />
           </div>
         </div>
 
         {products.length > 0 ? (
-          <section className="mt-10 pt-12">
+          <section className="mt-section">
             <SectionHeader
               actions={
                 <Link
@@ -107,10 +99,10 @@ async function BlogPostContent({ params }: BlogPostProps) {
                   همه محصولات
                 </Link>
               }
-              className="mb-8"
+              className="mb-5"
               title="محصولات تازه"
             />
-            <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               {products.map((product) => (
                 <li key={String(product.id)}>
                   <ProductCard product={product} titleAs="h3" />

@@ -33,18 +33,19 @@ export function WishlistPage({ initial }: { initial: WishlistProduct[] }) {
       {notice ? <StatusMessage tone={notice.tone}>{notice.text}</StatusMessage> : null}
 
       {products.length > 0 ? (
-        <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {products.map((product) => (
             <li key={String(product.id)} className="flex flex-col gap-2">
               <ProductCard product={product} />
               <Button
+                className="w-full"
                 isPending={isPending}
                 onPress={() => {
                   setDeletingProduct(product);
                   clearNotice();
                 }}
                 size="sm"
-                variant="danger"
+                variant="danger-soft"
               >
                 حذف از علاقه‌مندی‌ها
               </Button>

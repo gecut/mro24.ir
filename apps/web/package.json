@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "type": "module",
   "private": true,
-  "sideEffects": ["*.css"],
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
     "dev": "NODE_OPTIONS='--max-old-space-size=2048' next dev",
     "clean": "rm -rf .next",
@@ -83,7 +85,6 @@
     "baseline-browser-mapping": "^2.11.41",
     "canvas-confetti": "^1.9.4",
     "embla-carousel": "^8.6.0",
-    "embla-carousel-autoplay": "^8.6.0",
     "eslint": "^10.17.0",
     "happy-dom": "20.9.0",
     "monaco-editor": "0.54.0",

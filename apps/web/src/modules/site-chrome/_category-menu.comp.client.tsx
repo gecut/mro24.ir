@@ -43,8 +43,7 @@ export function CategoryMenu({ categories, pathname, takeOver }: CategoryMenuPro
 
   return (
     <Popover isOpen={isOpen} onOpenChange={setOpen}>
-      {/* Over the blue home hero (the header's data-on-hero) the trigger turns white with a faint white fill on hover. */}
-      {/* flat-exception: focus ring. ring-focus reads --focus, which the header turns white over the hero. */}
+      {/* flat-exception: focus ring. */}
       <Button autoFocus={takeOver !== undefined} className={menuTriggerClassName}>
         دسته‌بندی‌ها
         <AltArrowDown aria-hidden="true" className="size-4 transition-transform duration-fast ease-standard group-aria-expanded/menu:rotate-180" />

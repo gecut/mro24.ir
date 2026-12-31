@@ -1,5 +1,4 @@
 import { Card } from "@heroui/react";
-import { ArrowLeft } from "@solar-icons/react-perf/category/arrows/Linear";
 import Link from "next/link";
 
 import { AccountSurface } from "@/modules/account";
@@ -20,26 +19,31 @@ export type OrderListRowProps = {
 /** One order in the customer's list: its number, date, final amount and status. */
 export function OrderListRow({ order }: OrderListRowProps) {
   return (
-    <Link href={`/profile/orders/${order.id}`}>
-      <AccountSurface className="pointer-fine:hover:bg-surface-secondary transition-colors">
-        <Card.Content className="grid gap-4 sm:grid-cols-[1fr_auto_auto_auto] sm:items-center">
-          <div>
-            <p className="type-caption text-muted">شماره سفارش</p>
-            <p className="mt-1 font-semibold">
-              <CodeText>{order.number}</CodeText>
+    <Link className="group rounded-surface block h-full" href={`/profile/orders/${order.id}`}>
+      <AccountSurface className="h-full">
+        <Card.Content className="grid gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex flex-wrap items-baseline gap-x-3">
+              <span className="font-semibold">
+                سفارش <CodeText>{order.number}</CodeText>
+              </span>
+              <span className="type-caption text-muted">{formatDate(order.createdAt)}</span>
             </p>
-            <p className="type-caption text-muted mt-1">
-              {formatDate(order.createdAt)}
-            </p>
+            <OrderStatusChip status={order.status} />
           </div>
-          <OrderStatusChip status={order.status} />
-          <div className="sm:text-end">
-            <p className="type-caption text-muted">مبلغ نهایی</p>
-            <p className="mt-1 font-semibold">
+          <p className="type-caption flex items-center justify-between gap-2">
+            <span className="text-muted">مبلغ نهایی</span>
+            <span className="type-body font-semibold">
               <Money amount={order.finalAmount} />
-            </p>
-          </div>
-          <ArrowLeft aria-hidden="true" className="text-accent size-5" />
+            </span>
+          </p>
+          {/* The whole card is the link; this is its sign, not a second one. */}
+          <span
+            aria-hidden="true"
+            className="bg-surface type-caption min-h-control rounded-soft duration-fast pointer-fine:group-hover:bg-surface-tertiary flex items-center justify-center font-semibold transition-colors"
+          >
+            جزئیات سفارش
+          </span>
         </Card.Content>
       </AccountSurface>
     </Link>

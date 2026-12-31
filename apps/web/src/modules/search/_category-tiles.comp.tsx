@@ -60,7 +60,7 @@ function layoutFor(variant: SearchCategoryTilesProps["variant"]): Layout {
         // `w-max`: the row is as wide as its tiles, so the scroller's end padding is kept too.
         list: "flex w-max gap-4 py-1.5",
         // scroll-px: snapping stops a tile at the padding, not flush against the screen edge.
-        scroller: "hide-scrollbar -mx-6 snap-x snap-mandatory scroll-px-6 overflow-x-auto overscroll-x-contain px-6",
+        scroller: "hide-scrollbar -mx-4 snap-x snap-mandatory scroll-px-4 overflow-x-auto overscroll-x-contain px-4",
         sizes: "80px",
         thumbnail: false,
       }))

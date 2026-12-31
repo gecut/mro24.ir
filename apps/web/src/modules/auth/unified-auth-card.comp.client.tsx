@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { match } from "ts-pattern";
 
+import { BRAND_NAME } from "@/shared/lib";
 import { Ltr, TextButton } from "@/shared/ui";
 
 import { EditPhoneButton } from "./_edit-phone-button.comp.client";
@@ -12,7 +14,8 @@ import { SkippedCartNotice } from "./_skipped-cart-notice.comp.client";
 import { useUnifiedAuthCard } from "./unified-auth-card.feature.client";
 
 const switchClassName =
-  "text-accent inline-flex min-h-control-sm cursor-pointer items-center font-semibold";
+  "type-caption text-muted pointer-fine:hover:text-foreground duration-fast inline-flex min-h-control-sm cursor-pointer items-center px-3 font-semibold transition-colors";
+const legalLinkClassName = "text-foreground underline underline-offset-4";
 
 /**
  * Sign-in or sign-up on one page. The SMS code leads; the password is one quiet switch away, not a
@@ -31,20 +34,28 @@ export function UnifiedAuthCard() {
         <>
           <AuthHeading
             description={otp.explanation}
-            title="ورود یا ثبت‌نام"
+            title={`ورود به ${BRAND_NAME}`}
           />
-          <div className="grid gap-6">
+          <div className="grid justify-items-center gap-3 *:first:w-full">
             <OtpForm otp={otp} />
-            <p className="type-caption text-muted text-center">
-              رمز عبور ساخته‌اید؟{" "}
-              <TextButton
-                className={switchClassName}
-                isDisabled={!canSwitch}
-                onPress={() => switchTo("password")}
-                type="button"
-              >
-                ورود با رمز عبور
-              </TextButton>
+            <TextButton
+              className={switchClassName}
+              isDisabled={!canSwitch}
+              onPress={() => switchTo("password")}
+              type="button"
+            >
+              ورود با رمز عبور
+            </TextButton>
+            <p className="type-label text-muted text-center font-normal">
+              با ادامه،{" "}
+              <Link className={legalLinkClassName} href="/terms">
+                قوانین
+              </Link>{" "}
+              و{" "}
+              <Link className={legalLinkClassName} href="/privacy">
+                حریم خصوصی
+              </Link>{" "}
+              {BRAND_NAME} را می‌پذیرید.
             </p>
           </div>
         </>
@@ -62,7 +73,6 @@ export function UnifiedAuthCard() {
               </>
             }
             title="کد تأیید را وارد کنید"
-            // The code has just been sent: the moment takes the event colour.
           />
           <OtpForm otp={otp} />
         </>
@@ -74,19 +84,16 @@ export function UnifiedAuthCard() {
           description="با شماره موبایل و رمزی که در حساب‌تان ساخته‌اید وارد شوید."
           title="ورود با رمز عبور"
         />
-        <div className="grid gap-6">
+        <div className="grid justify-items-center gap-3 *:first:w-full">
           <PasswordForm passwordSignIn={passwordSignIn} />
-          <p className="type-caption text-muted text-center">
-            رمز ندارید؟{" "}
-            <TextButton
-              className={switchClassName}
-              isDisabled={!canSwitch}
-              onPress={() => switchTo("otp")}
-              type="button"
-            >
-              ورود با کد پیامکی
-            </TextButton>
-          </p>
+          <TextButton
+            className={switchClassName}
+            isDisabled={!canSwitch}
+            onPress={() => switchTo("otp")}
+            type="button"
+          >
+            ورود با کد پیامکی
+          </TextButton>
         </div>
       </>
     ))

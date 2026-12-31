@@ -31,7 +31,7 @@ function render(search: string) {
 test("the SMS code leads, with the password one quiet switch away", () => {
   const html = render("");
 
-  assert.match(html, /<h1[^>]*>ورود یا ثبت‌نام<\/h1>/);
+  assert.match(html, /<h1[^>]*>ورود به مستر اُ<\/h1>/);
   assert.match(html, /<button[^>]*>ورود با رمز عبور<\/button>/);
   assert.doesNotMatch(html, /role="tablist"/);
 });
@@ -40,7 +40,7 @@ test("the stored page holds the form itself, whatever the address asks for", () 
   const html = render("tab=password");
 
   assert.match(html, /<input[^>]*inputMode="tel"|<input[^>]*autoComplete="tel[^"]*"/i);
-  assert.match(html, /<h1[^>]*>ورود یا ثبت‌نام<\/h1>/);
+  assert.match(html, /<h1[^>]*>ورود به مستر اُ<\/h1>/);
 });
 
 test("the switches between code and password rest while a request is on its way", async () => {

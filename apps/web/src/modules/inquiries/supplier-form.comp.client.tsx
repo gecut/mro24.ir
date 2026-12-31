@@ -53,7 +53,7 @@ export function SupplierForm() {
           dir="ltr"
           inputMode="tel"
           onChange={(event) => set("phone", event.target.value)}
-          placeholder="09123456789"
+          placeholder="۰۹۱۲۳۴۵۶۷۸۹"
           value={values.phone}
         />
       </FormField>

@@ -4,7 +4,6 @@ import Link from "next/link";
 
 import { BRAND_NAME, brandAssets } from "@/shared/lib";
 
-import { AuthBrandPanel } from "./_brand-panel.comp";
 import { AuthHeading, type AuthHeadingProps } from "./_heading.comp";
 
 type AuthShellProps = {
@@ -14,31 +13,28 @@ type AuthShellProps = {
 };
 
 /**
- * The page around every auth step: the white page, the brand mark home, a quiet way back to the
- * store, and one card that holds the whole form, so the eye knows where to rest. The card is two
- * flat fills, the accent brand panel and the form half in the faint grey of the storefront's cards,
- * with no edge and no depth. Its fields drop every line (`.form-card` in globals.css) and take the
- * full surface-secondary grey, one plane below the faint fill, so they still read as fields.
+ * The page around every auth step: one narrow column in the middle of the white page, with the logo as the way home, the
+ * heading of the step, its form, and a quiet way back to the shop. No card: the grey fields are the only planes.
  */
 export function AuthShell({ children, heading }: AuthShellProps) {
   return (
-    <main className="grid min-h-svh grid-rows-[auto_1fr]" id="main-content">
-      <header className="site-container flex items-center justify-between gap-4 py-5">
+    // Top-aligned on a phone, so the keyboard never pushes the field out of view; centred above.
+    <main
+      className="site-container grid min-h-svh content-start justify-items-center pt-16 pb-10 sm:content-center sm:pt-10"
+      id="main-content"
+    >
+      <div className="form-card grid w-full max-w-sm gap-6 [--form-card-field:var(--surface-secondary)]">
         <Link
-          className="min-h-control-sm flex shrink-0 items-center gap-2"
+          aria-label={`صفحه اصلی ${BRAND_NAME}`}
+          className="duration-fast justify-self-center transition-opacity pointer-fine:hover:opacity-85"
           href="/"
         >
-          <Image
-            alt=""
-            height={32}
-            src={brandAssets.mark}
-            unoptimized
-            width={32}
-          />
-          <span className="type-body font-semibold">{BRAND_NAME}</span>
+          <Image alt="" height={56} src={brandAssets.logo} unoptimized width={56} />
         </Link>
+        {heading ? <AuthHeading {...heading} /> : null}
+        {children}
         <Link
-          className="group text-muted pointer-fine:hover:text-foreground type-caption min-h-control-sm duration-fast ease-standard flex items-center gap-1.5 font-semibold transition-colors"
+          className="group text-muted pointer-fine:hover:text-foreground type-caption min-h-control-sm duration-fast ease-standard flex items-center gap-1.5 justify-self-center px-3 font-semibold transition-colors"
           href="/"
         >
           <ArrowRight
@@ -47,19 +43,6 @@ export function AuthShell({ children, heading }: AuthShellProps) {
           />
           <span>بازگشت به فروشگاه</span>
         </Link>
-      </header>
-
-      {/* Top-aligned on a phone, so the keyboard never pushes the field out of view; centred above. */}
-      <div className="site-container pb-section grid content-start pt-8 sm:content-center sm:pt-0">
-        <div className="form-card rounded-surface mx-auto grid w-full max-w-md overflow-hidden lg:max-w-5xl lg:grid-cols-[5fr_6fr]">
-          <AuthBrandPanel />
-          <div className="bg-surface-secondary/40 grid content-center p-6 sm:p-10 lg:p-14 [--form-card-field:var(--surface-secondary)]">
-            <div className="mx-auto grid w-full max-w-sm gap-8">
-              {heading ? <AuthHeading {...heading} /> : null}
-              {children}
-            </div>
-          </div>
-        </div>
       </div>
     </main>
   );

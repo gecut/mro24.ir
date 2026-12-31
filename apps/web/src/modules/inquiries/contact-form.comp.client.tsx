@@ -21,7 +21,7 @@ export function ContactForm({ initialSubject }: { initialSubject: string }) {
   return (
     <form
       ref={form}
-      className="form-card rounded-surface bg-surface-secondary md:p-block grid gap-5 p-5 md:grid-cols-2"
+      className="form-card grid gap-4 md:grid-cols-2"
       onSubmit={(event) => {
         event.preventDefault();
         submitWithFocus(form.current, submit);
@@ -45,7 +45,7 @@ export function ContactForm({ initialSubject }: { initialSubject: string }) {
           dir="ltr"
           inputMode="tel"
           onChange={(event) => set("phone", event.target.value)}
-          placeholder="09123456789"
+          placeholder="۰۹۱۲۳۴۵۶۷۸۹"
           value={values.phone}
         />
       </FormField>

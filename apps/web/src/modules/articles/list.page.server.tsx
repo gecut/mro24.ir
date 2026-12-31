@@ -38,50 +38,40 @@ export async function BlogListPage({ applied, isResults = false }: BlogListProps
 
   return (
     <div className="site-container pt-header-clear pb-section">
-      {/* The listing header: breadcrumb, the magazine's title with one line about it and the search
-          on the end side, then the category step. The count heads the results below. */}
-      <header className="flex flex-col gap-6">
-        <Breadcrumbs
-          items={
-            activeCategory
-              ? [
-                  { label: "خانه", href: "/" },
-                  { label: "مجله", href: "/blogs" },
-                  { label: activeCategory.title },
-                ]
-              : [{ label: "خانه", href: "/" }, { label: "مجله" }]
-          }
-        />
-        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div className="min-w-0">
-            <h1 className="type-page-title font-semibold text-balance wrap-anywhere">
-              {activeCategory ? activeCategory.title : `مجله ${BRAND_NAME}`}
-            </h1>
-            <p className="type-body text-muted mt-2 max-w-xl text-pretty">
-              راهنمای انتخاب، نکته‌های نگهداری و تازه‌های فروشگاه.
-            </p>
-          </div>
-          <BlogSearch
-            activeCategory={category}
-            className="md:w-80 md:shrink-0"
-            query={q}
-          />
+      <Breadcrumbs
+        items={
+          activeCategory
+            ? [
+                { label: "خانه", href: "/" },
+                { label: "مجله", href: "/blogs" },
+                { label: activeCategory.title },
+              ]
+            : [{ label: "خانه", href: "/" }, { label: "مجله" }]
+        }
+      />
+      <header className="mt-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="type-page-title text-balance wrap-anywhere">
+            {activeCategory ? activeCategory.title : `مجله ${BRAND_NAME}`}
+          </h1>
+          <p className="type-body text-muted mt-1 max-w-xl text-pretty">
+            راهنمای انتخاب، نکته‌های نگهداری و تازه‌های فروشگاه.
+          </p>
         </div>
-        <BlogCategoryStep activeCategory={category} categories={categories} />
+        <p className="type-label bg-surface-secondary text-accent rounded-soft-sm px-3.5 py-2 tabular-nums">
+          {formatNumber(result.totalItems)} مقاله
+        </p>
       </header>
 
-      <section aria-labelledby="blog-results-heading" className="mt-8">
-        <h2
-          className="type-body min-w-0 pb-6 tabular-nums"
-          id="blog-results-heading"
-        >
-          <span className="font-semibold">
-            {formatNumber(result.totalItems)} مقاله
-          </span>
-          <span className="text-muted">
-            {" "}
-            · {q ? `نتیجهٔ «${q}»` : (activeCategory?.title ?? "همه")}
-          </span>
+      {/* One grey panel holds the topics and the search. */}
+      <div className="bg-surface-secondary rounded-card mt-5 flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
+        <BlogCategoryStep activeCategory={category} categories={categories} className="sm:flex-1" />
+        <BlogSearch activeCategory={category} className="sm:w-72 sm:shrink-0" query={q} />
+      </div>
+
+      <section aria-labelledby="blog-results-heading" className="mt-5">
+        <h2 className={q ? "type-body pb-4 font-semibold wrap-anywhere" : "sr-only"} id="blog-results-heading">
+          {q ? `نتیجهٔ «${q}»` : `مقاله‌های ${activeCategory?.title ?? "مجله"}`}
         </h2>
 
         {result.items.length === 0 ? (
@@ -89,9 +79,9 @@ export async function BlogListPage({ applied, isResults = false }: BlogListProps
             filtered={category !== undefined || q !== undefined}
           />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
             {leadsWithFeatured ? (
-              <div className="md:col-span-2 xl:col-span-3">
+              <div className="col-span-full">
                 <BlogCard article={featured} featured titleAs="h3" />
               </div>
             ) : null}

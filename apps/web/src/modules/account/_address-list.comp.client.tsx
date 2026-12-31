@@ -1,15 +1,16 @@
 "use client";
 
-import { Button, Card } from "@heroui/react";
-import { CheckCircle } from "@solar-icons/react-perf/category/ui/Linear";
+import { Button } from "@heroui/react";
+import { cn } from "@heroui/styles";
+import { Pen } from "@solar-icons/react-perf/category/messages/Linear";
+import { CheckCircle, TrashBinTrash } from "@solar-icons/react-perf/category/ui/Linear";
 
 import { formatMobile } from "@/shared/lib";
-import { EmptyState, Ltr, SectionHeader } from "@/shared/ui";
+import { EmptyState, Ltr } from "@/shared/ui";
 
 import type { AccountAddress } from "./profile.types";
 
 import { AccountStatusChip } from "./status-chip.comp";
-import { AccountSurface } from "./surface.comp";
 
 export type AddressListProps = {
   addresses: AccountAddress[];
@@ -31,62 +32,59 @@ export function AddressList({
   pendingAddressId,
 }: AddressListProps) {
   return (
-    <section className="space-y-4">
-      <SectionHeader title="نشانی‌های ذخیره‌شده" />
+    <section aria-label="نشانی‌های ذخیره‌شده">
       {addresses.length > 0 ? (
-        <ul className="grid gap-3">
+        <ul className="bg-surface-secondary rounded-surface grid gap-3 p-4 sm:p-5 md:grid-cols-2">
           {addresses.map((address) => (
-            <li key={String(address.id)}>
-              <AccountSurface>
-                <Card.Header className="flex-row items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <Card.Title>
-                      {address.label || address.receiverName}
-                    </Card.Title>
-                    <Card.Description className="mt-2 leading-7 break-words">
-                      {address.province}، {address.city}، {address.fullAddress}
-                    </Card.Description>
-                  </div>
-                  {address.isDefault ? (
-                    <AccountStatusChip status="success">
-                      <CheckCircle className="me-1 inline size-3" />
-                      پیش‌فرض
-                    </AccountStatusChip>
-                  ) : null}
-                </Card.Header>
-                <Card.Content className="pt-0">
-                  <p className="type-caption text-muted">
-                    <Ltr>{formatMobile(address.phone)}</Ltr> · <Ltr>{address.postalCode}</Ltr>
-                  </p>
-                </Card.Content>
-                <Card.Footer className="gap-inline flex flex-wrap">
-                  {!address.isDefault ? (
-                    <Button
-                      isPending={pendingAddressId !== null}
-                      onPress={() => onSetDefault(address.id)}
-                      size="sm"
-                      variant="secondary"
-                    >
-                      انتخاب پیش‌فرض
-                    </Button>
-                  ) : null}
+            <li
+              key={String(address.id)}
+              className={cn("rounded-card flex flex-col gap-3 p-4", address.isDefault ? "bg-accent/10" : "bg-surface")}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <h2 className="type-body min-w-0 font-semibold break-words">
+                  {address.label || address.receiverName}
+                </h2>
+                {address.isDefault ? (
+                  <AccountStatusChip status="success">
+                    <CheckCircle className="me-1 inline size-3" />
+                    پیش‌فرض
+                  </AccountStatusChip>
+                ) : null}
+              </div>
+              <div className="type-caption text-muted grow">
+                <p className="leading-7 break-words">
+                  {address.province}، {address.city}، {address.fullAddress}
+                </p>
+                <p className="mt-1">
+                  <Ltr>{formatMobile(address.phone)}</Ltr> · <Ltr>{address.postalCode}</Ltr>
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-2 *:w-full">
+                {!address.isDefault ? (
                   <Button
-                    onPress={() => onEdit(address)}
-                    size="sm"
-                    variant="outline"
-                  >
-                    ویرایش
-                  </Button>
-                  <Button
+                    className="col-span-2"
                     isPending={pendingAddressId !== null}
-                    onPress={() => onDelete(address)}
+                    onPress={() => onSetDefault(address.id)}
                     size="sm"
-                    variant="danger"
+                    variant="secondary"
                   >
-                    حذف
+                    انتخاب پیش‌فرض
                   </Button>
-                </Card.Footer>
-              </AccountSurface>
+                ) : null}
+                <Button onPress={() => onEdit(address)} size="sm" variant="outline">
+                  <Pen aria-hidden="true" className="size-4" />
+                  ویرایش
+                </Button>
+                <Button
+                  isPending={pendingAddressId !== null}
+                  onPress={() => onDelete(address)}
+                  size="sm"
+                  variant="danger-soft"
+                >
+                  <TrashBinTrash aria-hidden="true" className="size-4" />
+                  حذف
+                </Button>
+              </div>
             </li>
           ))}
         </ul>

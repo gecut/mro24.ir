@@ -33,7 +33,7 @@ export function ProfileOverview({ initial }: { initial: ProfileOverviewData }) {
 
       {signOut.notice ? <StatusMessage tone={signOut.notice.tone}>{signOut.notice.text}</StatusMessage> : null}
 
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section aria-label="خلاصه حساب" className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <SummaryCard
           href="/profile/orders"
           isFeatured
@@ -58,7 +58,7 @@ export function ProfileOverview({ initial }: { initial: ProfileOverviewData }) {
         />
       </section>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         <AccountSurface>
           <Card.Header>
             <Card.Title>دسترسی سریع</Card.Title>
@@ -130,7 +130,7 @@ export function ProfileOverview({ initial }: { initial: ProfileOverviewData }) {
 
 type SummaryCardProps = {
   href: string;
-  /** The page's one emphasised figure takes the accent fill; the rest stay soft. */
+  /** The page's one emphasised figure takes the black fill; the rest stay soft. */
   isFeatured?: boolean;
   label: string;
   value: ReactNode;
@@ -144,9 +144,9 @@ function SummaryCard({
 }: SummaryCardProps) {
   return (
     <Link
-      className={`rounded-card duration-fast ease-standard grid h-full content-between gap-3 p-5 transition-colors ${
+      className={`rounded-surface duration-fast ease-standard grid h-full content-between justify-items-center gap-2 p-5 text-center transition-colors sm:p-6 ${
         isFeatured
-          ? "bg-accent text-accent-foreground focus-on-accent pointer-fine:hover:bg-accent/90"
+          ? "bg-ink text-ink-foreground focus-on-accent pointer-fine:hover:bg-ink-deep col-span-2 sm:col-span-1"
           : "bg-surface-secondary pointer-fine:hover:bg-surface-tertiary"
       }`}
       href={href}
@@ -156,7 +156,7 @@ function SummaryCard({
       >
         {label}
       </span>
-      <span className="type-section-title">{value}</span>
+      <span className={`type-section-title ${isFeatured ? "" : "text-accent"}`}>{value}</span>
     </Link>
   );
 }

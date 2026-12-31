@@ -1,3 +1,4 @@
+import { cn } from "@heroui/styles";
 import { Suspense } from "react";
 
 import {
@@ -8,7 +9,8 @@ import {
   isDirectContactKind,
 } from "@/modules/contact-channels";
 import { getSiteChrome } from "@/modules/content/server";
-import { Ltr, SectionHeader } from "@/shared/ui";
+import { BRAND_NAME } from "@/shared/lib";
+import { Breadcrumbs, Ltr, PageHeader } from "@/shared/ui";
 
 import { contactSubjectFromSearch } from "./_contact-subject.util";
 import { ContactForm } from "./contact-form.comp.client";
@@ -28,46 +30,59 @@ async function ContactFormWithSubject({ searchParams }: ContactPageProps) {
 
 export async function ContactPage({ searchParams }: ContactPageProps) {
   const { contactChannels } = await getSiteChrome();
+  const channels = channelsFor(contactChannels, "contact-page");
 
   return (
-    <div className="pb-section pt-header-clear">
-      <div className="site-container gap-block grid items-start lg:grid-cols-[.75fr_1.25fr]">
-        <div className="rounded-surface bg-accent text-accent-foreground focus-on-accent md:p-block grid gap-8 p-6 lg:sticky lg:top-header-sticky">
-          {/* On the accent panel the header text inherits white; the line under the title stays white. */}
-          <header className="grid gap-2">
-            <h1 className="type-page-title text-balance">
-              پیامتان مستقیم ثبت می‌شود
-            </h1>
-            <p className="type-body">
-              پرسش درباره محصول، سفارش، پرداخت یا حساب کاربری را با جزئیات
-              بنویسید. پیام شما در سامانه فروشگاه ذخیره می‌شود تا تیم پشتیبانی
-              آن را پیگیری کند.
-            </p>
-          </header>
-          <div className="type-body grid gap-3">
-            {channelsFor(contactChannels, "contact-page").map(
-              (channel) => (
-                <ChannelLink
-                  channel={channel}
-                  className="rounded-soft duration-fast ease-standard inline-flex items-center gap-3 bg-white/15 p-4 font-semibold transition-colors pointer-fine:hover:bg-white/25"
-                  key={channel.href}
-                >
-                  <ChannelIcon className="size-5" kind={channel.kind} />
-                  <span>{channel.label}</span>
-                  {isDirectContactKind(channel.kind) ? (
-                    <Ltr>{channelDisplayText(channel)}</Ltr>
-                  ) : null}
-                </ChannelLink>
-              ),
-            )}
-          </div>
-        </div>
-        <div>
-          <SectionHeader className="mb-5" title="ارسال پیام" />
+    <div className="site-container pb-section pt-header-clear">
+      <Breadcrumbs items={[{ label: "خانه", href: "/" }, { label: "تماس با ما" }]} />
+      <PageHeader
+        className="mt-6"
+        description="پرسش درباره محصول، سفارش، پرداخت یا حساب کاربری را بنویسید تا تیم پشتیبانی پیگیری کند."
+        title={`تماس با ${BRAND_NAME}`}
+      />
+      <div className="mt-6 grid items-start gap-4 lg:grid-cols-12 lg:gap-6">
+        {channels.length > 0 ? (
+          <section
+            aria-labelledby="contact-channels-heading"
+            className="bg-surface-secondary rounded-surface p-5 sm:p-6 lg:sticky lg:top-header-sticky lg:col-span-5"
+          >
+            <h2 className="type-section-title" id="contact-channels-heading">
+              راه‌های ارتباطی
+            </h2>
+            <ul className="mt-4 grid gap-2">
+              {channels.map((channel) => (
+                <li key={channel.href}>
+                  <ChannelLink
+                    channel={channel}
+                    className="bg-surface rounded-soft-lg type-body duration-fast ease-standard min-h-control-lg flex items-center gap-3 px-4 py-2 transition-colors pointer-fine:hover:bg-surface-tertiary"
+                  >
+                    <ChannelIcon className="text-accent size-5 shrink-0" kind={channel.kind} />
+                    <span className="font-semibold">{channel.label}</span>
+                    {isDirectContactKind(channel.kind) ? (
+                      <span className="text-muted ms-auto min-w-0 truncate">
+                        <Ltr>{channelDisplayText(channel)}</Ltr>
+                      </span>
+                    ) : null}
+                  </ChannelLink>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        <section
+          aria-labelledby="contact-form-heading"
+          className={cn(
+            "bg-surface-secondary rounded-surface grid gap-4 p-5 sm:p-6",
+            channels.length > 0 ? "lg:col-span-7" : "lg:col-span-12",
+          )}
+        >
+          <h2 className="type-section-title" id="contact-form-heading">
+            ارسال پیام به پشتیبانی
+          </h2>
           <Suspense fallback={<ContactForm initialSubject="" />}>
             <ContactFormWithSubject searchParams={searchParams} />
           </Suspense>
-        </div>
+        </section>
       </div>
     </div>
   );

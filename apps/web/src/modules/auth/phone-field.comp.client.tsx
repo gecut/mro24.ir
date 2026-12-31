@@ -1,7 +1,6 @@
 "use client";
 
 import { InputGroup } from "@heroui/react";
-import { Phone } from "@solar-icons/react-perf/category/call/Linear";
 
 import { FormField } from "@/shared/ui";
 
@@ -23,7 +22,7 @@ export const phoneFieldSelector = 'input[name="phone"]';
 
 /**
  * The mobile number, the whole task of its step: the tall control (control-lg), a larger digit size
- * and icon, left to right as the number is written, and the numeric keypad on a phone.
+ * in the middle, left to right as the number is written, and the numeric keypad on a phone.
  */
 export function PhoneField({
   disabled = false,
@@ -50,12 +49,9 @@ export function PhoneField({
       name={name}
     >
       <InputGroup className="min-h-control-lg" variant={variant}>
-        <InputGroup.Prefix>
-          <Phone className="text-muted size-5" />
-        </InputGroup.Prefix>
         <InputGroup.Input
           autoComplete="tel"
-          className="type-section-title self-stretch font-semibold tracking-wide tabular-nums"
+          className="type-section-title self-stretch text-center font-semibold tracking-wide tabular-nums"
           dir="ltr"
           inputMode="numeric"
           maxLength={11}

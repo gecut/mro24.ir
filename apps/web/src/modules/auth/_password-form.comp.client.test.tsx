@@ -61,22 +61,19 @@ const DISABLED = /\sdisabled(="")?[\s/>]/;
 // Takes no press and keeps the focus.
 const PENDING = /aria-disabled="true"/;
 
-test("the auth form sits in one flat two-tone card: the accent brand panel beside the form", () => {
+test("the auth form is one narrow column on the white page, with the logo as the way home", () => {
   const html = renderToStaticMarkup(
     <AuthShell heading={{ title: "ورود" }}>
       <p>محتوا</p>
     </AuthShell>,
   );
   const card = /<div class="([^"]*\bform-card\b[^"]*)"/.exec(html)?.[1] ?? "";
-  const panel = /<aside class="([^"]*)"/.exec(html)?.[1] ?? "";
 
-  assert.match(card, /\bmax-w-md\b/);
-  assert.match(card, /\blg:grid-cols-/);
-  assert.match(panel, /\bbg-accent\b/);
-  // The form half takes the faint card grey; its fields the full grey, one plane below.
-  assert.match(html, /\bbg-surface-secondary\/40\b/);
-  assert.match(html, /\[--form-card-field:var\(--surface-secondary\)\]/);
-  assert.doesNotMatch(`${card} ${panel}`, /\b(border|shadow)\b/);
+  assert.match(card, /\bmax-w-sm\b/);
+  // White page, grey fields.
+  assert.match(card, /\[--form-card-field:var\(--surface-secondary\)\]/);
+  assert.doesNotMatch(card, /\b(border|shadow|bg-)/);
+  assert.match(html, /<a aria-label="صفحه اصلی [^"]+"[^>]*href="\/"/);
   assert.match(html, /<h1[^>]*>ورود<\/h1>/);
 });
 

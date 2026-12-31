@@ -22,18 +22,18 @@ export const seedContactChannels: NonNullable<ContactChannel["channels"]> = [
 ];
 
 // The days agree with the default of the return policy (`commercePolicyDefaults.returns.windowDays`).
+// Only what the shop itself does. A promise about couriers, packing or originality is for the staff to add.
 const purchaseNotes = [
-  "ارسال به سراسر کشور با پست پیشتاز، تیپاکس یا پیک",
-  "بسته‌بندی در جعبه محافظ ضدضربه",
-  "۷ روز مهلت بازگرداندن کالا",
-  "ضمانت اصالت کالا",
-  "پرداخت امن با کارت‌های شتاب",
+  "روش و هزینه ارسال پیش از پرداخت نشان داده می‌شود",
+  "قیمت و موجودی نهایی در سبد خرید محاسبه می‌شود",
+  "۷ روز مهلت بازگرداندن کالا طبق رویه بازگرداندن",
+  "پرداخت آنلاین با کارت‌های شتاب",
 ].join("\n");
 
 const careGuide = [
-  "پیش از خرید، اندازه و جنس نوشته‌شده در توضیح کالا را ببینید.",
-  "پارچه را با آب خنک بشویید و در سایه خشک کنید.",
-  "وسایل برقی را از آب و گرمای زیاد دور نگه دارید.",
+  "تاریخ مصرف و شرایط نگهداری نوشته‌شده روی بسته‌بندی را بخوانید.",
+  "کالای یخچالی و منجمد را پس از تحویل زود در یخچال یا فریزر بگذارید.",
+  "مواد شوینده را دور از مواد غذایی و دسترس کودکان نگه دارید.",
 ].join("\n");
 
 export const seedStoreSettings = {

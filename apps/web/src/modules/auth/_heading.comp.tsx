@@ -7,18 +7,17 @@ export type AuthHeadingProps = {
 };
 
 /**
- * The head of an auth form: the step's title and its one muted line. The brand panel carries the
- * colour. From sm the title steps up to the page-title size: it is the page's one h1, and the
- * panel's slogan beside it must not outrank it.
+ * The head of an auth form, in the middle under the logo: the title of the step, which is the page's one h1, and its one
+ * muted line.
  */
 export function AuthHeading({ description, title }: AuthHeadingProps) {
   return (
-    <header className="grid gap-2">
-      <h1 className="type-section-title sm:type-page-title text-foreground text-balance">
+    <header className="grid gap-1.5 text-center">
+      <h1 className="type-section-title text-foreground font-extrabold text-balance">
         {title}
       </h1>
       {description ? (
-        <p className="type-body text-muted text-pretty">{description}</p>
+        <p className="type-caption text-muted text-pretty">{description}</p>
       ) : null}
     </header>
   );

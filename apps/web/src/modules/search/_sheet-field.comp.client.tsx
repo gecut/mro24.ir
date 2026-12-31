@@ -36,7 +36,7 @@ export function SearchSheetField({
   return (
     <form
       action={catalogResultsPath}
-      className="flex h-14 shrink-0 items-center gap-1 ps-3 pe-6"
+      className="flex h-14 shrink-0 items-center gap-1 ps-2 pe-4"
       method="get"
       onSubmit={onSubmit}
       role="search"

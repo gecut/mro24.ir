@@ -37,7 +37,7 @@ export function OrdersPage({ initial }: { initial: OrderPage }) {
       {result.items.length > 0 ? (
         <ul
           aria-label="فهرست سفارش‌ها"
-          className="grid gap-3"
+          className="grid gap-3 md:grid-cols-2 md:gap-4"
           ref={focusRefFor("list")}
           tabIndex={-1}
         >

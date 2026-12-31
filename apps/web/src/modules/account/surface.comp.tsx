@@ -1,11 +1,12 @@
 import { Card } from "@heroui/react";
+import { cn } from "@heroui/styles";
 
 export function AccountSurface({
   children,
-  className = "",
+  className,
 }: {
   children: React.ReactNode;
   className?: string;
 }) {
-  return <Card className={className}>{children}</Card>;
+  return <Card className={cn("rounded-surface p-5", className)}>{children}</Card>;
 }

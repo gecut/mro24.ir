@@ -35,10 +35,10 @@ function CategoryLink({
       <Link
         aria-current={isCurrent ? "true" : undefined}
         className={cn(
-          "bg-surface-secondary text-muted type-label duration-fast min-h-control-sm rounded-soft inline-flex items-center px-4 transition-colors",
-          "hover:bg-surface-tertiary hover:text-foreground",
+          "bg-surface text-foreground type-label duration-fast min-h-control-sm rounded-soft inline-flex shrink-0 items-center px-4 whitespace-nowrap transition-colors",
+          "pointer-fine:hover:bg-surface-tertiary",
           isCurrent &&
-            "bg-accent text-accent-foreground hover:bg-accent hover:text-accent-foreground",
+            "bg-accent text-accent-foreground pointer-fine:hover:bg-accent",
         )}
         href={href}
       >
@@ -70,7 +70,7 @@ export function BlogSearch({
         defaultValue={query}
         name="q"
       >
-        <SearchField.Group className="rounded-soft bg-surface-secondary min-h-control-sm focus-within:ring-focus min-w-0 border-0 transition-colors focus-within:ring-2">
+        <SearchField.Group className="rounded-soft bg-surface min-h-control focus-within:ring-focus min-w-0 border-0 transition-colors focus-within:ring-2">
           <Button
             aria-label="جست‌وجو"
             className="text-muted hover:text-foreground size-control-sm min-w-control-sm rounded-soft shrink-0"
@@ -92,8 +92,7 @@ export function BlogSearch({
 }
 
 /**
- * The topic step of the blog header, in the listing-header pattern: a question label and the
- * category links under it. Plain links, so it works before hydration.
+ * The topics of the magazine in one row that scrolls on a phone. Plain links, so it works before hydration.
  */
 export function BlogCategoryStep({
   activeCategory,
@@ -103,12 +102,12 @@ export function BlogCategoryStep({
   if (categories.length === 0) return null;
 
   return (
-    <div className={className}>
-      <p className="type-caption mb-2 font-semibold" id="blog-category-label">
+    <div className={cn("min-w-0", className)}>
+      <p className="sr-only" id="blog-category-label">
         درباره چه چیزی بخوانید؟
       </p>
       <nav aria-labelledby="blog-category-label">
-        <ul className="flex flex-wrap gap-2">
+        <ul className="hide-scrollbar -m-1 flex gap-2 overflow-x-auto p-1">
           <CategoryLink
             href="/blogs"
             isCurrent={activeCategory === undefined}
