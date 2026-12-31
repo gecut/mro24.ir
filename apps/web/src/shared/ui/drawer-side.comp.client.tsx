@@ -102,7 +102,7 @@ export function DrawerSide({
                     render={
                       <CloseButton
                         aria-label={CLOSE_MENU_LABEL}
-                        className="size-11 shrink-0"
+                        className="bg-surface-secondary text-muted rounded-soft size-11 shrink-0"
                       />
                     }
                   />
@@ -115,7 +115,7 @@ export function DrawerSide({
               {/* the on-screen keyboard (see globals.css). */}
               {footer ? (
                 <footer
-                  className="drawer-footer-safe-padding shrink-0 px-6 pt-3"
+                  className="drawer-footer-safe-padding bg-surface-secondary shrink-0 px-5 pt-4"
                   data-base-ui-swipe-ignore
                 >
                   {footer}

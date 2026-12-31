@@ -2,11 +2,9 @@
 
 import { useEffect, useState } from "react";
 
-/** The page white: the bar colour whenever the white header holds the top of the screen. */
-export const PAGE_THEME_COLOR = "#ffffff";
+import { PAGE_THEME_COLOR } from "./_theme-color.constants";
 
 const BANNER_SELECTOR = "[data-top-banner]";
-const HERO_SELECTOR = "[data-landing-hero]";
 
 function themeColorMeta(): HTMLMetaElement {
   const existing = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
@@ -58,25 +56,17 @@ function useBannerAtTop(pathname: string | null): boolean {
 }
 
 /**
- * Keeps the browser bar (Safari's tinted toolbar and status bar) the colour of what holds the top
- * of the screen: the navy top banner while it shows, the blue home hero while the header floats
- * over it, and the page white everywhere else. A static theme colour paints a navy bar above the
- * white header of every inner page. The colour is read from the element itself, so it always
- * matches the rendered fill.
+ * Keeps the browser bar (Safari's tinted toolbar and status bar) the colour of what holds the top of the screen: the
+ * announcement while it shows, and the white of the header everywhere else. The colour is read from the element itself,
+ * so it always matches the rendered fill.
  */
-export function useBrowserThemeColor(onHero: boolean, pathname: string | null) {
+export function useBrowserThemeColor(pathname: string | null) {
   const bannerAtTop = useBannerAtTop(pathname);
 
   useEffect(() => {
     // The banner may have left the page since it was last seen (the checkout flow hides it).
     const banner = bannerAtTop ? document.querySelector(BANNER_SELECTOR) : null;
-    const source = banner
-      ? banner
-      : onHero
-        ? document.querySelector(HERO_SELECTOR)
-        : null;
-    const color = source ? getComputedStyle(source).backgroundColor : PAGE_THEME_COLOR;
 
-    themeColorMeta().content = color;
-  }, [bannerAtTop, onHero, pathname]);
+    themeColorMeta().content = banner ? getComputedStyle(banner).backgroundColor : PAGE_THEME_COLOR;
+  }, [bannerAtTop, pathname]);
 }

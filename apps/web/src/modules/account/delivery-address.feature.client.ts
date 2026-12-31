@@ -90,3 +90,5 @@ export function useDeliveryAddress() {
     pendingId,
   };
 }
+
+export type DeliveryAddress = ReturnType<typeof useDeliveryAddress>;

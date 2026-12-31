@@ -12,7 +12,6 @@ import { IntentLink } from "@/shared/ui";
 
 import { AccountLink } from "./_account-link.comp.client";
 import { FooterChannels } from "./_footer-channels.comp";
-import { FooterCurve } from "./_footer-curve.comp";
 
 type FooterViewProps = {
   chrome: SiteChrome;
@@ -56,7 +55,7 @@ const columns = [
 const gecutTypography = "/gecut-typography.webp";
 
 const footerLinkClassName =
-  "pointer-fine:hover:opacity-100 duration-fast ease-standard min-h-control-sm min-w-control-sm inline-flex items-center opacity-80 transition-opacity";
+  "pointer-fine:hover:opacity-100 duration-fast ease-standard min-h-control-sm min-w-control-sm inline-flex items-center opacity-75 transition-opacity";
 
 /** Reads the cached site chrome itself, so the layout never waits for content. */
 export async function Footer() {
@@ -84,45 +83,28 @@ function FooterView({ chrome }: FooterViewProps) {
   const footerColumns: FooterColumn[] = [...columns, ...legalColumn];
 
   return (
-    // The hero's look (owner decision 2026-12-08): full accent blue with white text, opened by the
-    // hero's arc turned over. focus-on-accent keeps keyboard focus visible on the blue.
-    // data-site-footer: the footer's bottom padding clears the home indicator and any fixed bar
-    // below lg, and the page canvas turns blue behind it (globals.css).
-    <footer
-      className="bg-accent text-accent-foreground focus-on-accent relative"
-      data-site-footer=""
-    >
-      <FooterCurve />
-      <div className="site-container space-y-block pt-section pb-section">
-        <div className="gap-block grid lg:grid-cols-[1.2fr_2fr]">
-          <div>
-            <Link
-              className="min-h-control-sm inline-flex items-center gap-3"
-              href="/"
-            >
-              <Image
-                alt=""
-                height={40}
-                src={brandAssets.tile}
-                unoptimized
-                width={40}
-              />
-              <span className="type-page-title">{storeName}</span>
+    // data-site-footer: the footer's bottom padding clears the bars of the phone and the home indicator, and the page
+    // canvas turns black behind it (globals.css). focus-on-accent keeps keyboard focus visible on the black.
+    <footer className="bg-ink-deep text-ink-foreground focus-on-accent relative mt-20" data-site-footer="">
+      <div className="site-container pt-20 pb-10">
+        <div className="grid gap-10 text-center sm:text-start lg:grid-cols-[1.2fr_2.4fr]">
+          <div className="grid content-start justify-items-center sm:justify-items-start">
+            <Link className="inline-flex flex-col items-center gap-3 sm:flex-row" href="/">
+              <Image alt="" height={48} src={brandAssets.logo} unoptimized width={48} />
+              <span className="bg-accent rounded-soft type-body px-4 py-2 font-extrabold">{storeName}</span>
             </Link>
-            <p className="type-body mt-5 max-w-md opacity-80">
-              {storeDescription}
-            </p>
+            <p className="type-caption mt-4 max-w-md opacity-75">{storeDescription}</p>
             <FooterChannels channels={channelsFor(contactChannels, "footer")} />
             <TrustBadges trust={trust} />
           </div>
 
-          <div className="gap-x-inline gap-y-block grid grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4">
             {footerColumns.map((column) => (
               <div key={column.heading}>
-                <h2 className="type-label font-semibold opacity-70">
+                <h2 className="type-label text-white">
                   {column.heading}
                 </h2>
-                <ul className="type-body mt-3 grid">
+                <ul className="type-caption mt-2 grid justify-items-center sm:justify-items-start">
                   {column.links.map(([label, href]) => (
                     <li key={href}>
                       {/* A member page goes through the account gate for a guest; every other link is plain. */}
@@ -148,7 +130,7 @@ function FooterView({ chrome }: FooterViewProps) {
         </div>
 
         {/* Spacing, not a hairline, sets the legal row apart from the columns. */}
-        <div className="flex flex-col items-center gap-5 pt-7 sm:flex-row sm:justify-between">
+        <div className="flex flex-col items-center gap-5 pt-14 sm:flex-row sm:justify-between">
           <div className="type-caption flex flex-col gap-1 text-center opacity-70 sm:text-start">
             <span>© {storeName}. همه حقوق محفوظ است.</span>
             <span>قیمت و موجودی نهایی در سبد خرید محاسبه می‌شود.</span>

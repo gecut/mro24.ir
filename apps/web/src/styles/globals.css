@@ -79,16 +79,18 @@
 /* -------------------------------------------------------------------------- */
 @theme static {
   /* Type steps: use the `type-<step>` utilities, never `text-<step>`. */
-  /* Display is 2.5rem from 48rem (see the base layer). */
+  /* Display, page title and section title grow from 48rem (see the base layer). */
+  /* `font-semibold` is the bold step of this shop: Peyda comes in 400, 700, 800 and 900. */
+  --font-weight-semibold: 700;
   --text-display: 1.75rem;
   --text-display--line-height: 1.25;
-  --text-display--font-weight: 800;
-  --text-page-title: 1.75rem;
+  --text-display--font-weight: 900;
+  --text-page-title: 1.5rem;
   --text-page-title--line-height: 1.35;
-  --text-page-title--font-weight: 800;
-  --text-section-title: 1.25rem;
+  --text-page-title--font-weight: 900;
+  --text-section-title: 1.125rem;
   --text-section-title--line-height: 1.45;
-  --text-section-title--font-weight: 700;
+  --text-section-title--font-weight: 900;
   --text-body: 0.9375rem;
   --text-body--line-height: 1.9;
   --text-body--font-weight: 400;
@@ -97,11 +99,11 @@
   --text-caption--font-weight: 400;
   --text-label: 0.75rem;
   --text-label--line-height: 1.6;
-  --text-label--font-weight: 600;
+  --text-label--font-weight: 700;
 
-  /* Space: section is 5rem from 48rem (see the base layer). */
-  --spacing-section: 3.5rem;
-  --spacing-block: 2rem;
+  /* Space: two neighbours of the home page each add one section step; it grows from 48rem (see the base layer). */
+  --spacing-section: 1.25rem;
+  --spacing-block: 1.25rem;
   --spacing-inline: 0.75rem;
 
   /* Control heights: control-sm is 2.75rem on coarse pointers (base layer). */
@@ -110,19 +112,15 @@
   --spacing-control-lg: 3.25rem;
 
   /* Radius roles */
-  /* Owner decision 2026-12-08: every radius ~15% smaller, rounded to the 2px grid. */
-  --radius-control: 0.625rem;
-  --radius-card: 0.875rem;
-  --radius-surface: 1.25rem;
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --radius-surface: 1.5rem;
 
-  /* Soft radius of pressables and small round things: about 32% of the element's */
-  /* height, one step short of a full pill, so corners feel soft but never fully */
-  /* round. Pick the step by the element's height: soft-sm for ~24–36px (chips, */
-  /* tags, small icon wells), soft for ~40–48px (buttons, fields, icon buttons), */
-  /* soft-lg for ~52–64px (large buttons, floating bars, large icon wells). */
+  /* Pressables: one corner of 0.75rem for every button, field and link of the shell, whatever its height. */
+  /* soft-sm is for chips, tags and small icon wells, soft-lg for a bar or a panel around pressables. */
   --radius-soft-sm: 0.5rem;
-  --radius-soft: 0.875rem;
-  --radius-soft-lg: 1.125rem;
+  --radius-soft: 0.75rem;
+  --radius-soft-lg: 1rem;
 
   /* Elevation: --shadow-surface and --shadow-overlay come from HeroUI */
   /* (@heroui/styles themes/shared/theme.css). */
@@ -135,6 +133,16 @@
   --color-event: var(--event);
   --color-event-foreground: var(--event-foreground);
   --color-event-soft-foreground: var(--event-soft-foreground);
+
+  /* Ink: the black of the second button, the counter, the bottom navigation and the footer. */
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-deep: var(--ink-deep);
+
+  /* Sale: the red of a discount and of the count on the cart. Never an error, never a button. */
+  --color-sale: var(--sale);
+  --color-sale-foreground: var(--sale-foreground);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -155,51 +163,55 @@
     /* Owner rule: the page is pure white in every state (DESIGN-SKILLS.md §1.1). */
     --background: #ffffff;
     --background-secondary: #ffffff;
-    --border: #dce3ec;
-    --danger: #c8292e;
+    --border: #e4e4e7;
+    --ink: #111111;
+    --ink-deep: #000000;
+    --ink-foreground: #ffffff;
+    --ink-muted: #bcbcc4;
+    --sale: #dc2626;
+    --sale-foreground: #ffffff;
+    --danger: #c81e1e;
     --event: #efb13b;
     /* Dark, because white reaches only 1.9:1 on the gold. */
     --event-foreground: #111111;
     --event-soft-foreground: oklch(46% 0.1 75);
     --danger-foreground: oklch(99.11% 0 0);
-    --default: #e9edf4;
-    --default-foreground: #202638;
-    --field-background: #ffffff;
-    --field-border: #8490a2;
-    --field-border-width: 1px;
-    /* Flat language: a field shows its edge with --field-border, not a */
-    /* shadow. This is HeroUI's own shadow-free value (its dark theme). */
+    --default: #e4e4e7;
+    --default-foreground: #111111;
+    /* A field is a grey plane on the white page and a white one on a grey card (.form-card); */
+    /* the 2px accent focus indicator is its only line. */
+    --field-background: #f4f4f5;
+    --field-border: transparent;
+    --field-border-width: 0px;
     --field-shadow: 0 0 0 0 transparent inset;
-    --field-foreground: #202638;
-    --field-placeholder: #6b7689;
+    --field-foreground: #111111;
+    --field-placeholder: #65656d;
     --focus: var(--brand);
-    --foreground: #202638;
-    --muted: #596477;
+    --foreground: #111111;
+    --muted: #52525b;
     --overlay: #ffffff;
-    --overlay-foreground: #202638;
-    --scrollbar-thumb: #dce3ec;
+    --overlay-foreground: #111111;
+    --scrollbar-thumb: #d4d4d8;
     --scrollbar: var(--scrollbar-thumb);
     --segment: #ffffff;
-    --segment-foreground: #202638;
-    --separator: #e7ecf2;
+    --segment-foreground: #111111;
+    --separator: #e4e4e7;
     --success: oklch(73.29% 0.1947 152.03);
     --success-foreground: oklch(21.03% 0.0059 152.03);
     --success-soft-foreground: #246f4c;
     --surface: #ffffff;
-    --surface-foreground: #202638;
-    --surface-secondary: #f0f3f8;
-    --surface-secondary-foreground: #202638;
-    --surface-tertiary: #e9edf4;
-    --surface-tertiary-foreground: #202638;
+    --surface-foreground: #111111;
+    --surface-secondary: #f7f7f8;
+    --surface-secondary-foreground: #111111;
+    --surface-tertiary: #e4e4e7;
+    --surface-tertiary-foreground: #111111;
     --warning: oklch(78.19% 0.1595 73.55);
     --warning-foreground: oklch(21.03% 0.0059 73.55);
     --warning-soft-foreground: #795525;
 
     /* Border Radius */
     --radius: 0.375rem;
-    /* Soft radius of a button: this share of its own height (one step short of a pill). */
-    --soft-radius-ratio: 0.32;
-    --field-radius: 0.625rem;
+    --field-radius: 0.75rem;
 
     /* Motion durations, for use in CSS (utilities: duration-fast|base|slow) */
     --duration-fast: 120ms;
@@ -212,8 +224,11 @@
 
   @media (width >= 48rem) {
     :root {
-      --spacing-section: 5rem;
-      --text-display: 2.5rem;
+      --spacing-section: 2rem;
+      --spacing-block: 1.5rem;
+      --text-display: 2.25rem;
+      --text-page-title: 1.875rem;
+      --text-section-title: 1.5rem;
     }
   }
 
@@ -238,10 +253,10 @@
     overflow-x: clip;
   }
 
-  /* On a storefront page the canvas behind the body is the footer's blue, so a rubber-band */
-  /* overscroll past the footer (iOS) shows blue, not a white strip. The body stays white. */
+  /* On a page with a footer the canvas behind the body is the footer's black, so a rubber-band */
+  /* overscroll past the footer (iOS) shows black, not a white strip. The body stays white. */
   html:has([data-site-footer]) {
-    background: var(--accent);
+    background: var(--ink-deep);
   }
 
   body {
@@ -252,26 +267,41 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* The end of the footer clears the home indicator, and a fixed bar at the foot of the */
-  /* screen below lg. The room is the footer's own padding, so it stays blue: padding on the */
-  /* body after the footer showed as a white strip under it. */
-  [data-site-footer] {
-    --footer-bar-reserve: 0rem;
+  /*
+   * One place knows how much room the fixed bars take at the foot of the screen below lg: the end of the
+   * page, the contact button and every other floating thing read --bottom-bar-height.
+   * The bottom navigation is 3.5rem of items with 0.375rem around them, 1rem above the edge; the row of the
+   * cart above the items adds 4rem. A page with its own purchase bar shows that bar instead of the navigation.
+   */
+  :root {
+    --bottom-bar-height: 0rem;
 
-    padding-bottom: calc(var(--footer-bar-reserve) + env(safe-area-inset-bottom, 0px));
+    @media (width < 64rem) {
+      &:has([data-bottom-navigation]) {
+        --bottom-bar-height: 5.25rem;
+      }
+
+      &:has([data-bottom-navigation] [data-cart-bar]) {
+        --bottom-bar-height: 9.25rem;
+      }
+
+      &:has([data-mobile-purchase-bar]) {
+        --bottom-bar-height: 5rem;
+      }
+    }
   }
 
-  /* The floating catalog filter bar is 3rem tall and floats 1rem up: */
-  /* reserve 5rem so the pagination and the footer are never under it. */
-  /* The fixed mobile purchase bar of the product page: 0.75rem top padding, two text lines or */
-  /* the 2.75rem button, 0.75rem bottom padding and the border, rounded up to 5rem. */
-  body:has([data-mobile-filter-bar]) [data-site-footer],
-  body:has([data-mobile-purchase-bar]) [data-site-footer] {
-    --footer-bar-reserve: 5rem;
-
-    @media (width >= 64rem) {
-      --footer-bar-reserve: 0rem;
+  @media (width < 64rem) {
+    body:has([data-mobile-purchase-bar]) [data-bottom-navigation] {
+      display: none;
     }
+  }
+
+  /* The end of the page clears the bars and the home indicator. With a footer the room is the footer's own */
+  /* padding, so it stays black: padding on the body after the footer showed as a white strip under it. */
+  [data-site-footer],
+  body:not(:has([data-site-footer])) main {
+    padding-bottom: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom, 0px));
   }
 
   button,
@@ -315,19 +345,9 @@
 /* Component Layer Styles                                                     */
 /* -------------------------------------------------------------------------- */
 @layer components {
-  /*
-   * Radius families for HeroUI primitives (HeroUI derives them from --radius).
-   * Spec: docs/superpowers/specs/2026-12-07-flat-system-landing-hero-design.md §1.1
-   * A pressable is soft, not a pill: its radius is about 32% of its height, one
-   * step short of fully round. A button reads its own minimum height, so every
-   * size keeps the same proportion.
-   */
-  .button:not(.button--icon-only) {
-    border-radius: calc(var(--button-min-height) * var(--soft-radius-ratio));
-  }
-
-  .button--icon-only {
-    border-radius: calc(var(--button-min-height) * var(--soft-radius-ratio));
+  /* Every pressable has the one soft corner (HeroUI derives its own from --radius). */
+  .button {
+    border-radius: var(--radius-soft);
   }
 
   .tabs__tab,
@@ -371,12 +391,16 @@
   }
 
   /*
-   * Single-line fields take the soft radius too. They set HeroUI's field radius
-   * variable instead of border-radius, so the inner input of an input group, its
-   * autofill clip and the field's focus indicator follow the same shape.
-   * Fields keep their 1px --field-border edge: it is the form-field exception
-   * of the flat rule (WCAG 1.4.11 needs a 3:1 boundary on the white page).
+   * Single-line fields take the soft radius too. They set HeroUI's field radius variable instead of
+   * border-radius, so the inner input of an input group, its autofill clip and the field's focus
+   * indicator follow the same shape. A field is 3.25rem high, one step above a button.
    */
+  .input,
+  .input-group,
+  .select__trigger {
+    min-height: var(--spacing-control-lg);
+  }
+
   .input,
   .input-group,
   .select__trigger,
@@ -448,6 +472,13 @@
   /* The tab indicator is a white block on the grey track; colour shows the selection. */
   .tabs__indicator {
     box-shadow: none;
+  }
+
+  /* The primary button turns black under a pointer; the black one (tone-ink) turns green. */
+  @media (hover: hover) and (pointer: fine) {
+    .button--primary {
+      --button-bg-hover: var(--ink);
+    }
   }
 
   /* A disabled primary button keeps a readable label at full opacity. */
@@ -772,9 +803,6 @@
     }
 
     .button,
-    .select__trigger,
-    .input,
-    .input-group,
     .input-group__input,
     .search-field__group,
     .autocomplete__trigger,
@@ -830,79 +858,10 @@
     }
   }
 
-  /*
-   * Header search field (desktop). Compact beside the account and cart controls; focused, it widens
-   * toward the middle of the bar, then the panel opens under it. The form is always laid out at the
-   * wide width and anchored to the slot's inline end, so the widening is a clip of the field plus a
-   * shift of its icon and text: no layout runs while it moves. Open: widen 200ms, panel follows
-   * 120ms later. Close: panel fades 120ms, the field narrows 80ms later. `data-instant` (keyboard)
-   * removes the motion, as for the panel.
-   * Motion exception: clip-path is animated besides transform and opacity; it is composited and the
-   * only way to widen a rounded field without a reflow or a stretched radius.
-   */
+  /* Header search (desktop): the field takes the room that the links and the buttons leave; its panel opens under it. */
   .header-search {
-    --search-compact: 14rem;
-    --search-wide: 28rem;
-    --search-delta: calc(var(--search-wide) - var(--search-compact));
-    /* Inline start is the physical right in RTL: the clip and the shift both work from that side. */
-    --search-clip: inset(0 var(--search-delta) 0 0 round var(--radius-soft));
-    --search-shift: translateX(calc(var(--search-delta) * -1));
-    inline-size: var(--search-compact);
-
-    &:dir(ltr) {
-      --search-clip: inset(0 0 0 var(--search-delta) round var(--radius-soft));
-      --search-shift: translateX(var(--search-delta));
-    }
-
-    @media (min-width: 80rem) {
-      --search-compact: 16rem;
-      --search-wide: 36rem;
-    }
-
-    & form {
-      inline-size: var(--search-wide);
-    }
-  }
-
-  .header-search__field {
-    clip-path: var(--search-clip);
-    transition:
-      clip-path 200ms var(--ease-standard) 80ms,
-      background-color var(--duration-base) var(--ease-standard);
-  }
-
-  .header-search__shift {
-    transform: var(--search-shift);
-    transition: transform 200ms var(--ease-standard) 80ms;
-  }
-
-  .header-search form:focus-within {
-    & .header-search__field {
-      /* Only the inline start moves: the top and bottom never change, so the height does not jump. */
-      clip-path: inset(0 0 0 0 round var(--radius-soft));
-      transition-delay: 0s;
-    }
-
-    & .header-search__shift {
-      transform: none;
-      transition-delay: 0s;
-    }
-
-    & .search-panel[data-open]:not([data-instant]) {
-      transition-delay: 120ms, 120ms, 0s;
-    }
-  }
-
-  .header-search
-    form[data-instant]
-    :is(.header-search__field, .header-search__shift) {
-    transition: none;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .header-search :is(.header-search__field, .header-search__shift) {
-      transition: none;
-    }
+    flex: 1 1 0;
+    min-inline-size: 0;
   }
 
   /*
@@ -1139,15 +1098,12 @@
 /* -------------------------------------------------------------------------- */
 /* Tailwind Utilities Layer                                                   */
 /* -------------------------------------------------------------------------- */
-/* The page gutter is 1.5rem (Tailwind 6) on each side at every width; components that bleed to */
-/* the screen edge on a phone (scroll rows, sheets, bars) use the same 6-unit inset. */
-/* Stepped like Tailwind's standard `container mx-auto px-6` (owner decision 2026-12-08): the box */
-/* is the current breakpoint's width minus the 1.5rem gutters, so content widths are */
-/* 37 / 45 / 61 / 77 / 93rem at sm / md / lg / xl / 2xl, and fluid below sm. Written as a width */
-/* rather than padding, so an element that pads itself (a filled band) keeps its own inset. */
+/* The page gutter is 1rem on a phone and 1.5rem from sm; what bleeds to the edge of a phone uses the same */
+/* inset (`-mx-4 px-4`). From sm the box is the width of the breakpoint minus the gutters, and it stops */
+/* at 77rem. Written as a width rather than padding, so an element that pads itself keeps its own inset. */
 @utility site-container {
   margin-inline: auto;
-  width: calc(100% - 3rem);
+  width: calc(100% - 2rem);
 
   @media (width >= 40rem) {
     width: 37rem;
@@ -1160,9 +1116,6 @@
   }
   @media (width >= 80rem) {
     width: 77rem;
-  }
-  @media (width >= 96rem) {
-    width: 93rem;
   }
 }
 
@@ -1260,56 +1213,6 @@
   }
 }
 
-/* On accent-blue ground an accent focus indicator would vanish, so every */
-/* focus indicator inside (HeroUI's and the global one) turns white. */
-/*
- * Header tone: the header and every item in it change colour (and the header its offset) when it
- * leaves or reaches the blue home hero. One timing for all of them, so the bar changes as one piece,
- * both ways: scroll 0 → down and back. Children that only inherit the colour carry no transition of
- * their own, so they follow the parent's colour frame by frame instead of chasing it.
- */
-@utility header-tone {
-  /* translate: Tailwind 4 writes translate-y-* to the translate property, not transform. */
-  transition-property:
-    color, background-color, border-color, opacity, transform, translate, scale;
-  transition-duration: var(--duration-base);
-  transition-timing-function: var(--ease-standard);
-
-  @media (prefers-reduced-motion: reduce) {
-    transition-property: color, background-color, border-color, opacity;
-  }
-}
-
-/*
- * The home header over the blue hero: a white layer behind the bar fades in when the header
- * leaves the hero (data-on-hero drops, after a short scroll or while a menu is open) and out when
- * it returns. Only opacity moves, as a CSS transition on the header-tone timing, so it runs off the
- * main thread and reverses midway. Nothing is tied to the scroll position. Under reduced motion
- * the white switches at once.
- */
-@utility header-fade {
-  &::before {
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    pointer-events: none;
-    content: "";
-    background-color: var(--surface);
-    opacity: 0;
-    transition: opacity var(--duration-base) var(--ease-standard);
-  }
-
-  &:not([data-on-hero])::before {
-    opacity: 1;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    &::before {
-      transition: none;
-    }
-  }
-}
-
 /* A soft white halo behind each hero cutout, so it glows on the blue (owner decision */
 /* 2026-12-08). Artwork, not elevation: it follows the cutout's alpha and never sits on UI. */
 @utility hero-cutout-glow {
@@ -1335,6 +1238,8 @@
   inset-inline-start: 12%;
 }
 
+/* On a coloured or black ground an accent focus indicator would vanish, so every */
+/* focus indicator inside (HeroUI's and the global one) turns white. */
 @utility focus-on-accent {
   --focus: var(--accent-foreground);
 }
@@ -1347,9 +1252,9 @@
   --field-border: transparent;
 }
 
-/* A subtree that sits on the brand navy (for example the shop filter panel): the semantic colours */
+/* A subtree that sits on the brand colour: the semantic colours */
 /* turn over, so radios, chips, fields and the price slider keep their contrast with no forked */
-/* styles. The navy fill itself belongs to the parent (bg-accent), because --accent turns white here. */
+/* styles. The fill itself belongs to the parent (bg-accent), because --accent turns white here. */
 @utility tone-on-accent {
   color: var(--foreground);
   --foreground: #ffffff;
@@ -1466,6 +1371,31 @@
 }
 
 /* The soft event tone: a discount chip. Opaque, because the chip can lie over a product photo. */
+/* The label of a discount and the count on the cart: solid, because they can lie over a photo. */
+@utility tone-sale {
+  background-color: var(--sale);
+  color: var(--sale-foreground);
+}
+
+/*
+ * Ink: the second button of the shop, black with white text, green under a pointer. It works on a link, a
+ * plain element and a HeroUI button, whose own colours it replaces.
+ */
+@utility tone-ink {
+  --button-bg: var(--ink);
+  --button-bg-hover: var(--accent);
+  --button-bg-pressed: var(--accent);
+  --button-fg: var(--ink-foreground);
+  background-color: var(--ink);
+  color: var(--ink-foreground);
+
+  @media (hover: hover) and (pointer: fine) {
+    &:is(a, button):not(:disabled):hover {
+      background-color: var(--accent);
+    }
+  }
+}
+
 @utility tone-event {
   background-color: color-mix(in oklch, var(--event) 16%, #ffffff);
   color: var(--event-soft-foreground);
@@ -1489,8 +1419,7 @@
 }
 
 /*
- * The navy accent with 10% of the page white mixed in: the tone of the header's sign-in button over
- * the home hero (bg-white/10 on navy), kept opaque so it reads the same above the white pages.
+ * The announcement stands on the brand green.
  * The side insets are physical, so both sides take the larger one (a landscape notch).
  */
 .top-banner {
@@ -1498,18 +1427,17 @@
   height: var(--top-banner-height);
   padding-top: env(safe-area-inset-top, 0px);
   padding-inline: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-  background-color: color-mix(in oklch, var(--accent) 90%, var(--background));
+  background-color: var(--accent);
 }
 
-/* Page geometry. The site header is sticky and takes no room in the flow (header-sticky): below */
-/* 64rem one h-14 (3.5rem) row, from 64rem one h-20 (5rem) row. Every page wrapper starts below it */
-/* with this padding (header plus the first gap). Change the header height here, not in each */
-/* page. */
+/* Page geometry. The site header stands in the flow and sticks. From 64rem it is one row of 4.5rem. Below */
+/* 64rem it has two rows, 3.5rem with the logo and 4.5rem with the menu and the search; it sticks 3.5rem */
+/* above the edge, so the logo scrolls away and the second row stays. Change the heights here, not in a page. */
 @utility pt-header-clear {
-  padding-top: 5.25rem;
+  padding-top: 0.75rem;
 
   @media (width >= 64rem) {
-    padding-top: 8rem;
+    padding-top: 1rem;
   }
 }
 
@@ -1518,26 +1446,18 @@
   height: calc(3.5rem + var(--top-banner-height));
 }
 
-/* The header holds the top of the screen once the page scrolls past anything above it (the top */
-/* banner), and its negative bottom margin gives back its height, so the page starts under it. */
 @utility header-sticky {
   position: sticky;
-  top: 0;
-  margin-bottom: -3.5rem;
+  top: -3.5rem;
 
   @media (width >= 64rem) {
-    margin-bottom: -5rem;
+    top: 0;
   }
 }
 
-/* An in-page anchor target (the home hero's arrow lands on #about) stops */
-/* exactly below the fixed header: the header heights above, without the gap. */
+/* An in-page anchor target stops exactly below the part of the header that sticks. */
 @utility scroll-mt-header {
-  scroll-margin-top: 3.5rem;
-
-  @media (width >= 64rem) {
-    scroll-margin-top: 5rem;
-  }
+  scroll-margin-top: 4.5rem;
 }
 
 /* Minimum height of a whole-page state (empty, error, result). */
@@ -1560,16 +1480,16 @@
   }
 }
 
-/* Offset of a desktop sticky aside: the 5rem header plus a 2rem gap. An aside sticks only */
+/* Offset of a desktop sticky aside: the 4.5rem header plus a 1.5rem gap. An aside sticks only */
 /* after the top banner has scrolled away. Used as lg:top-header-sticky. */
 @utility top-header-sticky {
-  top: 7rem;
+  top: 6rem;
 }
 
 /* Height cap of a sticky aside: the viewport minus its sticky offset */
 /* (top-header-sticky), so a tall aside scrolls inside instead of hiding its lower rows. */
 @utility sticky-aside-max-height {
-  max-height: calc(100svh - 7rem);
+  max-height: calc(100svh - 7.5rem);
 }
 
 /* Bottom padding of the fixed mobile purchase bar: at least 0.75rem, more */
@@ -1578,27 +1498,22 @@
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
-/* The floating mobile filter bar of the catalog: 1rem above the bottom edge, */
-/* or above the home indicator on a phone that has one. */
-@utility mobile-filter-bar-safe-offset {
-  bottom: max(1rem, env(safe-area-inset-bottom));
+/* The bottom navigation floats 1rem above the edge, or above the home indicator of a phone that has one. */
+@utility bottom-navigation-offset {
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
 }
 
-/* The floating contact button: 1rem above the bottom edge or the home */
-/* indicator. Below 64rem it rises above whichever mobile bottom bar the page */
-/* renders, found by the bar's own marker rather than by the route. */
-/* These offsets mirror the bar heights: keep them in step when a bar changes. */
-/* - [data-mobile-purchase-bar]: catalog _mobile-purchase-bar and carts */
-/*   _checkout-bar. The button */
-/*   sits on the bar's reserved 5rem plus the safe area (the same value as the */
-/*   body:has([data-mobile-purchase-bar]) padding above). */
-/* - [data-mobile-filter-bar]: catalog _mobile-filters. The button sits 0.75rem */
-/*   above the floating filter bar: that bar's offset */
-/*   (mobile-filter-bar-safe-offset) plus its 3rem (min-h-12) height. */
+/* The white strip under the bottom navigation: the page never shows between the bar and the edge. */
+@utility h-bottom-navigation-strip {
+  height: calc(1.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* The floating contact button: 1rem above the bottom edge, the home indicator, or whatever bars stand */
+/* there below 64rem (--bottom-bar-height). */
 /*
  * flat-exception (owner request, 2026-12-13): a faint white glow around the contact FAB on top of
- * shadow-overlay. It is invisible on the white page and only parts the navy button from navy
- * sections (the home hero, the footer) behind it.
+ * shadow-overlay. It is invisible on the white page and only parts the button from a coloured section
+ * or the footer behind it.
  */
 @utility contact-fab-halo {
   box-shadow:
@@ -1607,19 +1522,7 @@
 }
 
 @utility contact-fab-offset {
-  bottom: max(1rem, env(safe-area-inset-bottom));
-
-  body:has([data-mobile-purchase-bar]) & {
-    @media (width < 64rem) {
-      bottom: calc(5rem + env(safe-area-inset-bottom));
-    }
-  }
-
-  body:has([data-mobile-filter-bar]) & {
-    @media (width < 64rem) {
-      bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 3.75rem);
-    }
-  }
+  bottom: calc(max(1rem, env(safe-area-inset-bottom, 0px)) + var(--bottom-bar-height));
 }
 
 /* Bottom padding of a drawer footer (sheet and side drawer): at least 1rem, */

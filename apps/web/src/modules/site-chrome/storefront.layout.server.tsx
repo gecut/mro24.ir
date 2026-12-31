@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { DeferredQuickView } from "@/modules/catalog";
 import { channelsFor, channelsWithIcons, ContactFab, TopBanner } from "@/modules/contact-channels";
 import { getSiteChrome } from "@/modules/content/server";
 
+import { BottomNavigation } from "./_bottom-navigation.comp.client";
 import { Footer, FooterFallback } from "./footer.comp.server";
 import { Header, HeaderFallback } from "./header.comp.server";
 import { StorefrontProviders } from "./storefront.provider.client";
@@ -48,6 +50,8 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
       <Suspense fallback={null}>
         <ContactFloatingButton />
       </Suspense>
+      <BottomNavigation />
+      <DeferredQuickView />
     </StorefrontProviders>
   );
 }

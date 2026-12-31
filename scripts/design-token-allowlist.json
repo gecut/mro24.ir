@@ -2,11 +2,8 @@
   "apps/web/src/shared/ui/link-button.comp.tsx": {
     "decorative-border": 1
   },
-  "apps/web/src/shared/ui/quantity-stepper.comp.client.tsx": {
-    "decorative-border": 1
-  },
   "apps/web/src/styles/globals.css": {
-    "decorative-border": 2,
+    "decorative-border": 1,
     "resting-shadow": 2
   }
 }

@@ -53,7 +53,7 @@ function Popup({ className, ...props }: DrawerPopupProps) {
           "nexload-drawer-popup type-body bg-surface text-foreground shadow-overlay relative flex min-h-0 flex-col font-sans outline-none",
           state.swipeDirection === "right" || state.swipeDirection === "left"
             ? "h-dvh max-h-dvh"
-            : "rounded-t-surface w-full max-w-lg",
+            : "rounded-t-surface sm:rounded-surface w-full max-w-xl sm:overflow-hidden",
           typeof className === "function" ? className(state) : className,
         )
       }

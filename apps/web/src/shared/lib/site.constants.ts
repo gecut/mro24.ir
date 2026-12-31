@@ -22,17 +22,19 @@ export const siteAssets = {
   heroSide: assetUrl("/shop/hero-side.png"),
 } as const;
 
-/** The logo files that `pnpm brand:build` draws from `brand/mark.svg`. Vectors, so they skip `assets/source/`. */
+/** The logo files that `pnpm brand:build` writes from `brand/`. They skip `assets/source/`. */
 export const brandAssets = {
-  /** The bare mark in the brand colour: the header logo on the white page. */
+  /** The logo in its own colours, for a white or a black ground: header, menu, sign-in and footer. */
+  logo: "/brand/logo.webp",
+  /** The bare mark in the brand colour. */
   mark: "/brand/mark-color.svg",
   /** The bare mark in black, a mask for quiet placeholders. */
   markBlack: "/brand/mark-black.svg",
-  /** The bare mark in white: the header logo over the home hero. */
+  /** The bare mark in white, for a ground in the brand colour. */
   markWhite: "/brand/mark-white.svg",
   /** A 1024px bitmap of the tile for structured data, which wants no vector. */
   organizationLogo: "/brand/tile.png",
-  /** The rounded tile with the white mark: the logo in the menu and the footer. */
+  /** The rounded tile with the white mark. */
   tile: "/brand/tile.svg",
 } as const;
 

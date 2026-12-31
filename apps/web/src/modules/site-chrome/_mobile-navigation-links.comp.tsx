@@ -53,7 +53,7 @@ export function MobileNavigationLinks({
 }: MobileNavigationLinksProps) {
   return (
     <nav aria-label="صفحه‌ها" data-base-ui-swipe-ignore>
-      <ul className="grid">
+      <ul className="grid gap-2">
         {navigation.map((item) => {
           const isCurrent = isCurrentPage(pathname, item.url);
           const Icon = iconFor(item.url);
@@ -63,9 +63,11 @@ export function MobileNavigationLinks({
               <Link
                 aria-current={isCurrent ? "page" : undefined}
                 className={cn(
-                  "type-body min-h-control rounded-soft duration-fast ease-standard flex items-center gap-3 px-3 transition-transform select-none",
-                  "pointer-fine:hover:bg-surface-secondary active:scale-[0.98] motion-reduce:active:scale-100",
-                  isCurrent ? "text-accent font-semibold" : "text-foreground",
+                  "type-caption min-h-control rounded-soft duration-fast ease-standard flex items-center gap-3 px-3.5 transition-transform select-none",
+                  "font-semibold active:scale-[0.98] motion-reduce:active:scale-100",
+                  isCurrent
+                    ? "bg-accent text-accent-foreground"
+                    : "bg-surface-secondary text-foreground pointer-fine:hover:bg-surface-tertiary",
                 )}
                 href={item.url}
                 onClick={(event) => onNavigate(item.url, event, item.newTab)}
@@ -74,10 +76,7 @@ export function MobileNavigationLinks({
               >
                 <Icon
                   aria-hidden="true"
-                  className={cn(
-                    "size-6 shrink-0",
-                    isCurrent ? "text-accent" : "text-muted",
-                  )}
+                  className="size-5 shrink-0"
                 />
                 <span className="truncate">{item.label}</span>
               </Link>

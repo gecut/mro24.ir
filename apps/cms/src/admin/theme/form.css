@@ -266,7 +266,7 @@
 }
 
 .array-field__row {
-  --row-fill: var(--field-background);
+  --row-fill: var(--panel-field);
   --box-fill: var(--surface-secondary);
   --box-placeholder: var(--muted);
   border-radius: var(--radius-control);
@@ -274,7 +274,7 @@
 
   & .array-field__row {
     --row-fill: var(--surface-secondary);
-    --box-fill: var(--field-background);
+    --box-fill: var(--panel-field);
     --box-placeholder: var(--field-placeholder);
   }
 

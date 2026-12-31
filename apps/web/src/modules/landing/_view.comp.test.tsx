@@ -5,6 +5,9 @@ import { defaultHomePage } from "@repo/contracts/cms";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { CartProvider } from "@/modules/carts/features";
+import { OverlayProvider } from "@/shared/ui";
+
 import type { HomeSection } from "./_composition.util";
 import type { LandingData } from "./_data.types";
 
@@ -76,12 +79,12 @@ const landing: LandingData = {
 
 function render(changes: Partial<LandingData> = {}, sections: HomeSection[] = landing.home.sections) {
   return renderToStaticMarkup(
-    <AppRouterContext.Provider value={router}>
+    <AppRouterContext.Provider value={router}><CartProvider><OverlayProvider>
       <LandingView
         contactChannels={[]}
         landing={{ ...landing, ...changes, home: { ...landing.home, sections } }}
       />
-    </AppRouterContext.Provider>,
+    </OverlayProvider></CartProvider></AppRouterContext.Provider>,
   );
 }
 
@@ -114,9 +117,9 @@ test("without an offer or a sale those two sections are not on the page", () => 
 test("the slides of staff stand in place of the text hero, with one h1 and only the shown one within reach", () => {
   const slide = (id: number, link: null | string) => ({ alt: `اسلاید ${id}`, image: { ...logo, id }, link });
   const html = renderToStaticMarkup(
-    <AppRouterContext.Provider value={router}>
+    <AppRouterContext.Provider value={router}><CartProvider><OverlayProvider>
       <LandingView contactChannels={[]} landing={{ ...landing, home: { ...landing.home, slides: [slide(1, "/shop"), slide(2, "/shop/c/labaniat"), slide(3, null)] } }} />
-    </AppRouterContext.Provider>,
+    </OverlayProvider></CartProvider></AppRouterContext.Provider>,
   );
 
   assert.equal((html.match(/<h1\b/g) ?? []).length, 1);

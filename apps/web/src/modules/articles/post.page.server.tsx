@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { ProductCard } from "@/modules/catalog";
 import { getCatalog } from "@/modules/catalog/server";
 import { getArticle } from "@/modules/content/server";
 import { formatDate } from "@/shared/lib";
@@ -10,7 +11,6 @@ import {
   Breadcrumbs,
   CdnImage,
   CmsRichText,
-  ProductCard,
   SectionHeader,
 } from "@/shared/ui";
 
