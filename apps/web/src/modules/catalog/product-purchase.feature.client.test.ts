@@ -3,9 +3,9 @@ import test, { after, before } from "node:test";
 
 import { refusal, runFeature } from "@test/run-feature";
 import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
-import { createElement, type ReactNode } from "react";
+import { createElement, type ReactNode, useCallback, useState } from "react";
 
-import { CartProvider } from "@/modules/carts/features";
+import { CartProvider, useCartOpener } from "@/modules/carts/features";
 
 import type { PurchaseVariant } from "./_purchase-state.util";
 import type { AwaitedProduct } from "./awaited.types";
@@ -99,6 +99,23 @@ test("adding puts the chosen count into the cart, says so and counts one event",
   assert.equal(page.now.add.isPending, false);
   assert.deepEqual(events, [{ amount: 300_000, name: "add-to-cart", productId: 7, quantity: 3 }]);
   await page.close();
+});
+
+test("adding opens the cart, and a quiet look only shows the count", async () => {
+  for (const [isQuiet, openings] of [[false, 1], [true, 0]] as const) {
+    const page = await runFeature(() => {
+      const [opened, countOpened] = useState(0);
+
+      useCartOpener(useCallback(() => countOpened((count) => count + 1), []));
+
+      return { opened, purchase: useProductPurchase(product, { isQuiet }) };
+    }, { answers: { "PUT /cart/items/21": cartWith(1) }, cookie: "", within: Within });
+
+    await page.act(({ purchase }) => purchase?.add.run());
+    assert.equal(page.now.purchase?.cart.quantity, 1);
+    assert.equal(page.now.opened, openings);
+    await page.close();
+  }
 });
 
 test("a refused product stays out of the cart, keeps the count and says why", async () => {

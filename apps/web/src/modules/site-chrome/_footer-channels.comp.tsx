@@ -22,7 +22,7 @@ export function FooterChannels({ channels }: FooterChannelsProps) {
   const iconChannels = channels.filter((channel) => !isDirectContactKind(channel.kind));
 
   return (
-    <div className="type-body mt-7 grid gap-3">
+    <div className="type-body mt-5 grid justify-items-center gap-1 sm:justify-items-start">
       {textChannels.map((channel) => (
         <ChannelLink
           channel={channel}

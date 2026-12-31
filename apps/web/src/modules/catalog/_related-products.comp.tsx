@@ -1,8 +1,10 @@
 import Link from "next/link";
 
-import { ProductCard, SectionHeader } from "@/shared/ui";
+import { SectionHeader } from "@/shared/ui";
 
 import type { AwaitedCatalog, AwaitedProduct } from "./awaited.types";
+
+import { ProductCard } from "./product-card.comp";
 
 type RelatedProductsProps = {
   category?: AwaitedProduct["categories"][number];

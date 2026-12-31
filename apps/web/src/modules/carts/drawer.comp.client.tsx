@@ -71,9 +71,6 @@ export function CartDrawer({ closeCart, finalFocus, isOpen }: CartDrawerProps) {
 
   return (
     <DrawerSheet
-      // Open at the taller snap point: at the half point the header and the
-      // checkout footer leave room for less than one cart line.
-      defaultSnapPoint={0.8}
       description={description}
       finalFocus={finalFocus}
       footer={footer}

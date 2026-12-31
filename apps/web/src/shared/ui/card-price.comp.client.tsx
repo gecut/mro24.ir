@@ -17,7 +17,7 @@ type StruckPriceProps = { amount: number; isShown: boolean };
 
 function StruckPrice({ amount, isShown }: StruckPriceProps) {
   return (
-    <del aria-hidden={!isShown} className={`type-caption text-muted tabular-nums ${isShown ? "" : "invisible"}`}>
+    <del aria-hidden={!isShown} className={`type-label text-muted font-normal tabular-nums ${isShown ? "order-first" : "invisible"}`}>
       <span className="sr-only">قیمت پیش از تخفیف </span>
       {formatNumber(amount)}
     </del>
@@ -25,8 +25,8 @@ function StruckPrice({ amount, isShown }: StruckPriceProps) {
 }
 
 /**
- * The one price of a card, and the normal price struck through while a sale gives it. On a narrow card the struck price
- * goes under the price. A sale that starts or ends while the page is open changes the numbers in place: the row keeps the
+ * The one price of a card, and the normal price struck through while a sale gives it. The struck price
+ * comes first, as people read it: from the old price to the new one. A sale that starts or ends while the page is open changes the numbers in place: the row keeps the
  * room of the struck price from the first render, so no card grows.
  */
 export function CardPrice({ className = "", inStock, priceChange, prices, quantity }: CardPriceProps) {

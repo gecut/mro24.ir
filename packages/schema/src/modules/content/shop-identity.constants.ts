@@ -7,6 +7,8 @@
  */
 export const shopIdentity = {
   name: "مستر اُ",
+  /** The two Latin lines beside the logo at the top of the phone. */
+  latin: { kind: "HYPERMARKET", name: "Mr.O" },
   /** What the shop is, after its name in the title of the home page. */
   tagline: "فروشگاه اینترنتی هایپرمارکتی",
   /** One sentence for search engines, link previews and the footer. */

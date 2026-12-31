@@ -33,7 +33,6 @@ export { PageHeader } from "./page-header.comp";
 export { Pagination } from "./pagination.comp";
 export { PathnameBoundary } from "./pathname-boundary.comp.client";
 export { PersianLocaleProvider } from "./persian-locale.provider.client";
-export { ProductCard } from "./product-card.comp";
 export { ProgressiveBlur } from "./progressive-blur.comp.client";
 export { QuantityStepper } from "./quantity-stepper.comp.client";
 export { RadioTile } from "./radio-tile.comp";

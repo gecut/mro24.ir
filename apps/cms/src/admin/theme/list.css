@@ -70,7 +70,7 @@
   height: var(--spacing-control);
   padding-block: 0;
   border-radius: var(--radius-control);
-  background: var(--field-background);
+  background: var(--panel-field);
   color: var(--foreground);
   font-size: var(--text-field);
 }
@@ -95,7 +95,7 @@
 
 @media (hover: hover) {
   .search-bar .search-filter .search-filter__input:not(:disabled):hover {
-    box-shadow: inset 0 0 0 1px var(--field-border);
+    box-shadow: inset 0 0 0 1px var(--panel-field-edge);
   }
 }
 
@@ -223,7 +223,7 @@
 
 .pill-selector .pill-selector__pill--selected,
 .pill-selector .pill-selector__pill--selected:hover {
-  background: var(--field-background);
+  background: var(--panel-field);
 }
 
 /* Table: no lines, rows of 52px */
@@ -310,7 +310,7 @@
 .relationship-table .table {
   padding: var(--space-8);
   border-radius: var(--radius-control);
-  background: var(--field-background);
+  background: var(--panel-field);
 }
 
 .table--appearance-condensed thead {
@@ -781,6 +781,6 @@ html:has(.collection-list__list-selection .list-selection),
   }
 
   .relationship-table .table tbody tr {
-    background: var(--field-background);
+    background: var(--panel-field);
   }
 }

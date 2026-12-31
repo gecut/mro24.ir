@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { AppRouterContext, type AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
+
+import { CartProvider } from "@/modules/carts/features";
+import { OverlayProvider } from "@/shared/ui";
 
 import { ProductCard, type ProductCardProduct } from "./product-card.comp";
 
@@ -15,7 +19,6 @@ const prices = {
 };
 
 const product: ProductCardProduct = {
-  createdAt: "2026-01-01T00:00:00.000Z",
   hoverImage: null,
   id: 7,
   image: null,
@@ -23,13 +26,16 @@ const product: ProductCardProduct = {
   priceChange: null,
   prices,
   slug: "autumn-beanie",
+  soleVariant: { id: 70, title: "عددی" },
   title: "کلاه تریکو پاییزی",
 };
 
 const sale = { ...prices, basePrice: 1_250_000, discountPercent: 20, maximumPrice: 1_000_000, minimumPrice: 1_000_000 };
 
 const render = (changes: Partial<ProductCardProduct> = {}) =>
-  renderToStaticMarkup(<ProductCard product={{ ...product, ...changes }} />);
+  renderToStaticMarkup(
+    <AppRouterContext value={{} as AppRouterInstance}><CartProvider><OverlayProvider><ProductCard product={{ ...product, ...changes }} /></OverlayProvider></CartProvider></AppRouterContext>,
+  );
 
 test("a product without a sale shows one price and no struck price", () => {
   const html = render();
@@ -42,7 +48,7 @@ test("a sale shows the struck normal price and its percent", () => {
   const html = render({ prices: sale });
 
   assert.match(html, /<del aria-hidden="false"[^>]*>.*۱٬۲۵۰٬۰۰۰<\/del>/);
-  assert.match(html, /۲۰٪ تخفیف/);
+  assert.match(html, /۲۰٪<span class="sr-only"> تخفیف/);
 });
 
 test("a sale that starts within the hour is not told, but the row already keeps its room", () => {

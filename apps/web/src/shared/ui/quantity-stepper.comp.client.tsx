@@ -22,6 +22,8 @@ import {
 import { useReturnedFocus } from "./returned-focus.hook.client";
 
 export type QuantityStepperProps = {
+  /** The width comes from the parent; the buttons share what the number leaves. */
+  className?: string;
   /**
    * The buttons take no press but keep the focus. The field stays editable so
    * focus survives a line going pending between two typed digits; callers queue
@@ -34,11 +36,21 @@ export type QuantityStepperProps = {
   onChange(value: number): void;
   /** When set, the decrease button at `min` removes the line instead of being disabled. */
   onRemove?: () => void;
-  size?: "md" | "lg";
+  size?: "lg" | "md" | "sm";
   value: number;
 };
 
+const heights = {
+  lg: "h-control-lg",
+  md: "h-control",
+  sm: "h-control lg:h-control-sm",
+} as const satisfies Record<NonNullable<QuantityStepperProps["size"]>, string>;
+
+const buttonClass = "text-ink-foreground h-full min-h-0 w-full min-w-11 bg-transparent pointer-fine:hover:bg-white/10";
+
+/** The count of a product, black on every surface: less, the number to type over, more. */
 export function QuantityStepper({
+  className,
   isPending = false,
   label,
   max = null,
@@ -65,30 +77,41 @@ export function QuantityStepper({
   const isAtMin = value <= min;
   const isAtMax = max !== null && value >= max;
   const removes = isAtMin && onRemove !== undefined;
-  const buttonSize = size === "lg" ? "size-control-lg" : "size-control";
 
   return (
-    // A single-line control, so a pill. It holds a text field, so it keeps the 3:1 field edge.
-    /* flat-exception: form field. */
-    <div className="border-field-border bg-field rounded-soft inline-flex items-center gap-1 border p-0.5" ref={place}>
+    <div
+      className={cn(
+        "bg-ink text-ink-foreground focus-on-accent rounded-soft inline-grid grid-cols-[1fr_auto_1fr] items-center overflow-hidden",
+        heights[size],
+        className,
+      )}
+      ref={place}
+    >
       <Button
-        aria-label="افزایش تعداد"
-        className={buttonSize}
-        isDisabled={isAtMax}
+        aria-label={removes ? "حذف از سبد خرید" : "کاهش تعداد"}
+        className={buttonClass}
+        isDisabled={isAtMin && !removes}
         isIconOnly
         isPending={isPending}
-        onPress={() => onChange(clampQuantity(value + 1, min, max))}
+        onPress={() => {
+          if (removes) {
+            onRemove();
+          } else {
+            onChange(clampQuantity(value - 1, min, max));
+          }
+        }}
         variant="ghost"
       >
-        <AddCircle className="size-4" />
+        {removes ? (
+          <TrashBinTrash className="size-5" />
+        ) : (
+          <MinusCircle className="size-5" />
+        )}
       </Button>
 
       <Input
         aria-label={label}
-        className={cn(
-          "min-w-0 border-0 bg-transparent text-center font-semibold tabular-nums shadow-none",
-          size === "lg" ? "w-16" : "w-12",
-        )}
+        className="text-ink-foreground type-body h-full min-h-0 w-10 min-w-0 rounded-none border-0 bg-transparent px-0 text-center font-semibold tabular-nums shadow-none"
         dir="ltr"
         inputMode="numeric"
         onBlur={() => setField({ draft: null, value })}
@@ -103,25 +126,15 @@ export function QuantityStepper({
       />
 
       <Button
-        aria-label={removes ? "حذف از سبد خرید" : "کاهش تعداد"}
-        className={buttonSize}
-        isDisabled={isAtMin && !removes}
+        aria-label="افزایش تعداد"
+        className={buttonClass}
+        isDisabled={isAtMax}
         isIconOnly
         isPending={isPending}
-        onPress={() => {
-          if (removes) {
-            onRemove();
-          } else {
-            onChange(clampQuantity(value - 1, min, max));
-          }
-        }}
-        variant={removes ? "danger-soft" : "ghost"}
+        onPress={() => onChange(clampQuantity(value + 1, min, max))}
+        variant="ghost"
       >
-        {removes ? (
-          <TrashBinTrash className="size-4" />
-        ) : (
-          <MinusCircle className="size-4" />
-        )}
+        <AddCircle className="size-5" />
       </Button>
     </div>
   );

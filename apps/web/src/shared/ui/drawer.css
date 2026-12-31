@@ -1,20 +1,14 @@
 @layer components {
   /* One tint, in the background: an inset box-shadow only paints a band 100vmax deep, which a */
-  /* page-tall iOS backdrop outgrows. 24.56% and 52.44% are the old 18% + 8% and 42% + 18% layers */
-  /* composited (1 - (1 - a)(1 - b)), so the dim on screen is unchanged. */
+  /* page-tall iOS backdrop outgrows. */
   .nexload-drawer-backdrop {
-    background-color: color-mix(
-      in oklab,
-      var(--color-black) 24.56%,
-      transparent
-    );
-    backdrop-filter: blur(var(--blur-xs));
+    background-color: color-mix(in oklab, var(--color-black) 55%, transparent);
+    backdrop-filter: blur(var(--blur-sm));
     opacity: 1;
     /* 450ms keeps the backdrop in step with the sheet's own transform. */
     transition:
       opacity 450ms var(--ease-standard),
-      backdrop-filter 450ms var(--ease-standard),
-      background-color 450ms var(--ease-standard);
+      backdrop-filter 450ms var(--ease-standard);
   }
   .nexload-drawer-backdrop {
     position: fixed;
@@ -35,66 +29,49 @@
       min-height: 100dvh;
     }
   }
-  .nexload-drawer-backdrop[data-expanded] {
-    background-color: color-mix(
-      in oklab,
-      var(--color-black) 52.44%,
-      transparent
-    );
-    backdrop-filter: blur(var(--blur-md));
-  }
   .nexload-drawer-backdrop[data-starting-style],
   .nexload-drawer-backdrop[data-ending-style] {
     opacity: 0;
     backdrop-filter: blur(0);
   }
-  /* Bottom Sheet (Default or swipeDirection="down") */
+  /* Bottom sheet, the default: as high as its content. */
   .nexload-drawer-popup:not([data-swipe-direction="right"]):not(
       [data-swipe-direction="left"]
-    ),
-  .nexload-drawer-popup[data-swipe-direction="down"] {
-    --drawer-top-margin: max(0.75rem, env(safe-area-inset-top, 0px));
+    ) {
+    --drawer-top-margin: max(3rem, env(safe-area-inset-top, 0px));
     box-sizing: border-box;
-    height: min(80dvh, calc(100dvh - var(--drawer-top-margin)));
-    max-height: min(80dvh, calc(100dvh - var(--drawer-top-margin)));
-    padding-bottom: max(
-      0px,
-      calc(
-        var(--drawer-snap-point-offset, 0px) +
-          var(--drawer-swipe-movement-y, 0px)
-      )
-    );
-    transform: translate3d(
-      0,
-      calc(
-        var(--drawer-snap-point-offset, 0px) +
-          var(--drawer-swipe-movement-y, 0px)
-      ),
-      0
-    );
+    max-height: calc(100dvh - var(--drawer-top-margin));
+    transform: translate3d(0, var(--drawer-swipe-movement-y, 0px), 0);
     transition: transform 450ms cubic-bezier(0.32, 0.72, 0, 1);
   }
   .nexload-drawer-popup:not([data-swipe-direction="right"]):not(
       [data-swipe-direction="left"]
-    )[data-starting-style],
-  .nexload-drawer-popup:not([data-swipe-direction="right"]):not(
-      [data-swipe-direction="left"]
-    )[data-ending-style],
-  .nexload-drawer-popup:not([data-swipe-direction="right"]):not(
-      [data-swipe-direction="left"]
-    )[data-closed],
-  .nexload-drawer-popup[data-swipe-direction="down"][data-starting-style],
-  .nexload-drawer-popup[data-swipe-direction="down"][data-ending-style],
-  .nexload-drawer-popup[data-swipe-direction="down"][data-closed] {
+    ):is([data-starting-style], [data-ending-style], [data-closed]) {
     transform: translate3d(0, calc(100% + 2px), 0);
-    padding-bottom: 0;
+  }
+  /* From 40rem on the sheet is a dialog in the middle: it fades in with a short rise. */
+  @media (width >= 40rem) {
+    .nexload-drawer-popup:not([data-swipe-direction="right"]):not(
+      [data-swipe-direction="left"]
+    ) {
+      max-height: 88dvh;
+      transition:
+        transform 250ms var(--ease-standard),
+        opacity 250ms var(--ease-standard);
+    }
+    .nexload-drawer-popup:not([data-swipe-direction="right"]):not(
+      [data-swipe-direction="left"]
+    ):is([data-starting-style], [data-ending-style], [data-closed]) {
+      opacity: 0;
+      transform: translate3d(0, 1rem, 0);
+    }
   }
 
   /* Right Side Drawer (swipeDirection="right"): the mobile menu. */
   .nexload-drawer-popup[data-swipe-direction="right"] {
     box-sizing: border-box;
-    width: min(86vw, 22.5rem);
-    max-width: min(86vw, 22.5rem);
+    width: min(80vw, 20rem);
+    max-width: min(80vw, 20rem);
     height: 100dvh;
     max-height: 100dvh;
     border-radius: 0;

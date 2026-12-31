@@ -8,18 +8,24 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { DeliveryAddressButton } from "@/modules/account/client";
+import { type useDeliveryAddress } from "@/modules/account/features";
+import { brandAssets } from "@/shared/lib";
 import { CLOSE_MENU_LABEL, Drawer, DrawerSide } from "@/shared/ui";
 
 import type { HeaderCategory, NavigationItem } from "./_navigation.types";
 
 import { MobileNavigationBody } from "./_mobile-navigation-body.comp";
+import { MobileNavigationFooter } from "./_mobile-navigation-footer.comp";
 
 type MobileNavigationDrawerProps = {
+  cartCount: number;
   categories: HeaderCategory[];
-  logo: string;
+  delivery: ReturnType<typeof useDeliveryAddress>;
   navigation: NavigationItem[];
   onClose: (options?: { isNavigating?: boolean }) => void;
   onOpen: () => void;
+  onShowAddresses: () => void;
   open: boolean;
   pathname: string | null;
   storeName: string;
@@ -27,11 +33,13 @@ type MobileNavigationDrawerProps = {
 };
 
 export function MobileNavigationDrawer({
+  cartCount,
   categories,
-  logo,
+  delivery,
   navigation,
   onClose,
   onOpen,
+  onShowAddresses,
   open,
   pathname,
   storeName,
@@ -61,7 +69,8 @@ export function MobileNavigationDrawer({
 
   return (
     <DrawerSide
-      contentClassName="flex flex-col flex-1 px-3 py-4 overflow-y-auto overscroll-contain"
+      contentClassName="flex flex-1 flex-col overflow-y-auto overscroll-contain px-5 pb-4"
+      footer={<MobileNavigationFooter cartCount={cartCount} onNavigate={handleNavigate} userName={userName} />}
       // A swipe from the edge opens the drawer; it only works when the overlay opens with it.
       onOpenChange={(nextOpen) => (nextOpen ? onOpen() : onClose())}
       open={open}
@@ -71,18 +80,15 @@ export function MobileNavigationDrawer({
       // from cards and carousels on that edge.
       swipeAreaClassName="z-header fixed inset-s-0 top-0 h-header-row-with-banner w-4 touch-pan-y md:hidden"
     >
-      {/* Flat: spacing, not a hairline, sets the drawer head apart (spec §1.3). */}
-      <header className="-mx-3 -mt-4 mb-4 flex items-center justify-between px-6 py-2">
+      <header className="flex items-center justify-between py-4">
         <Link
-          className="min-h-control flex items-center gap-2.5 select-none"
+          aria-label={`صفحه اصلی ${storeName}`}
+          className="select-none"
           data-base-ui-swipe-ignore
           href="/"
-          onClick={(e) => handleNavigate("/", e)}
+          onClick={(event) => handleNavigate("/", event)}
         >
-          <Image alt="" height={32} src={logo} unoptimized width={32} />
-          <span className="text-foreground type-body font-semibold tracking-tight">
-            {storeName}
-          </span>
+          <Image alt="" height={40} src={brandAssets.logo} unoptimized width={40} />
         </Link>
         <Drawer.Close
           data-base-ui-swipe-ignore
@@ -90,20 +96,24 @@ export function MobileNavigationDrawer({
           render={
             <CloseButton
               aria-label={CLOSE_MENU_LABEL}
-              className="text-muted pointer-fine:hover:text-foreground pointer-fine:hover:bg-surface-secondary rounded-soft size-control duration-fast ease-standard grid cursor-pointer place-items-center transition-transform active:scale-[0.97] motion-reduce:active:scale-100"
+              className="bg-surface-secondary text-muted pointer-fine:hover:text-foreground pointer-fine:hover:bg-surface-tertiary rounded-soft size-control grid cursor-pointer place-items-center"
             >
-              <CloseCircle className="size-6" />
+              <CloseCircle className="size-5" />
             </CloseButton>
           }
         />
       </header>
 
+      <DeliveryAddressButton
+        className="bg-surface-secondary min-h-control mb-2 w-full justify-start gap-3 px-3.5"
+        delivery={delivery}
+        onShow={onShowAddresses}
+      />
       <MobileNavigationBody
         categories={categories}
         navigation={navigation}
         onNavigate={handleNavigate}
         pathname={pathname}
-        userName={userName}
       />
     </DrawerSide>
   );

@@ -156,6 +156,41 @@ Tasks, all done:
 
 First a table here with every DEMO page, section, sheet and state: its counterpart, and restyle, add or drop. Then, each on phone and desktop: tokens and shared parts, header, footer and bottom navigation, product card, catalogue, product page and sheet, search, cart, checkout with address map, sign-in, account, home, articles, contact. The same style for the pages that DEMO lacks: payment result, order detail and receipt, returns, notifications, legal pages, password reset, errors.
 
+Surfaces of DEMO and their counterpart here. "Closed" says that the row was compared at 390, 768 and 1440 px.
+
+| DEMO | Here | Work | Closed |
+| --- | --- | --- | --- |
+| `globals.css`: neutral greys, flat fills, 0.75rem corners, filled fields | `styles/globals.css` | Restyle the tokens; every page follows  yes |
+| Header desktop: logo, links, wide search, address, account, cart | `site-chrome/_header-bar`, `header` | Restyle; add the address  yes |
+| Header phone: logo row, then a sticky row with menu and search | the same | Restyle  yes |
+| Menu sheet of the phone | `_mobile-navigation-*` | Restyle; our categories stay  yes |
+| `FloatingBottomNav` with the cart row | new `_bottom-navigation` | Add. Home, products, cart and account instead of articles and contact, because the phone header has no cart and no account button  yes |
+| `FloatingCartBar` desktop | new `site-chrome/_cart-bar` | Add  yes |
+| Footer, black, four columns | `footer` | Restyle; real channels, legal links and trust badges only  yes |
+| `HeroShowcaseCarousel` | `landing/_hero-slider` | Restyle; the text hero stays for a shop without slides, on a rounded panel | |
+| `CategoryShowcase` grid and strip | `landing/_categories`, `catalog` | Restyle; add the strip to the shop page | |
+| `FlashOffersSection` | `landing/_offers` | Restyle | |
+| `HomeProductsSection` with category tabs | `landing/_products` | Restyle | |
+| `AboutMrOSection`: «ارسالمونم رایگانه» | `landing/_about` | Drop the claim, which nobody confirmed; keep our text | |
+| `BestSellersSection` | `landing/_best-sellers` | Restyle | |
+| `HomeArticlesSection`, `ArticleCard` | `landing/_articles`, `articles/card` | Restyle | |
+| Testimonials and their form | none | Drop, as decided | |
+| `FaqSection` | `landing/_faq` | Restyle | |
+| `ProductCard`: add button, counter, bell | `catalog/product-card` | Restyle; add quick shopping  yes |
+| `ProductDetailsSheet` | new `catalog/quick-view` | Add  yes |
+| Catalogue: panel of filters, row of orders, pages | `catalog/listing` and its parts | Restyle; no «محبوب‌ترین» | |
+| Product page: one panel, reviews, similar goods | `catalog/product.page` | Restyle | |
+| `LiveSearchBar` | `search` | Restyle | |
+| Cart | `carts/cart.page` | Restyle; add suggestions | |
+| Checkout: address with map, sending, payment, note | `checkout/panel` | Restyle; add note, new address, suggestions | |
+| `AddressMapPicker`, `NeshanMapView` | new `account/_address-map` | Add | |
+| `AuthFlow`, `AuthModal` | `auth` | Restyle | |
+| Dashboard: summary, orders, addresses, wishlist, profile | `account`, `orders` | Restyle | |
+| Articles list and article | `articles` | Restyle | |
+| Contact | `inquiries/contact.page` | Restyle; no invented discount panel | |
+| Skeletons, breadcrumb, toast, empty states | `shared/ui` and the skeletons | Restyle | |
+| none | Payment result, order detail, receipt, returns, notifications, legal pages, password reset, errors | Same style through the tokens and parts | |
+
 - `STOREFRONT-FEATURES.md` is the contract: the look calls the features, keeps every one reachable and connects everything in «What a new look must connect».
 - The DEMO `StoreProvider`, mock API, `localStorage` cart, demo sign-in, in-browser filtering and simulated delays stay behind.
 - Solar icons and the motion approach of this copy.

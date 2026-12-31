@@ -142,12 +142,10 @@ export function DesktopSearch({ categories, takeOver }: DesktopSearchProps) {
   };
 
   return (
-    // The slot keeps the compact width in the bar; the form inside it is laid out at the wide width
-    // and anchored to the slot's inline end, so widening is a clip and a shift, never a reflow.
     <div className="header-search h-control relative hidden lg:block">
       <form
         action={catalogResultsPath}
-        className="group/search pointer-events-none absolute inset-y-0 end-0"
+        className="group/search absolute inset-0"
         data-instant={panel.instant || undefined}
         method="get"
         onBlur={onBlur}
@@ -185,7 +183,7 @@ export function DesktopSearch({ categories, takeOver }: DesktopSearchProps) {
             </SearchField.Group>
           </SearchField>
           <div
-            className="search-panel rounded-surface bg-surface shadow-overlay pointer-events-auto absolute inset-x-0 top-full z-10 mt-2 overflow-y-auto"
+            className="search-panel rounded-surface bg-surface shadow-overlay absolute inset-s-0 w-full min-w-md top-full z-10 mt-2 overflow-y-auto"
             data-instant={panel.instant || undefined}
             data-open={isOpen || undefined}
             onClickCapture={onPanelClickCapture}

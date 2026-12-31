@@ -4,11 +4,11 @@ import { Button } from "@heroui/react";
 import { CheckCircle } from "@solar-icons/react-perf/category/ui/Linear";
 import { useState } from "react";
 
+import { ProductCard } from "@/modules/catalog";
 import {
   EmptyState,
   LinkButton,
   PageHeader,
-  ProductCard,
   StatusMessage,
 } from "@/shared/ui";
 

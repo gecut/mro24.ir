@@ -35,7 +35,7 @@ export function DeferredDesktopSearch({ categories }: { categories: readonly Sea
 
   return (
     <div className="header-search h-control relative hidden lg:block">
-      <form action={catalogResultsPath} className="group/search pointer-events-none absolute inset-y-0 end-0" method="get" role="search">
+      <form action={catalogResultsPath} className="group/search absolute inset-0" method="get" role="search">
         <div className="search-field search-field--primary w-full">
           <div className={`search-field__group ${desktopFieldGroupClassName}`}>
             {/* The icon of HeroUI's search field, so nothing changes when the live field takes over. */}

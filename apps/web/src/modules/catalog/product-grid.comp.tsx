@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 
 import { cn } from "@heroui/react";
 
-import { ProductCard } from "@/shared/ui";
-
 import type { AwaitedCatalog } from "./awaited.types";
+
+import { ProductCard } from "./product-card.comp";
 
 /** The first row of a phone, and one of its photos is the LCP. A wide screen finds the rest of its row in the HTML. */
 const preloadedCardCount = 2;

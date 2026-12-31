@@ -8,10 +8,10 @@ const styles = `
   :root { color-scheme: light; }
   body {
     display: grid; min-height: 100vh; margin: 0; place-items: center;
-    background: #ffffff; color: #202638;
+    background: #ffffff; color: #111111;
     font-family: Vazirmatn, Tahoma, system-ui, sans-serif; line-height: 1.8;
   }
-  main { max-width: 440px; margin: 16px; padding: 32px; border-radius: 14px; background: #f0f3f8; text-align: center; }
+  main { max-width: 440px; margin: 16px; padding: 32px; border-radius: 16px; background: #f7f7f8; text-align: center; }
   h1 { margin: 0 0 8px; font-size: 20px; }
   p { margin: 0 0 24px; font-size: 15px; }
   button {

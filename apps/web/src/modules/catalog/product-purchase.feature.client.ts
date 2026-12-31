@@ -22,9 +22,10 @@ type VariantId = purchase.PurchaseVariant["id"];
 
 /**
  * Buying a product: the chosen variant, the count, what it costs now, and the cart. With the variant in the cart the count
- * is the one of the cart. Null when no variant is on sale at all; a sold-out one still counts as on sale.
+ * is the one of the cart. Adding opens the cart, unless `isQuiet`: for a look that shows the count in the place of the
+ * button. Null when no variant is on sale at all; a sold-out one still counts as on sale.
  */
-export function useProductPurchase(product: AwaitedProduct) {
+export function useProductPurchase(product: AwaitedProduct, { isQuiet = false }: { isQuiet?: boolean } = {}) {
   const now = usePricingTime(product);
   const [variantId, setVariantId] = useState(() =>
     String(purchase.selectedVariant(product.variants, "")?.id ?? ""),
@@ -127,7 +128,7 @@ export function useProductPurchase(product: AwaitedProduct) {
       },
       productTitle: product.title,
       variantTitle: variant.title,
-    });
+    }, { isQuiet });
     report(outcome, "محصول با موفقیت به سبد خرید افزوده شد.");
     if (outcome.ok) track({ amount: quote.lineTotal, name: "add-to-cart", productId: product.id, quantity: chosenQuantity });
     setAddingNow(false);

@@ -1,6 +1,7 @@
 "use client";
 
-import { ProductCard, SectionHeader } from "@/shared/ui";
+import { ProductCard } from "@/modules/catalog";
+import { SectionHeader } from "@/shared/ui";
 
 import type { LandingData } from "./_data.types";
 

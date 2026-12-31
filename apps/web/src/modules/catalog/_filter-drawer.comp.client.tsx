@@ -61,8 +61,6 @@ export function CatalogFilterDrawer({ close, open, finish }: CatalogDrawerProps)
       }}
       onOpenChangeComplete={complete}
       open={open}
-      // Nearly full height, so the feature groups are not squeezed into half the screen.
-      defaultSnapPoint={0.8}
       title="فیلترها"
     >
       {/* Owner decision 2026-12-09: a white sheet, each section on a grey card with no lines. */}

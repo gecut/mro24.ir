@@ -1,16 +1,17 @@
-import { buttonVariants } from "@heroui/styles";
+import { buttonVariants, cn } from "@heroui/styles";
 import { AltArrowDown } from "@solar-icons/react-perf/category/arrows/Linear";
-import { Magnifer } from "@solar-icons/react-perf/category/search/Linear";
-import { Bag } from "@solar-icons/react-perf/category/shopping/Linear";
+import { MapPoint } from "@solar-icons/react-perf/category/map/Linear";
+import { CartLarge2 } from "@solar-icons/react-perf/category/shopping/Linear";
 import { HamburgerMenu } from "@solar-icons/react-perf/category/ui/Linear";
-import { UserCircle } from "@solar-icons/react-perf/category/users/Linear";
-import Image from "next/image";
+import { UserRounded } from "@solar-icons/react-perf/category/users/Linear";
 import Link from "next/link";
 
 import { getSiteChrome } from "@/modules/content/server";
-import { BRAND_NAME, brandAssets, fallbackNavigation } from "@/shared/lib";
+import { BRAND_NAME, fallbackNavigation } from "@/shared/lib";
 
+import { BrandLink } from "./_brand-link.comp";
 import { HeaderBar } from "./_header-bar.comp.client";
+import { barLinkClassName, quietButtonClassName, roundButtonClassName } from "./_header-look.constants";
 import { desktopNavigation, headerNavigation } from "./_header-navigation.util";
 import { HeaderSearchForm } from "./_search-form.comp";
 
@@ -18,131 +19,54 @@ import { HeaderSearchForm } from "./_search-form.comp";
 export async function Header() {
   const { categories, navigation, storeName } = await getSiteChrome();
 
-  return (
-    <HeaderBar
-      categories={categories}
-      navigation={headerNavigation(navigation)}
-      storeName={storeName}
-    >
-      <Link
-        className="min-h-control-sm flex shrink-0 items-center gap-2"
-        href="/"
-      >
-        {/* The bare brandmark: orange on the white page, white over the blue home hero. Both stay
-              stacked and crossfade with the rest of the header (header-tone). */}
-        <span className="relative block size-fit shrink-0">
-          <Image
-            alt=""
-            className="header-tone group-data-[on-hero=true]/header:opacity-0"
-            height={32}
-            src={brandAssets.mark}
-            unoptimized
-            width={32}
-          />
-          <Image
-            alt=""
-            className="header-tone absolute inset-0 opacity-0 group-data-[on-hero=true]/header:opacity-100"
-            height={32}
-            src={brandAssets.markWhite}
-            unoptimized
-            width={32}
-          />
-        </span>
-        {/* Same size and weight as the navigation links beside it. */}
-        {/* Below 368px only the mark stays in the centre, so the name never runs under the buttons. */}
-        <span className="type-body font-semibold max-[23rem]:sr-only">
-          {storeName}
-        </span>
-      </Link>
-    </HeaderBar>
-  );
+  return <HeaderBar categories={categories} navigation={headerNavigation(navigation)} storeName={storeName} />;
 }
 
 /**
- * Static header shown while the site chrome loads. It mirrors the live `HeaderBar` box for box (one
- * row: below `lg` the menu, the centred brand, search and cart; from `lg` the navigation and the
- * compact search beside the account and cart; flat with no edge line), so swapping
- * it for the live header moves nothing.
+ * Static header shown while the site chrome loads. It mirrors the live `HeaderBar` box for box, so swapping it for the
+ * live header moves nothing.
  */
 export function HeaderFallback() {
   return (
-    <header
-      className="z-header header-sticky bg-surface text-surface-foreground sm:px-6 lg:h-20"
-      data-site-header=""
-    >
-      <nav
-        aria-label="ناوبری اصلی"
-        className="site-container relative flex h-14 items-center gap-5 lg:h-full"
-      >
-        <span
-          aria-hidden
-          className="bg-surface-secondary rounded-soft grid size-11 min-w-11 shrink-0 place-items-center lg:hidden"
-        >
-          <HamburgerMenu aria-hidden="true" className="size-6" />
-        </span>
-        <Link
-          className="min-h-control-sm absolute inset-x-0 mx-auto flex w-fit shrink-0 items-center gap-2 lg:static lg:mx-0"
-          href="/"
-        >
-          <Image
-            alt=""
-            height={32}
-            src={brandAssets.mark}
-            unoptimized
-            width={32}
-          />
-          <span className="type-body font-semibold max-[23rem]:sr-only">
-            {BRAND_NAME}
+    <header className="z-header header-sticky bg-background text-foreground" data-site-header="">
+      <nav aria-label="ناوبری اصلی" className="site-container">
+        <BrandLink place="phone" storeName={BRAND_NAME} />
+        <div className="flex h-18 items-center gap-2.5">
+          <span aria-hidden="true" className={cn(quietButtonClassName, "size-12 shrink-0 lg:hidden")}>
+            <HamburgerMenu className="size-6" />
           </span>
-        </Link>
-        <div className="hidden min-w-0 flex-1 items-center gap-2 lg:flex lg:flex-none">
-          <span
-            aria-hidden
-            className="text-muted min-h-control-sm type-body rounded-soft inline-flex shrink-0 items-center gap-1 px-3 font-semibold whitespace-nowrap"
-          >
-            دسته‌بندی‌ها
-            <AltArrowDown aria-hidden="true" className="size-4" />
-          </span>
-          {desktopNavigation(fallbackNavigation).map((item) => (
-            <Link
-              key={`${item.url}-${item.label}`}
-              className="min-h-control-sm type-body text-muted rounded-soft inline-flex items-center px-3 py-2 font-semibold"
-              href={item.url}
-            >
-              {item.label}
+          <BrandLink place="bar" storeName={BRAND_NAME} />
+          <div className="hidden shrink-0 items-center gap-1 lg:flex">
+            <span aria-hidden="true" className={barLinkClassName}>
+              دسته‌بندی‌ها
+              <AltArrowDown className="ms-1 size-4" />
+            </span>
+            {desktopNavigation(fallbackNavigation).map((item) => (
+              <Link key={item.url} className={barLinkClassName} href={item.url}>
+                {item.label}
+              </Link>
+            ))}
+          </div>
+          <HeaderSearchForm className="flex-1" />
+          <div className="hidden shrink-0 items-center gap-2 lg:flex">
+            <span aria-hidden="true" className={cn(quietButtonClassName, "px-3.5")}>
+              <MapPoint className="text-accent size-4.5" />
+              انتخاب نشانی
+            </span>
+            <span aria-hidden="true" className={cn(quietButtonClassName, "px-4")}>
+              داشبورد
+            </span>
+            <Link aria-label="ورود به حساب کاربری" className={cn(roundButtonClassName, "tone-ink")} href="/auth">
+              <UserRounded className="size-5" />
             </Link>
-          ))}
-        </div>
-        <div className="lg:gap-inline ms-auto flex shrink-0 items-center gap-2">
-          <HeaderSearchForm
-            backdrop="surface"
-            className="hidden w-56 lg:block xl:w-64"
-          />
-          <span
-            aria-hidden
-            className="bg-surface-secondary rounded-soft grid size-11 min-w-11 shrink-0 place-items-center lg:hidden"
-          >
-            <Magnifer aria-hidden="true" className="size-5" />
-          </span>
-          <Link
-            aria-label="ورود به حساب کاربری"
-            className="bg-surface-secondary type-body rounded-soft hidden h-11 min-w-11 items-center justify-center gap-2 px-3 font-semibold lg:inline-flex"
-            href="/auth"
-          >
-            <UserCircle className="size-5" />
-            <span className="max-w-24 truncate">ورود</span>
-          </Link>
-          <Link
-            aria-label="سبد خرید"
-            className={buttonVariants({
-              className: "relative size-11 min-w-11",
-              isIconOnly: true,
-              variant: "primary",
-            })}
-            href="/cart"
-          >
-            <Bag className="size-5" />
-          </Link>
+            <Link
+              aria-label="سبد خرید"
+              className={buttonVariants({ className: "size-control min-w-control", isIconOnly: true, variant: "primary" })}
+              href="/cart"
+            >
+              <CartLarge2 className="size-5" />
+            </Link>
+          </div>
         </div>
       </nav>
     </header>

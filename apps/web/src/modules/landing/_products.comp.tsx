@@ -3,7 +3,8 @@ import { ArrowLeft } from "@solar-icons/react-perf/category/arrows/Linear";
 import Link from "next/link";
 import { match } from "ts-pattern";
 
-import { ProductCard, SectionHeader } from "@/shared/ui";
+import { ProductCard } from "@/modules/catalog";
+import { SectionHeader } from "@/shared/ui";
 
 import type { HomeSection } from "./_composition.util";
 import type { LandingData } from "./_data.types";
