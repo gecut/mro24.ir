@@ -11,6 +11,7 @@ const storedAddress = {
   city: "تهران",
   fullAddress: "تهران، خیابان آزادی، پلاک ۱",
   phone: "+989121234567",
+  position: { lat: 35.6997, lng: 51.338, },
   plaque: "۱",
   postalCode: "1234567890",
   province: "تهران",

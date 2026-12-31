@@ -11,7 +11,7 @@ import { APIError } from "payload";
 
 import { revalidator, variantTags } from "@/modules/integration";
 import { mergeSearchHooks, productRelationSearchHooks } from "@/modules/search";
-import { formatStaffNumber, publishedOrStaff, staffOnly } from "@/shared/lib";
+import { formatStaffNumber, publishedOrStaff, staffListSearch, staffOnly } from "@/shared/lib";
 import { payloadFields } from "@nexload-sdk/payload-schema/payload";
 
 import { lockBulkVariants } from "./_variant-bulk-lock.service";
@@ -129,6 +129,6 @@ export const ProductVariants: CollectionConfig = {
     },),
     beforeChange: [validateVariantPricing],
     beforeDelete: [clearVariantRelations],
-    beforeOperation: [lockBulkVariants],
+    beforeOperation: [staffListSearch("product-variants"), lockBulkVariants],
   }, productRelationSearchHooks()),
 };

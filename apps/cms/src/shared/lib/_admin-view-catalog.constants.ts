@@ -1,5 +1,7 @@
 import type { AdminView } from "./admin-view.util";
 
+import { listSearchFields } from "./list-search.util";
+
 export const catalogViews: Record<string, AdminView> = {
   brands: {
     form: ["title", "logo", "slug"],
@@ -77,7 +79,7 @@ export const catalogViews: Record<string, AdminView> = {
   "product-variants": {
     form: [
       { sidebar: ["active"] },
-      { fields: ["product", ["title", "sku"]], section: "مشخصات" },
+      { fields: ["product", ["title", "sku"], "barcodes"], section: "مشخصات" },
       { fields: ["price", "stockQuantity", "waitingAlerts"], section: "قیمت و موجودی" },
       { fields: ["salePrice", ["saleFrom", "saleUntil"]], section: "حراج" },
       // A list is its own heading.
@@ -85,7 +87,7 @@ export const catalogViews: Record<string, AdminView> = {
     ],
     list: {
       columns: ["sku", "active", "product", "price", "stockQuantity", "waitingAlerts", "title"],
-      search: ["sku", "title", "product.title"],
+      search: listSearchFields["product-variants"],
     },
   },
   products: {
@@ -112,11 +114,12 @@ export const catalogViews: Record<string, AdminView> = {
             label: "تصویرها",
           },
           { fields: ["slug", "seoTitle", "seoDescription"], label: "لینک و گوگل" },
+          { fields: ["source"], label: "انبار" },
         ],
       },
       { removed: ["ratingSum"] },
     ],
-    list: { columns: ["title", "status", "updatedAt"], search: ["title", "slug"] },
+    list: { columns: ["title", "status", "updatedAt"], search: listSearchFields.products },
   },
   tags: {
     form: [["title", "group"], "slug"],

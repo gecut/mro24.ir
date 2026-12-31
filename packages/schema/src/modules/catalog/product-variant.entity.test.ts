@@ -66,3 +66,20 @@ test("an anonymous visitor cannot read how many units a product sold", () => {
   assert.equal(allows(access?.read, null), false);
   assert.equal(allows(access?.read, { active: true, collection: "service-accounts", id: 1, }), true);
 });
+
+test("only staff read the barcodes and the source record of the warehouse", () => {
+  for (const [entity, name] of [[productVariantEntity, "barcodes"], [productEntity, "source"]] as const) {
+    const { access, } = storedField(entity, name);
+
+    assert.equal(allows(access?.read, null), false, name);
+    assert.equal(allows(access?.read, { active: true, collection: "service-accounts", id: 1, }), false, name);
+    assert.equal(allows(access?.read, { collection: "staff", id: 1, role: "employee", }), true, name);
+  }
+});
+
+test("nobody writes the source record by hand", () => {
+  const { access, } = storedField(productEntity, "source");
+
+  assert.equal(allows(access?.create, { collection: "staff", id: 1, role: "admin", }), false);
+  assert.equal(allows(access?.update, { collection: "staff", id: 1, role: "admin", }), false);
+});

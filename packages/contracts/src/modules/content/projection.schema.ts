@@ -52,14 +52,22 @@ function homeSectionSchema<TKey extends HomeSectionKey, const TVariants extends 
 }
 
 export const homeSectionProjectionSchema = z.discriminatedUnion("key", [
-  homeSectionSchema("about", homeSections.about),
-  homeSectionSchema("brands", homeSections.brands),
   homeSectionSchema("categories", homeSections.categories),
+  homeSectionSchema("offers", homeSections.offers),
   homeSectionSchema("products", homeSections.products),
+  homeSectionSchema("about", homeSections.about),
+  homeSectionSchema("bestSellers", homeSections.bestSellers),
+  homeSectionSchema("brands", homeSections.brands),
   homeSectionSchema("banner", homeSections.banner),
   homeSectionSchema("articles", homeSections.articles),
   homeSectionSchema("faq", homeSections.faq)
 ]);
+
+export const heroSlideProjectionSchema = z.object({
+  alt: z.string().min(1),
+  image: mediaProjectionSchema,
+  link: z.string().nullable(),
+});
 
 export const homePageProjectionSchema = z.object({
   /** Null shows the default photo of the storefront. */
@@ -67,4 +75,6 @@ export const homePageProjectionSchema = z.object({
   heroVariant: z.enum(heroVariants),
   /** Only the visible sections, in their order; the hero always comes before them. */
   sections: z.array(homeSectionProjectionSchema),
+  /** The slides of the hero, in their order. With one or more they stand in the place of the hero with the text. */
+  slides: z.array(heroSlideProjectionSchema),
 });

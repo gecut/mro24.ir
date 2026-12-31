@@ -41,7 +41,7 @@ export async function createFixtureVariant(
     product?: Partial<Pick<Product, "brand" | "createdAt" | "salesScore" | "title">>;
     published?: boolean;
     stockQuantity: number;
-    variant?: Partial<Pick<ProductVariant, "price" | "pricingTiers" | "saleFrom" | "saleLive" | "salePrice" | "saleUntil">>;
+    variant?: Partial<Pick<ProductVariant, "barcodes" | "price" | "pricingTiers" | "saleFrom" | "saleLive" | "salePrice" | "saleUntil">>;
   },
 ): Promise<ProductVariant> {
   const { EMPTY_REVIEW_AGGREGATES } = await import("@/modules/reviews");

@@ -22,7 +22,8 @@ function heard(change: SessionChange) {
   for (const listener of listeners) listener();
 }
 
-if (typeof window !== "undefined") {
+/** Hears of every change in this browser. It runs once as the file loads; a test calls it for each browser that it opens. */
+export function listenForSessionChanges(): void {
   /** Whether the page shows a member. Not read at `pagehide`: a sign-out clears the cookie before the page goes. */
   let isMemberPage = visitorHint(document.cookie).session;
   // Not through `announceSignedIn` and `announceSignedOut`, or the tabs would answer each other.
@@ -44,6 +45,8 @@ if (typeof window !== "undefined") {
     if (change) dispatch(change);
   });
 }
+
+if (typeof window !== "undefined") listenForSessionChanges();
 
 /**
  * Runs `listener` when somebody signed in or the session ended, in this tab or another one. Next.js keeps the pages of the

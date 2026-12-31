@@ -149,7 +149,7 @@ Red when wrong: `shared/ui/print-sheet.comp.test.tsx`, `admin/order-actions/_pri
 
 ### Change the home page editor
 
-The home page is closed. Staff may order the sections, pick a ready-made variant, show or hide a section and change the banner photo. Everything else is code. Do not add a text, a colour or a free block: the owner decided this.
+The home page is closed. Staff may order the sections, pick a ready-made variant, show or hide a section, change the banner photo and fill the slides of the hero: a picture, its alternative text, a link inside the shop, and the order. The first slide takes the place of the text hero. Everything else is code. Do not add another text, a colour or a free block: the owner decided this.
 
 1. Change the list in `home-sections.constants.ts`. A new section needs a Persian name, its variants and its default; the storefront has to draw it (`apps/web/src/modules/landing`).
 2. The rules stand at the fields (`modules/content/_home-page-rules.service.ts`), so a draft is refused too, with the sentence below its field.
@@ -181,6 +181,7 @@ What Payload itself does unexpectedly stands in the skill `payload-support-panel
 
 - Codes, links and mobiles are left to right (class `ltr-field`). A title takes its direction from its text. A date with a time is right to left, although its digits are not.
 - Numbers that staff paste from a messenger carry invisible direction marks. Search strips them.
+- Staff find a product by its name, the code or the barcode of one of its models. The list of products looks for the last two in the models, so a code never stands on the product itself. `barcodes` and `source` are fields for staff only: a new public answer must not carry them (`catalog/product.collection.integration.test.ts`).
 - `searchWords` must give the same result when it runs on its own result, because the start page and the hook of the list both run it.
 - Chromium accepts no Persian digits in a number input. The help text says so.
 

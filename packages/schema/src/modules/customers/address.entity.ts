@@ -22,6 +22,9 @@ export const addressSnapshotFields = {
   }),
   plaque: field.text({ ...addressBounds.plaque, payload: { label: "پلاک", }, required: true, trim: true, }),
   unit: field.text({ nullable: true, payload: { label: "واحد", }, trim: true, }),
+  // The point that the customer chose on the map. Both or none: `addressPositionSchema` holds them together.
+  lat: field.number({ ...addressBounds.lat, nullable: true, payload: { label: "عرض جغرافیایی", }, }),
+  lng: field.number({ ...addressBounds.lng, nullable: true, payload: { label: "طول جغرافیایی", }, }),
 } as const;
 
 export const addressEntity = defineEntity({
@@ -53,6 +56,16 @@ export const addressEntity = defineEntity({
   },
 });
 
+/** The point of an address on the map. */
+export const addressPositionSchema = z.object({
+  lat: z.number().min(addressBounds.lat.minimum)
+    .max(addressBounds.lat.maximum),
+  lng: z.number().min(addressBounds.lng.minimum)
+    .max(addressBounds.lng.maximum),
+});
+
+export type AddressPosition = z.infer<typeof addressPositionSchema>;
+
 export const createAddressInput = z.object({
   customer: addressEntity.fields.customer.schema,
   label: addressEntity.fields.label.schema.optional(),
@@ -70,6 +83,7 @@ export const createAddressInput = z.object({
   addressLine: addressEntity.fields.addressLine.schema.optional(),
   plaque: addressEntity.fields.plaque.schema.optional(),
   unit: addressEntity.fields.unit.schema.optional(),
+  position: addressPositionSchema.nullable().optional(),
 });
 
 export const updateAddressInput = createAddressInput
@@ -85,7 +99,9 @@ export const addressSnapshotSchema = addressEntity.schema(({ pick, }) => pick([
   "postalCode",
   "addressLine",
   "plaque",
-  "unit"
+  "unit",
+  "lat",
+  "lng"
 ]));
 
 export const legacyAddressProjectionFields = {

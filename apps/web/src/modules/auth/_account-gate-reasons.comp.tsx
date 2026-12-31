@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Heart } from "@solar-icons/react-perf/category/like/Linear";
+import { MapPoint } from "@solar-icons/react-perf/category/map/Linear";
 import { Pen } from "@solar-icons/react-perf/category/messages/Linear";
 import { Bell } from "@solar-icons/react-perf/category/notifications/Linear";
 import { Bag } from "@solar-icons/react-perf/category/shopping/Linear";
@@ -18,6 +19,11 @@ export function accountGateCopy(reason: AccountGateReason): AccountGateCopy {
       body: "سفارش‌ها، نشانی‌ها و اعلان‌هایتان در حساب شما نگه داشته می‌شود و فقط خودتان آن را می‌بینید.",
       icon: <UserCircle />,
       title: "برای دیدن این بخش وارد شوید",
+    }))
+    .with("address", () => ({
+      body: "نشانی‌ها در حساب شما می‌مانند و هنگام ثبت سفارش از پیش آماده‌اند.",
+      icon: <MapPoint />,
+      title: "برای انتخاب نشانی تحویل وارد شوید",
     }))
     .with("wishlist", () => ({
       body: "تا فهرست علاقه‌مندی‌هایتان روی همهٔ دستگاه‌ها بماند و از تخفیف‌هایشان باخبر شوید.",

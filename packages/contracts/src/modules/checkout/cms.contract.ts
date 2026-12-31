@@ -1,4 +1,4 @@
-import { addressEntity, customerEntity, discountEntity, shippingMethodEntity } from "@repo/schema";
+import { addressEntity, customerEntity, discountEntity, orderBounds, shippingMethodEntity } from "@repo/schema";
 import * as z from "zod";
 
 import { type CMSOperationsTree, operation } from "@nexload-sdk/payload-operations/contract";
@@ -17,6 +17,10 @@ export const checkoutCmsContract = {
       /** The `finalAmount` of the preview the customer saw; another total answers `PRICE_CHANGED`. */
       expectedTotal: moneyAmountSchema,
       idempotencyKey: z.uuid(),
+      /** For the courier. */
+      note: z.string().trim()
+        .max(orderBounds.customerNote.maxLength)
+        .optional(),
       shippingMethodId: shippingMethodEntity.idSchema,
     }),
     output: orderSummarySchema,

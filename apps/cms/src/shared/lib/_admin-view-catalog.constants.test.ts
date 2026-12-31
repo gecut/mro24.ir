@@ -35,7 +35,7 @@ const outlines = {
   "product-tags": ["product", "tag"],
   "product-variants": [
     { sidebar: ["active"] },
-    { مشخصات: ["product", ["title", "sku"]] },
+    { مشخصات: ["product", ["title", "sku"], "barcodes"] },
     { "قیمت و موجودی": ["price", "stockQuantity", "waitingAlerts"] },
     { حراج: ["salePrice", ["saleFrom", "saleUntil"]] },
     // The list is its own heading, so it stands in no section.
@@ -47,6 +47,7 @@ const outlines = {
     { "مدل‌ها، قیمت و موجودی": ["variants"] },
     { تصویرها: ["media"] },
     { "لینک و گوگل": ["slug", "seoTitle", "seoDescription"] },
+    { انبار: [{ source: ["name", "group", "unit", "importedAt"] }] },
   ],
   tags: [["title", "group"], "slug"],
 };
@@ -66,13 +67,13 @@ test("a sale starts and ends at a day and a time", () => {
   }
 });
 
-test("the four jobs of a product page are tabs", () => {
+test("the jobs of a product page are tabs", () => {
   const [tabs, ...others] = collection("products").fields.filter(({ type }) => type === "tabs");
 
   assert.ok(tabs?.type === "tabs");
   assert.deepEqual(
     tabs.tabs.map(({ label }) => label),
-    ["نام و توضیحات", "مدل‌ها، قیمت و موجودی", "تصویرها", "لینک و گوگل"],
+    ["نام و توضیحات", "مدل‌ها، قیمت و موجودی", "تصویرها", "لینک و گوگل", "انبار"],
   );
   assert.deepEqual(others, []);
 });
@@ -86,10 +87,14 @@ const lists = {
   media: { columns: ["filename", "alt", "createdAt"], search: ["filename", "alt"], sort: undefined },
   "product-variants": {
     columns: ["sku", "active", "product", "price", "stockQuantity", "waitingAlerts", "title"],
-    search: ["sku", "title", "product.title"],
+    search: ["sku", "barcodes", "title", "product.title"],
     sort: "sku",
   },
-  products: { columns: ["title", "status", "updatedAt"], search: ["title", "slug"], sort: "-updatedAt" },
+  products: {
+    columns: ["title", "status", "updatedAt"],
+    search: ["title", "slug", "variants.sku", "variants.barcodes"],
+    sort: "-updatedAt",
+  },
   tags: { columns: ["title", "group"], search: ["title", "slug"], sort: "title" },
 };
 

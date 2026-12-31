@@ -94,8 +94,9 @@ Some features need a place in the page, and nothing fails when it is missing:
 
 | Module | File | Hook | A visitor |
 | --- | --- | --- | --- |
-| `account` | `address-form.feature.client.ts` | `useAccountAddressForm` | fills in one address and gets an error at every wrong field |
+| `account` | `address-form.feature.client.ts` | `useAccountAddressForm` | fills in one address and gets an error at every wrong field; a point on the map fills what is still empty, and the form works without it |
 |  | `addresses.feature.client.ts` | `useAccountAddresses` | saves, deletes and picks the default of their addresses |
+|  | `delivery-address.feature.client.ts` | `useDeliveryAddress` | sees and changes the delivery address from any page; a guest signs in first |
 |  | `notifications.feature.client.ts` | `useAccountNotifications` | reads notifications page by page and marks one or all as read; a press during a request does nothing |
 |  | `overview.feature.client.ts` | `useAccountOverview` | sees the account summary with the latest name and phone, and signs out |
 |  | `password-change.feature.client.ts` | `useAccountPasswordChange` | changes the password, or sets a first one with a code |
@@ -110,24 +111,31 @@ Some features need a place in the page, and nothing fails when it is missing:
 |  | `resend-timer.feature.client.ts` | `useResendTimer` | sees how long to wait before another code can be asked for |
 |  | `unified-auth-card.feature.client.ts` | `useUnifiedAuthCard` | signs in or signs up by SMS code or password and goes back to the page they came from |
 | `carts` | `cart.feature.client.ts` | `useCartPage` | changes or empties the cart, applies, changes or takes off a discount code and goes on to the checkout; a guest signs in first |
+|  | `bar.feature.client.ts` | `useCartBar` | sees the count and the sum of the cart beside every page except the cart and the checkout |
+|  | `card-purchase.feature.client.ts` | `useCardPurchase` | adds a product with one model from its card, without the cart opening, and changes the count there |
 |  | `cart.provider.client.tsx` | `useCart` | has the cart on every page: adds, changes, removes and clears products, and asks the look to show the cart |
 |  | `checkout-link.feature.client.ts` | `useCartCheckoutLink` | goes from a product straight to the checkout when the cart is saved; a guest signs in first |
 |  | `drawer.feature.client.ts` | `useCartDrawer` | changes the cart beside any page and goes to the checkout from there; a guest signs in first, and a failed question about the account counts as unknown, not as a guest |
 |  | `seed.feature.client.ts` | `useCartSeed` | sees the cart that the server sent with the cart page, without waiting for a call |
+|  | `suggestions.feature.client.ts` | `useCartSuggestions` | sees products that go with the cart, never one that is in it; a failure shows none |
 | `catalog` | `_filter-draft.provider.client.tsx` | `useCatalogDraft` | collects filters in the phone sheet and applies them together |
 |  | `filters.feature.client.ts` | `useCatalogFilters` | narrows the list with the filter panel; a dragged price is applied when the visitor stops |
 |  | `listing.feature.client.ts` | `useCatalogData`, `useCatalogStatus`, `useCatalogCommands`, `useCatalogQuantity` | reads a list of products and changes its filters, order, page or price quantity; presses in a row build on each other |
 |  | `price-range.feature.client.ts` | `useCatalogPriceRange` | sets a lowest and highest price by typing or with the slider |
 |  | `product-purchase.feature.client.ts` | `useProductPurchase` | chooses a model and a count, sees what it costs now, puts it into the cart, changes the count or takes it out, and goes on to the checkout |
 |  | `product-view.feature.client.ts` | `useProductView` | opens a product page, which counts one view |
+|  | `quick-view.feature.client.ts` | `useQuickView` | looks at a product in a sheet over the list, with the price and stock of now; `useProductPurchase` sells it |
 |  | `search.feature.client.ts` | `useCatalogSearch` | searches inside a category and clears the search |
 |  | `sort.feature.client.ts` | `useCatalogSort` | chooses the order of the list in the phone sheet |
 |  | `stock-alert.feature.client.ts` | `useStockAlert` | asks for a message when a sold-out model is back, or cancels it; a guest signs in first |
-| `checkout` | `panel.feature.client.ts` | `useCheckoutPanel` | chooses the address and the way of sending, applies, changes or takes off a discount code, sees the amounts and pays once; after the way back from the gateway pays the same order, also when the cart is empty by then |
+| `checkout` | `panel.feature.client.ts` | `useCheckoutPanel` | chooses the address or adds one without leaving, and the way of sending, writes a note for the courier, applies, changes or takes off a discount code, sees the amounts and pays once; after the way back from the gateway pays the same order, also when the cart is empty by then |
 |  | `purchase-event.feature.client.ts` | `usePurchaseEvent` | has a paid order counted once in the statistics on the payment result page |
 | `inquiries` | `contact-form.feature.client.ts` | `useInquiryContactForm` | sends a message to the shop |
 |  | `supplier-form.feature.client.ts` | `useInquirySupplierForm` | applies to work with the shop as a supplier |
 | `landing` | `faq-hub.feature.client.ts` | `useLandingFaqHub` | filters the questions of the home page by topic |
+|  | `countdown.feature.client.ts` | `useLandingCountdown` | sees the time until an offer ends, new every second; the stored page holds none |
+|  | `hero-slider.feature.client.ts` | `useLandingHeroSlider` | sees the slides of the hero follow each other until they choose one, pause, or ask for less motion |
+|  | `offers.feature.client.ts` | `useLandingOffers` | sees only the timed offers that still run; each leaves at its end |
 |  | `preview-bridge.feature.client.ts` | `useLandingPreviewBridge` | staff see the home page draft update after each save, and nothing in the preview can leave the page or change data |
 | `orders` | `detail.feature.client.ts` | `useOrderDetail` | pays or cancels an order, and pays again after the way back from the gateway |
 |  | `list.feature.client.ts` | `useOrderList` | pages through their orders |
@@ -140,5 +148,6 @@ Some features need a place in the page, and nothing fails when it is missing:
 | `site-chrome` | `account-link.feature.client.ts` | `useSiteChromeAccountLink` | follows a link to a member page; a guest signs in first and then lands there |
 |  | `account.feature.client.ts` | `useSiteChromeAccount` | sees their own name in the header and menu, also after signing in or out on the same page |
 |  | `analytics-script.feature.client.ts` | `useSiteChromeAnalyticsScript` | is counted in the shop's statistics without personal data; the preview is not counted |
+|  | `bottom-navigation.feature.client.ts` | `useSiteChromeBottomNavigation` | sees on the phone where they are and how many pieces are in the cart |
 
 Ready in `@/shared/lib/client`: `useWishlistHeart` (the heart of a product), `useCardPrices` (the price of a card at this moment), `useAccountGate` (asks a guest to sign in).

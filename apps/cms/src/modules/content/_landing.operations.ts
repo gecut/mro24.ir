@@ -4,7 +4,7 @@ import { cmsOperations } from "@repo/contracts/cms";
 
 import type { CMSOperationHandlers } from "@nexload-sdk/payload-operations/server";
 
-import { catalogHandlers } from "@/modules/catalog";
+import { catalogHandlers, loadBestSellers, loadOffers } from "@/modules/catalog";
 import { cmsEnv } from "@/shared/lib";
 
 import { listPublishedArticles } from "./_article-listing.service";
@@ -51,7 +51,8 @@ export const getLanding: GetLanding = async ({ errors, input, req }) => {
   if (token !== undefined && !isPreviewToken({ now: Date.now(), secret: cmsEnv.payloadSecret, token })) {
     throw errors.FORBIDDEN();
   }
-  const [home, products, articles, { brands, categories }, faqs] = await Promise.all([
+  const now = new Date();
+  const [home, products, articles, { brands, categories }, faqs, offers, bestSellers] = await Promise.all([
     readHomePage(req, { isPreview: token !== undefined }),
     newestProducts(req),
     listPublishedArticles(req, { page: 1, pageSize: 6 }),
@@ -65,14 +66,18 @@ export const getLanding: GetLanding = async ({ errors, input, req }) => {
       sort: "sortOrder",
       where: { published: { equals: true } },
     }),
+    loadOffers(req, now),
+    loadBestSellers(req, now),
   ]);
 
   return {
+    bestSellers,
     brands,
     categories: categories.filter((category) => category.showOnHome),
     faqs: faqs.docs.map(({ answer, category, id, question }) => ({ answer, category, id, question })),
     featuredProducts: products.items,
     home,
     latestArticles: articles.items,
+    offers,
   };
 };

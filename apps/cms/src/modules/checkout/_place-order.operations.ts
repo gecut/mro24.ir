@@ -19,7 +19,7 @@ import { withTransaction } from "@nexload-sdk/payload-hooks";
 import type { Order } from "../../generated/payload-types";
 import type { CheckoutHandlers } from "./order-placement.types";
 
-import { toAddressSnapshot, toOrderData, toOrderItemData } from "./_order-snapshot.mapper";
+import { toAddressSnapshot, toCustomerNote, toOrderData, toOrderItemData } from "./_order-snapshot.mapper";
 import { checkoutTotals, findShippingOption, resolveCheckout } from "./_resolve.service";
 import { checkoutOperationError } from "./conflict.errors";
 
@@ -73,11 +73,11 @@ async function nextOrderNumber(req: PayloadRequest, prefix: string): Promise<str
 type PlaceOrderArgs = Parameters<CheckoutHandlers["placeOrder"]>[0];
 
 /**
- * Whether `input` asks for what `order` already is: this total, this address and this shipping method. With another choice
- * the customer would pay for an order that they did not confirm, so they have to see that one first.
+ * Whether `input` asks for what `order` already is: this total, address, shipping method and note. With another choice the customer would pay for an order that they did not confirm, so they have to see that one first.
  */
 async function hasSameChoices(req: PayloadRequest, order: Order, input: PlaceOrderArgs["input"]): Promise<boolean> {
   if (order.finalAmount !== input.expectedTotal) return false;
+  if ((order.customerNote ?? null) !== toCustomerNote(input.note)) return false;
   const known = { depth: 0, disableErrors: true, overrideAccess: false, req, } as const;
   const address = await req.payload.findByID({ ...known, collection: "addresses", id: input.addressId, });
   const method = await req.payload.findByID({ ...known, collection: "shipping-methods", id: input.shippingMethodId, });

@@ -1,4 +1,4 @@
-import { addressEntity, addressSnapshotSchema } from "@repo/schema";
+import { addressEntity, addressPositionSchema, addressSnapshotSchema } from "@repo/schema";
 import * as z from "zod";
 
 import { canonicalPhoneSchema } from "../../shared/lib/index";
@@ -24,6 +24,8 @@ export const addressProjectionSchema = z.object({
   province: addressSnapshotSchema.shape.province,
   city: addressSnapshotSchema.shape.city,
   postalCode: addressSnapshotSchema.shape.postalCode,
+  /** The point on the map; null takes it off, absent leaves it. */
+  position: addressPositionSchema.nullable().optional(),
   id: addressEntity.idSchema,
   isDefault: addressEntity.fields.isDefault.schema,
   label: addressEntity.fields.label.schema,
@@ -37,7 +39,15 @@ export const addressProjectionSchema = z.object({
 export const addressOutputSchema = addressProjectionSchema.extend({
   recipientPhone: canonicalPhoneSchema.optional(),
   phone: canonicalPhoneSchema,
+  position: addressPositionSchema.nullable(),
   postalCode: canonicalPostalCode,
+});
+
+/** What the map service knows about a point. The customer checks it and writes the rest. */
+export const locatedAddressSchema = z.object({
+  addressLine: z.string().min(1),
+  city: z.string().nullable(),
+  province: z.string().nullable(),
 });
 
 /**
@@ -48,6 +58,7 @@ export const staffReceiverSchema = z.object({
   address: z.string().min(1),
   mobile: canonicalPhoneSchema,
   name: z.string().min(1),
+  position: addressPositionSchema.nullable(),
   postalCode: canonicalPostalCode,
 });
 

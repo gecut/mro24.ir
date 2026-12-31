@@ -22,6 +22,7 @@ test("the receiver has the whole address in one line, from the province to the u
     address: "تهران، ری، خیابان آزادی، پلاک 12، واحد 3",
     mobile: "+989120000000",
     name: "سارا احمدی",
+    position: null,
     postalCode: "1234567890",
   });
 });

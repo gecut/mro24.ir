@@ -389,6 +389,8 @@ export interface Address {
   plaque: string;
   unit?: string | null;
   isDefault?: boolean | null;
+  lat?: number | null;
+  lng?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -422,7 +424,10 @@ export interface Order {
     addressLine: string;
     plaque: string;
     unit?: string | null;
+    lat?: number | null;
+    lng?: number | null;
   };
+  customerNote?: string | null;
   shippingMethodSnapshot: {
     title: string;
     price: number;
@@ -592,6 +597,15 @@ export interface Product {
    * حداکثر ۱۷۰ حرف. اگر خالی بماند، متن آماده محصولات نوشته می‌شود.
    */
   seoDescription?: string | null;
+  /**
+   * از فایل انبار آمده است و این‌جا عوض نمی‌شود. مشتری آن را نمی‌بیند.
+   */
+  source?: {
+    name?: string | null;
+    group?: string | null;
+    unit?: string | null;
+    importedAt?: string | null;
+  };
   ratingSum: number;
   slugLock?: boolean | null;
   searchKey?: string | null;
@@ -796,6 +810,10 @@ export interface ProductVariant {
    * کدی که این مدل را در انبار با آن می‌شناسید. کد هر مدل باید با بقیه فرق داشته باشد.
    */
   sku: string;
+  /**
+   * عدد زیر خط‌های بارکد. بعد از هر بارکد Enter بزنید. مشتری آن را نمی‌بیند.
+   */
+  barcodes?: string[] | null;
   /**
    * قیمتی که مشتری برای یک عدد می‌پردازد.
    */
@@ -2524,6 +2542,14 @@ export interface ProductsSelect<T extends boolean = true> {
   slug?: T;
   seoTitle?: T;
   seoDescription?: T;
+  source?:
+    | T
+    | {
+        name?: T;
+        group?: T;
+        unit?: T;
+        importedAt?: T;
+      };
   ratingSum?: T;
   slugLock?: T;
   searchKey?: T;
@@ -2581,6 +2607,8 @@ export interface AddressesSelect<T extends boolean = true> {
   plaque?: T;
   unit?: T;
   isDefault?: T;
+  lat?: T;
+  lng?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2688,7 +2716,10 @@ export interface OrdersSelect<T extends boolean = true> {
         addressLine?: T;
         plaque?: T;
         unit?: T;
+        lat?: T;
+        lng?: T;
       };
+  customerNote?: T;
   shippingMethodSnapshot?:
     | T
     | {
@@ -2989,6 +3020,7 @@ export interface ProductVariantsSelect<T extends boolean = true> {
   product?: T;
   title?: T;
   sku?: T;
+  barcodes?: T;
   price?: T;
   stockQuantity?: T;
   salePrice?: T;
@@ -3600,11 +3632,31 @@ export interface HomePage {
   id: number;
   heroVariant: 'full' | 'compact';
   /**
+   * تصویرهای بزرگ بالای صفحه اصلی، به همین ترتیب. تا وقتی اسلایدی ندارید، «بخش اول» با متن سایت دیده می‌شود.
+   */
+  slides?:
+    | {
+        /**
+         * اندازه مناسب ۱۸۹۰ در ۹۰۰ است. تصویر کوچک‌تر با همین شکل هم پذیرفته می‌شود، تا ۱۲۶۰ در ۶۰۰.
+         */
+        image: number | Media;
+        /**
+         * آنچه روی تصویر نوشته یا دیده می‌شود. کسی که تصویر را نمی‌بیند، این را می‌شنود.
+         */
+        alt: string;
+        /**
+         * با زدن روی تصویر، این صفحه باز می‌شود. مثلاً ‎/shop، یا یک لینک کامل که با ‎https://‎ شروع می‌شود. اگر خالی باشد، تصویر جایی را باز نمی‌کند.
+         */
+        link?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
    * ترتیب بخش‌ها در سایت همین است. جای هر بخش را با «بالاتر» و «پایین‌تر» عوض کنید و بخشی را که لازم ندارید پنهان کنید. بخشی که هنوز مطلب کافی ندارد، در سایت دیده نمی‌شود.
    */
   sections?:
     | {
-        key: 'about' | 'brands' | 'categories' | 'products' | 'banner' | 'articles' | 'faq';
+        key: 'categories' | 'offers' | 'products' | 'about' | 'bestSellers' | 'brands' | 'banner' | 'articles' | 'faq';
         variant: 'story' | 'marquee' | 'tiles' | 'grid' | 'band' | 'split' | 'overlay' | 'carousel' | 'hub';
         visible: boolean;
         id?: string | null;
@@ -4025,6 +4077,14 @@ export interface PayloadJobsStat {
  */
 export interface HomePageSelect<T extends boolean = true> {
   heroVariant?: T;
+  slides?:
+    | T
+    | {
+        image?: T;
+        alt?: T;
+        link?: T;
+        id?: T;
+      };
   sections?:
     | T
     | {

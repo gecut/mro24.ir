@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { sanitizePhoneNumber } from "@/modules/auth/features";
 import { findProvince, IRAN_PROVINCES } from "@nexload-sdk/persian/geo";
@@ -13,6 +13,7 @@ import type {
 } from "./address.schema";
 import type { AccountAddress } from "./profile.types";
 
+import { useMapPoint } from "./_map-point.feature.client";
 import {
   addressFormFieldErrors,
   addressFormSchema,
@@ -37,13 +38,22 @@ export function useAccountAddressForm({ address, onSubmit }: AccountAddressFormO
     addressFormValues(address),
   );
   const [errors, setErrors] = useState<AddressFieldErrors>({});
+  // Mirrors the values at once: the answer of the map comes later than the words that the customer typed meanwhile.
+  const latest = useRef(values);
+
+  function apply(change: Partial<AddressFormValues>) {
+    latest.current = { ...latest.current, ...change };
+    setValues(latest.current);
+    setErrors((current) => ({ ...current, ...Object.fromEntries(Object.keys(change).map((field) => [field, undefined])) }));
+  }
+
+  const map = useMapPoint(address?.position ?? null, (change) => apply(change(latest.current)));
 
   function set(field: AddressFormField, value: string) {
     const next =
       field === "recipientPhone" ? sanitizePhoneNumber(value) : value;
 
-    setValues((current) => ({ ...current, [field]: next }));
-    setErrors((current) => ({ ...current, [field]: undefined }));
+    apply({ [field]: next });
   }
 
   function submit() {
@@ -55,11 +65,13 @@ export function useAccountAddressForm({ address, onSubmit }: AccountAddressFormO
       return;
     }
 
-    void onSubmit(toAddressPayload(result.data));
+    void onSubmit(toAddressPayload(result.data, map.position));
   }
 
   return {
     errors,
+    /** The point of the address on the map; an address needs none. */
+    map,
     /** The chosen one of `provinces`, or null. */
     provinceId: findProvince(values.province)?.code ?? null,
     provinces,

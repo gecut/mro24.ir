@@ -128,15 +128,15 @@ if (!payload) {
 
       assert.ok(first);
       assert.deepEqual(await refusalOf(kind, { sections: rest }), [{
-        message: "این بخش‌ها در فهرست نیستند: «درباره ما». به‌جای برداشتن یک بخش، آن را پنهان کنید.",
+        message: "این بخش‌ها در فهرست نیستند: «دسته‌بندی‌ها». به‌جای برداشتن یک بخش، آن را پنهان کنید.",
         path: "sections",
       }]);
       assert.deepEqual(await refusalOf(kind, { sections: [...sections, first] }), [{
-        message: "بخش «درباره ما» دو بار آمده است. هر بخش فقط یک بار در صفحه اصلی می‌آید.",
+        message: "بخش «دسته‌بندی‌ها» دو بار آمده است. هر بخش فقط یک بار در صفحه اصلی می‌آید.",
         path: "sections",
       }]);
-      assert.deepEqual(await refusalOf(kind, { sections: [{ ...first, variant: "grid" }, ...rest] }), [{
-        message: "شکل یا نمایش بخش «درباره ما» درست نیست. دوباره انتخاب کنید.",
+      assert.deepEqual(await refusalOf(kind, { sections: [{ ...first, variant: "story" }, ...rest] }), [{
+        message: "شکل یا نمایش بخش «دسته‌بندی‌ها» درست نیست. دوباره انتخاب کنید.",
         path: "sections",
       }]);
       assert.equal(await refusalOf(kind, { sections: sections.toReversed() }), null);
@@ -152,6 +152,16 @@ if (!payload) {
       }]);
       assert.equal(await refusalOf(kind, { bannerImage: await createPhoto({ height: 1080, width: 1920 }) }), null);
       assert.equal(await refusalOf(kind, { bannerImage: null }), null);
+    });
+
+    test(`${kind} refuses a slide whose photo has the wrong size`, async () => {
+      await clear();
+      const slide = (image: number) => ({ slides: [{ alt: "لبنیات", image }] });
+
+      assert.deepEqual((await refusalOf(kind, slide(await createPhoto({ height: 1200, width: 900 }))))?.map(({ path }) => path), [
+        "slides.0.image",
+      ]);
+      assert.equal(await refusalOf(kind, slide(await createPhoto({ height: 900, width: 1890 }))), null);
     });
   }
 

@@ -19,6 +19,8 @@ export function toAddressSnapshot(address: Address) {
   return {
     addressLine: address.addressLine,
     city: address.city,
+    lat: address.lat ?? null,
+    lng: address.lng ?? null,
     plaque: address.plaque,
     postalCode: address.postalCode,
     province: address.province,
@@ -27,6 +29,11 @@ export function toAddressSnapshot(address: Address) {
     recipientPhone: address.recipientPhone,
     unit: address.unit ?? null,
   };
+}
+
+/** The words of the customer for the courier, or null when there are none. */
+export function toCustomerNote(note: string | undefined): null | string {
+  return note?.trim() || null;
 }
 
 /** The order row of a resolved checkout, with its customer, discount, address and shipping snapshots. */
@@ -53,6 +60,7 @@ export function toOrderData(
       : undefined;
   const orderData = {
     customer: Number(input.customerId),
+    customerNote: toCustomerNote(input.note),
     customerSnapshot: {
       firstName: checkout.customer.firstName ?? "",
       lastName: checkout.customer.lastName ?? "",

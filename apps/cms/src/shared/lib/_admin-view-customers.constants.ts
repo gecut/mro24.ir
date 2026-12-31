@@ -17,6 +17,7 @@ export const customerViews: Record<string, AdminView> = {
       "plaque",
       "unit",
       "isDefault",
+      { offForm: ["lat", "lng"] },
     ],
     list: { columns: ["label", "recipientLastName", "city", "recipientPhone", "isDefault"] },
   },

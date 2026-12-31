@@ -36,6 +36,18 @@ test("the total the customer saw reaches the CMS with the order", async () => {
   assert.deepEqual(cms.calls, [{ input: { customerId: 1_101, ...input, }, operation: "checkout.placeOrder", }]);
 });
 
+test("the note for the shop goes with the order, and one that is too long is refused before the CMS", async () => {
+  const input = { ...placement(), note: "زنگ نزنید.", };
+
+  cms.stub("checkout.placeOrder", async () => summary);
+  await send("POST", "/checkout/orders", { cookie: cookieFor(1_102), json: input, });
+  assert.deepEqual(cms.calls.map((call) => call.input), [{ customerId: 1_102, ...input, }]);
+  const response = await send("POST", "/checkout/orders", { cookie: cookieFor(1_102), json: { ...input, note: "ن".repeat(501), }, });
+
+  assert.equal(response.status, 400);
+  assert.equal(cms.calls.length, 1);
+});
+
 test("an order without the total the customer saw is refused before the CMS", async () => {
   const { expectedTotal: _expectedTotal, ...input } = placement();
   const response = await send("POST", "/checkout/orders", { cookie: cookieFor(1_101), json: input, });

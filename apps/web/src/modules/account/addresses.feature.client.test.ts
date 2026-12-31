@@ -17,6 +17,7 @@ const payload: AddressPayload = {
   label: null,
   phone: "+989123456789",
   plaque: "۱۴",
+  position: null,
   postalCode: "1234567890",
   province: "تهران",
   receiverName: "علی محمدی",

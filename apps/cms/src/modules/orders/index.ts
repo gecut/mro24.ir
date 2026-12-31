@@ -2,6 +2,7 @@ export { OrderEvents } from "./event.collection";
 export { expireOrder, orderExpiryJob } from "./expiry.job";
 export { OrderItems } from "./item.collection";
 export { type OrderStatus } from "./lifecycle.service";
+export { mapPosition } from "./map-position.util";
 export { Orders } from "./order.collection";
 export { toOrderSummary } from "./order.mapper";
 export { orderHandlers } from "./order.operations";

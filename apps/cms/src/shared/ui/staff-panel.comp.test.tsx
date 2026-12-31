@@ -25,6 +25,7 @@ const receiver: StaffReceiver = {
   address: "تهران، ری، خیابان آزادی، پلاک 12",
   mobile: "+989121234567",
   name: "سارا احمدی",
+  position: null,
   postalCode: "1234567890",
 };
 

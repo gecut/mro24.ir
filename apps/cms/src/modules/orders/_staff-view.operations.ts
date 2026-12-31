@@ -93,6 +93,7 @@ export const getStaffViewHandler: OrderHandlers["getStaffView"] = async ({ error
         takesReturns: (await ordersTakingReturns(req, policy.returns, [order])).has(order.id),
         verifying,
       })),
+      customerNote: order.customerNote ?? null,
       trackingCode: order.trackingCode ?? null,
       trackingUrl: orderTrackingUrl(order),
     },

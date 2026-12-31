@@ -57,12 +57,14 @@ test("a good token shows the draft in its own order", async () => {
   tokens.length = 0;
   answer = {
     landing: {
+      bestSellers: [],
       brands: [],
       categories: [],
       faqs: [],
       featuredProducts: [],
       home: { ...defaultHomePage, sections: [{ key: "banner", variant: "overlay" }, { key: "about", variant: "story" }] },
       latestArticles: [],
+      offers: [],
     },
     state: "ready",
   };

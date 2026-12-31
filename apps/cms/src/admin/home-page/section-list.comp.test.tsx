@@ -39,7 +39,7 @@ const html = render(
 const rows = html.split("<li>").slice(1);
 
 void test("the first section stands above the others in the same list, with its shape and no other place", () => {
-  assert.equal(rows.length, 8);
+  assert.equal(rows.length, 10);
   assert.equal(textOf(rows[0] ?? ""), "|بخش اول|شکل بخش اول|همیشه اول است و پنهان نمی‌شود.|");
   assert.doesNotMatch(rows[0] ?? "", /<button[^>]*panel-button|type="checkbox"/u);
 });
@@ -47,7 +47,7 @@ void test("the first section stands above the others in the same list, with its 
 void test("a section has a choice of shape only when it has more than one", () => {
   const withChoice = rows.filter((row) => row.includes("شکل ")).map((row) => textOf(row).split("|")[1]);
 
-  assert.deepEqual(withChoice, ["بخش اول", "دسته‌بندی‌ها", "محصولات تازه", "بنر", "مقاله‌ها"]);
+  assert.deepEqual(withChoice, ["بخش اول", "دسته‌بندی‌ها", "محصولات تازه", "پرفروش‌ترین‌ها", "بنر", "مقاله‌ها"]);
 });
 
 void test("every section has one box to show it and two buttons with its name", () => {
@@ -57,7 +57,7 @@ void test("every section has one box to show it and two buttons with its name", 
     assert.equal(row.match(/type="checkbox"/gu)?.length, 1);
     assert.match(row, /role="group"/u);
   }
-  assert.equal(textOf(sections[1] ?? "").includes("|بالاتر| برندها|پایین‌تر| برندها|"), true);
+  assert.equal(textOf(sections[3] ?? "").includes("|بالاتر| درباره ما|پایین‌تر| درباره ما|"), true);
 });
 
 void test("a section at an end of the list cannot leave it", () => {

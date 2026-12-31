@@ -1,26 +1,31 @@
 "use client";
 
 import { ORPCError } from "@orpc/client";
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { match } from "ts-pattern";
 
+import type { AddressPayload } from "@/modules/account/features";
 import type { Notice } from "@/shared/lib";
 
-import { discountStep, useCart } from "@/modules/carts/features";
+import { type CartData, discountStep, useCart } from "@/modules/carts/features";
 import { browserApi, readableApiError, useVisitEvent } from "@/shared/lib/client";
 
 import type { ConfirmedOrder } from "./_place-and-pay.service";
 import type { CheckoutAddress, CheckoutCart, CheckoutPreview, CheckoutPreviewFailure, CheckoutState } from "./_state.types";
 
+import { noteMaxLength, noteOf } from "./_note.util";
 import { useCheckoutPayment } from "./_payment.feature.client";
 import { previewFailure } from "./_preview-failure.util";
 import { emptyCheckoutState, readCheckoutState, resolveCheckoutState } from "./_state.service";
 
 const danger = (text: string): Notice => ({ text, tone: "danger" });
 
+/** The goods and their counts, to tell whether two carts are the same. */
+const goodsOf = ({ items }: Pick<CartData, "items">) => items.map(({ quantity, variant }) => `${variant.id}:${quantity}`).sort().join(" ");
+
 export type CheckoutPanelFeature = ReturnType<typeof useCheckoutPanel>;
 
-/** The checkout: the address, the way of sending, a discount code, the amounts for them, and the payment. */
+/** The checkout: the address, the way of sending, a note, a discount code, the amounts for them, and the payment. */
 export function useCheckoutPanel(initial: CheckoutState) {
   const [addresses, setAddresses] = useState<CheckoutAddress[]>(
     initial.addresses,
@@ -44,7 +49,10 @@ export function useCheckoutPanel(initial: CheckoutState) {
   const [discountError, setDiscountError] = useState<string | undefined>();
   const [discountNotice, setDiscountNotice] = useState<string | null>(null);
   const [waitingOrderId, setWaitingOrderId] = useState(initial.waitingOrderId);
-  const { refreshCart } = useCart();
+  const [note, setNote] = useState("");
+  const [isSavingAddress, setSavingAddress] = useState(false);
+  const [addressRefusal, setAddressRefusal] = useState<null | string>(null);
+  const { cart: shopCart, pendingItemIds, refreshCart } = useCart();
   const lastRead = useRef(0);
   // A ref beside `reading`, because a press can come before the page is drawn again.
   const isReading = useRef(false);
@@ -123,19 +131,21 @@ export function useCheckoutPanel(initial: CheckoutState) {
    * One preview call for the new selection. The server falls back to its first method when the
    * requested one does not serve the address, and the panel takes its selection from the answer.
    * Without `nextDiscountCode` the applied code stays; null takes it off.
+   * `options` is for an address that was saved a moment ago and is not in the list of this render yet.
    * With `requireAppliedDiscount`, a preview whose code was not applied is returned but not shown.
    */
   async function updatePreview(
     nextAddressId: string,
     nextShippingId: string,
     nextDiscountCode: null | string = appliedDiscountCode ?? null,
-    { requireAppliedDiscount = false } = {},
+    { options = addresses, requireAppliedDiscount = false }: { options?: CheckoutAddress[]; requireAppliedDiscount?: boolean } = {},
   ): Promise<CheckoutPreview | null> {
-    const selectedAddress = addresses.find(
+    const selectedAddress = options.find(
       (item) => String(item.id) === nextAddressId,
     );
 
-    if (!selectedAddress) return null;
+    // Without any address the shop still prices the goods.
+    if (!selectedAddress && options.length > 0) return null;
     const read = beginRead("amounts");
 
     setMessage(null);
@@ -144,7 +154,7 @@ export function useCheckoutPanel(initial: CheckoutState) {
         (item) => String(item.id) === nextShippingId,
       );
       const nextState = await readCheckoutState(browserApi, {
-        addressId: selectedAddress.id,
+        ...(selectedAddress ? { addressId: selectedAddress.id } : {}),
         ...(nextDiscountCode ? { discountCode: nextDiscountCode } : {}),
         ...(knownShipping ? { shippingMethodId: knownShipping.id } : {}),
       });
@@ -238,6 +248,7 @@ export function useCheckoutPanel(initial: CheckoutState) {
           addressId: selectedAddress.id,
           ...(appliedDiscountCode ? { discountCode: appliedDiscountCode } : {}),
           expectedTotal: preview.finalAmount,
+          ...noteOf(note),
           shippingMethodId: selectedShipping.id,
         }
       : null,
@@ -245,6 +256,28 @@ export function useCheckoutPanel(initial: CheckoutState) {
     onRefused: showEmptiedCart,
     setMessage,
   });
+
+  /** The goods of the cart changed on this page, such as a suggestion that was added: the amounts are read again. */
+  const readChangedCart = useEffectEvent((goods: string) => {
+    // An emptied cart may have become the order of this page, so a press to pay finds that out.
+    if (goods === "" || goods === goodsOf(cart) || isLocked()) return;
+    resetCheckoutIntent();
+    void updatePreview(addressId, shippingMethodId);
+  });
+  const shownGoods = shopCart === null || pendingItemIds.size > 0 ? "" : goodsOf(shopCart);
+
+  useEffect(() => {
+    let isLatest = true;
+
+    // After the effect, because the reading changes the state of this page at once.
+    queueMicrotask(() => {
+      if (isLatest) readChangedCart(shownGoods);
+    });
+
+    return () => {
+      isLatest = false;
+    };
+  }, [shownGoods]);
 
   // The goods alone: the total with delivery is not known before there is an address.
   useVisitEvent(
@@ -272,6 +305,30 @@ export function useCheckoutPanel(initial: CheckoutState) {
     void updatePreview(nextId, shippingMethodId);
   }
 
+  /** Saves an address and chooses it, without leaving the checkout. True as soon as the shop has it. */
+  async function addAddress(payload: AddressPayload): Promise<boolean> {
+    if (isLocked() || isSavingAddress) return false;
+    setSavingAddress(true);
+    setAddressRefusal(null);
+    try {
+      const saved = await browserApi.customers.createAddress(payload);
+      const options = [...addresses, saved];
+
+      setAddresses(options);
+      setAddressId(String(saved.id));
+      resetCheckoutIntent();
+      void updatePreview(String(saved.id), shippingMethodId, undefined, { options });
+
+      return true;
+    } catch (error) {
+      setAddressRefusal(readableApiError(error));
+
+      return false;
+    } finally {
+      setSavingAddress(false);
+    }
+  }
+
   function chooseShipping(nextId: string) {
     if (isLocked()) return;
     setShippingMethodId(nextId);
@@ -287,7 +344,15 @@ export function useCheckoutPanel(initial: CheckoutState) {
   }
 
   return {
-    address: { choose: chooseAddress, id: addressId, options: addresses },
+    address: {
+      add: addAddress,
+      choose: chooseAddress,
+      id: addressId,
+      isSaving: isSavingAddress,
+      options: addresses,
+      /** Why the last new address was not saved; it belongs to the open form. */
+      refusal: addressRefusal,
+    },
     can: {
       /** False from the press to pay until the shop refused it, and for good once the order is placed. */
       choose: canChoose,
@@ -317,6 +382,16 @@ export function useCheckoutPanel(initial: CheckoutState) {
     isPending,
     /** The amounts for a new choice are on their way. */
     isPreviewPending: reading === "amounts",
+    /** What the customer writes for the courier. */
+    note: {
+      input: note,
+      maxLength: noteMaxLength,
+      set: (value: string) => {
+        if (isLocked()) return;
+        setNote(value.slice(0, noteMaxLength));
+        resetCheckoutIntent();
+      },
+    },
     notice: message,
     pay: payShownAmount,
     reload: load,

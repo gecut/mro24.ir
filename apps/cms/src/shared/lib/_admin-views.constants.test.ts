@@ -222,7 +222,7 @@ const globalOutlines = {
     { inventory: ["lowStockThreshold"] },
   ],
   "contact-channels": ["channels", "bannerText"],
-  "home-page": ["sections", "bannerImage"],
+  "home-page": ["slides", "sections", "bannerImage"],
   "legal-pages": [
     { "قوانین و مقررات": [{ terms: legalPage }] },
     { "حریم خصوصی": [{ privacy: legalPage }] },

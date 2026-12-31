@@ -24,6 +24,7 @@ export function toProductCard({ brand, media, now, product, requestURL, variants
   const activeVariants = variants.filter((variant) => variant.active !== false);
   const ordered = [...media].sort((left, right) => (left.sortOrder ?? 0) - (right.sortOrder ?? 0));
   const primary = ordered.find((item) => item.isPrimary === true);
+  const [onlyVariant, ...otherVariants] = activeVariants;
   const secondary = ordered.find((item) => item !== primary);
 
   return {
@@ -38,6 +39,7 @@ export function toProductCard({ brand, media, now, product, requestURL, variants
     prices: cardPrices(activeVariants, now),
     rating: ratingSummary(product.reviewCount, product.ratingSum),
     slug: product.slug,
+    soleVariant: onlyVariant && otherVariants.length === 0 ? { id: onlyVariant.id, title: onlyVariant.title, } : null,
     title: product.title,
   };
 }

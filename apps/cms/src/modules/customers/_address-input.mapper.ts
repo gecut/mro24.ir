@@ -17,6 +17,7 @@ export function toAddressData(input: {
   fullAddress?: string
   phone?: string | null
   plaque?: string
+  position?: { lat: number; lng: number } | null
   recipientFirstName?: string
   recipientLastName?: string
   recipientPhone?: string | null
@@ -44,6 +45,10 @@ export function toAddressData(input: {
       recipientFirstName: names.firstName,
       recipientLastName: names.lastName,
     } : {}),
+    // Null takes the point off; without the field it stays.
+    ...(input.position !== undefined
+      ? { lat: input.position?.lat ?? null, lng: input.position?.lng ?? null, }
+      : {}),
     ...(input.unit !== undefined ? { unit: input.unit, } : {}),
   };
 }

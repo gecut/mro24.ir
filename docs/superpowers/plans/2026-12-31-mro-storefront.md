@@ -110,6 +110,14 @@ Install, local env files with new secrets, a disposable PostgreSQL, migrate, see
 
 Without the final look. Order: schema, contracts, CMS and API, panel, then the `.feature` files with their tests. New fields stand in the admin views as `ADMIN-PANEL.md` describes.
 
+Tasks, all done:
+
+- [x] Schema and contracts: `barcodes`, `source`, position, note, home sections `offers` and `bestSellers`, slides, `soleVariant` on the product card, `catalog.suggestions`, `customers.locateAddress`.
+- [x] CMS: fields, migration `20261231_154206_mro_storefront_features`, staff search by name, code and barcode, suggestions, offers, best sellers, note and point in the snapshot of the order.
+- [x] API: suggestions, the address of a point through Neshan with `NESHAN_API_KEY`, the note at the order.
+- [x] Panel: slides in the home page editor, barcodes and source on the product, note and map link on the order and on both papers.
+- [x] Storefront: a feature with its test for each of 5, 6, 10, 11, 12 and 13, listed in `STOREFRONT-FEATURES.md`. Offers, best sellers and slides have a plain look. The other features get theirs in phase 4.
+
 **Done when:** each feature has a passing test at the layer that owns its rule; the migrations run on an empty database and on the baseline one; `migrate:create schema-check --skip-empty` then creates no file; a test proves that public answers hold neither `source` nor `barcodes`.
 
 ### Phase 3: product import and stock sync (feature 4)
@@ -200,6 +208,14 @@ One quick pass per module in the browser, on imported data or a separate `demo` 
 | 2026-12-31 | `ROADMAP.md` starts empty | Its entries were the plans of the template |
 | 2026-12-31 | The description of the shop does not name fruit | No group of the warehouse holds any |
 | 2026-12-31 | The pictures of the hero and of the about section are small images of DEMO, enlarged | No input has larger ones. The owner can replace them, and slides come from the panel |
+| 2026-12-31 | «مشاهده روی نقشه» in the panel opens Google Maps | Its link format is documented; Neshan documents none. The customer still sees Neshan |
+| 2026-12-31 | The address of a point is a help and never a condition: no key, a slow map or an unknown point answer "nothing", and the customer writes the address | Delivery needs the written address, not the point |
+| 2026-12-31 | A point fills only an empty field or one that an earlier point filled | It must not write over the words of the customer |
+| 2026-12-31 | Adding from a product card or a suggestion does not open the cart | Quick shopping means many products in a row; the cart bar shows the result |
+| 2026-12-31 | The address in the header is the default address of the account | The checkout already starts with the default address, so nothing new is stored |
+| 2026-12-31 | When the cart changes on the checkout page the amounts are read again; if that fails, paying stays possible and the CMS refuses a wrong amount | Rule of feature 10 |
+| 2026-12-31 | The stored home page is cleared by prices, stock and sales too | Offers and best sellers follow them |
+| 2026-12-31 | The banner is hidden by default, the timed offers and the best sellers are shown | Order of DEMO |
 
 ## Log
 
@@ -236,3 +252,16 @@ What the purchase taught: `payments.createAttempt` takes only a method of the ty
 Every check of phase 0 again: exit 0. Tests: 3,583 pass, 0 fail. `pnpm build:ci`: exit 0. «فروشگاه نمونه» stands only in two tests, in `NEW-SHOP.md` and in this plan.
 
 **Open for the owner:** Peyda is a commercial font, and its files stand in a public repository. Confirm that the licence allows this before the first push, or name another font.
+
+### Phase 2
+
+| Check | Result |
+| --- | --- |
+| Checks of phase 0 | exit 0 each |
+| Unit and integration tests | 3,675 pass, 0 fail: api 247, cms 1,628, web 1,437, contracts 83, observability 17, schema 263 |
+| `pnpm build:ci` | exit 0 |
+| Migrations | Run on an empty database and on a baseline one with demo data; `pg_dump --schema-only` of both is the same |
+| `migrate:create schema-check --skip-empty` | creates no file |
+| Public answers without `source` and `barcodes` | `catalog/product.collection.integration.test.ts` |
+
+Not tested: a real answer of Neshan. It needs a server key in `NESHAN_API_KEY`; without one the address of a point stays empty and the form works.

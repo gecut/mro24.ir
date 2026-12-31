@@ -8,6 +8,7 @@ import { composeHome, type HomeSection } from "./_composition.util";
 const logo = { alt: "نشان", height: 100, id: 1, url: "/media/logo.webp", width: 200 };
 
 const landing: LandingData = {
+  bestSellers: [],
   brands: [1, 2, 3].map((id) => ({ id, logo, slug: `brand-${id}`, title: `برند ${id}` })),
   categories: [
     {
@@ -43,10 +44,11 @@ const landing: LandingData = {
       },
       rating: null,
       slug: "cap",
+      soleVariant: null,
       title: "کپ",
     },
   ],
-  home: { bannerImage: null, heroVariant: "full", sections: [] },
+  home: { bannerImage: null, heroVariant: "full", sections: [], slides: [] },
   latestArticles: [
     {
       category: { description: null, id: 1, slug: "guide", title: "راهنما" },
@@ -58,6 +60,7 @@ const landing: LandingData = {
       title: "راهنما",
     },
   ],
+  offers: [],
 };
 
 const allSections: HomeSection[] = [

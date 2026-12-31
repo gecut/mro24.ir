@@ -65,6 +65,9 @@ export const addressFormSchema = z.object({
   unit: z.string().trim(),
 });
 
+/** A point on the map. */
+export type AddressPosition = NonNullable<AccountAddress["position"]>;
+
 export type AddressFormValues = z.input<typeof addressFormSchema>;
 export type AddressFormField = keyof AddressFormValues;
 export type AddressFieldErrors = Partial<Record<AddressFormField, string>>;
@@ -90,7 +93,7 @@ export function addressFormFieldErrors(
  * The create/update payload. The API input still requires the legacy keys
  * (`receiverName`, `phone`, `fullAddress`); the CMS prefers the snapshot keys.
  */
-export function toAddressPayload(values: ParsedAddressForm) {
+export function toAddressPayload(values: ParsedAddressForm, position: AddressPosition | null = null) {
   return {
     addressLine: values.addressLine,
     city: values.city,
@@ -98,6 +101,7 @@ export function toAddressPayload(values: ParsedAddressForm) {
     label: values.label || null,
     phone: values.recipientPhone,
     plaque: values.plaque,
+    position,
     postalCode: values.postalCode,
     province: values.province,
     receiverName: `${values.recipientFirstName} ${values.recipientLastName}`,

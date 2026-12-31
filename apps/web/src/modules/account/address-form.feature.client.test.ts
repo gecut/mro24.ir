@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { runFeature } from "@test/run-feature";
+import { refusal, runFeature } from "@test/run-feature";
 
 import type { AddressPayload } from "./address.schema";
 import type { AccountAddress } from "./profile.types";
@@ -25,9 +25,9 @@ const saved = {
   unit: null,
 } as unknown as AccountAddress;
 
-async function run(address?: AccountAddress) {
+async function run(address?: AccountAddress, answers: Record<string, unknown> = {}) {
   const sent: AddressPayload[] = [];
-  const page = await runFeature(() => useAccountAddressForm({ address, onSubmit: (payload) => void sent.push(payload) }));
+  const page = await runFeature(() => useAccountAddressForm({ address, onSubmit: (payload) => void sent.push(payload) }), { answers });
 
   return { page, sent };
 }
@@ -57,6 +57,7 @@ test("a filled form is sent in the form that the shop stores", async () => {
       label: null,
       phone: "+989123456789",
       plaque: "۱۴",
+      position: null,
       postalCode: "1234567890",
       province: "تهران",
       receiverName: "علی محمدی",
@@ -114,4 +115,53 @@ test("a phone number takes digits only", async () => {
 
   assert.equal(page.now.values.recipientPhone, "09123456789");
   await page.close();
+});
+
+const located = (addressLine: string) => ({ located: { addressLine, city: "تهران", province: "تهران" } });
+const point = { lat: 35.7, lng: 51.4 };
+
+test("a point on the map fills the empty fields, and the next point replaces only what the map wrote", async () => {
+  let answer = located("خیابان آزادی");
+  const { page } = await run(undefined, { "POST /customers/address-at": () => answer });
+
+  await page.act(({ map }) => map.place(point));
+  assert.deepEqual(page.calls[0]?.body, point);
+  assert.deepEqual([page.now.values.addressLine, page.now.values.city, page.now.values.province], ["خیابان آزادی", "تهران", "تهران"]);
+  await page.act(({ set }) => set("city", "ری"));
+  answer = located("خیابان انقلاب");
+  await page.act(({ map }) => map.place({ lat: 35.6, lng: 51.4 }));
+
+  assert.deepEqual([page.now.values.addressLine, page.now.values.city], ["خیابان انقلاب", "ری"]);
+  await page.close();
+});
+
+test("the last point wins, and words typed while the map answers stay", async () => {
+  const waiting: ((value: unknown) => void)[] = [];
+  const { page } = await run(undefined, { "POST /customers/address-at": () => new Promise((resolve) => void waiting.push(resolve)) });
+
+  await page.act(({ map }) => map.place(point));
+  await page.act(({ map }) => map.place({ lat: 35.6, lng: 51.4 }));
+  await page.act(({ set }) => set("addressLine", "کوچه من"));
+  assert.equal(page.now.map.isLocating, true);
+  await page.act(() => waiting[1]?.(located("دوم")));
+  await page.act(() => waiting[0]?.(located("اول")));
+
+  assert.deepEqual(page.now.map.position, { lat: 35.6, lng: 51.4 });
+  assert.deepEqual([page.now.values.addressLine, page.now.values.city, page.now.map.isLocating], ["کوچه من", "تهران", false]);
+  await page.close();
+});
+
+test("a map that knows nothing or fails keeps the point and leaves the form to the customer", async () => {
+  for (const answer of [{ located: null }, () => refusal(503, "SERVICE_UNAVAILABLE", "بعداً تلاش کنید.")]) {
+    const { page, sent } = await run(saved, { "POST /customers/address-at": answer });
+
+    await page.act(({ map }) => map.place(point));
+    assert.deepEqual([page.now.map.isLocating, page.now.values.addressLine], [false, saved.addressLine]);
+    await page.act(({ submit }) => submit());
+    assert.deepEqual(sent.map(({ position }) => position), [point]);
+    await page.act(({ map }) => map.clear());
+    await page.act(({ submit }) => submit());
+    assert.equal(sent[1]?.position, null);
+    await page.close();
+  }
 });

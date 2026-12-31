@@ -133,6 +133,7 @@ if (!payload) {
       address: "تهران، تهران، خیابان آزمایش، پلاک 1",
       mobile: customer.phone,
       name: "مشتری آزمایشی",
+      position: null,
       postalCode: "1234567890",
     });
     // The endpoint encodes the view; a schema with a one-way transform would throw here.

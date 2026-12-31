@@ -4,6 +4,7 @@ import test from "node:test";
 import { heroVariantLabels, heroVariants, homeSectionKeys, homeSections, homeVariantLabels } from "./home-sections.constants";
 import {
   defaultHomeSections,
+  heroSlideProblem,
   homeBannerProblem,
   type HomeSection,
   homeSectionsProblem,
@@ -21,11 +22,13 @@ function withRow(key: string, changes: Record<string, unknown>): Record<string, 
 
 test("the default page has every section once, in the agreed order and state", () => {
   assert.deepEqual(defaults(), [
-    { key: "about", variant: "story", visible: true, },
-    { key: "brands", variant: "marquee", visible: true, },
     { key: "categories", variant: "tiles", visible: true, },
+    { key: "offers", variant: "carousel", visible: true, },
     { key: "products", variant: "band", visible: true, },
-    { key: "banner", variant: "split", visible: true, },
+    { key: "about", variant: "story", visible: true, },
+    { key: "bestSellers", variant: "carousel", visible: true, },
+    { key: "brands", variant: "marquee", visible: true, },
+    { key: "banner", variant: "split", visible: false, },
     { key: "articles", variant: "carousel", visible: true, },
     { key: "faq", variant: "hub", visible: true, }
   ]);
@@ -68,7 +71,7 @@ test("a list that is not the closed list is refused with a Persian sentence", ()
 
 test("the refusal names the section that is missing, repeated or has a wrong variant", () => {
   assert.match(homeSectionsProblem(defaults().slice(0, -1)) ?? "", /پرسش‌های متداول/u);
-  assert.match(homeSectionsProblem([...defaults(), ...defaults().slice(1, 2)]) ?? "", /برندها/u);
+  assert.match(homeSectionsProblem([...defaults(), ...defaults().slice(1, 2)]) ?? "", /پیشنهادهای زمان‌دار/u);
   assert.match(homeSectionsProblem(withRow("products", { variant: "tiles", })) ?? "", /محصولات تازه/u);
 });
 
@@ -126,4 +129,13 @@ test("the refusal of a banner photo names its size and the wanted size", () => {
   const problem = homeBannerProblem({ height: 600, width: 800, }) ?? "";
 
   for (const number of ["۸۰۰", "۶۰۰", "۱۹۲۰", "۱۰۸۰"]) assert.ok(problem.includes(number), number);
+});
+
+test("a slide has the shape of the slider", () => {
+  for (const [width, height] of [[1890, 900], [1260, 600], [1920, 914]] as const) {
+    assert.equal(heroSlideProblem({ height, width, }), null, `${width}×${height}`);
+  }
+  for (const [width, height] of [[1920, 1080], [630, 300], [900, 1890]] as const) {
+    assert.match(heroSlideProblem({ height, width, }) ?? "", /برای اسلاید مناسب نیست/u, `${width}×${height}`);
+  }
 });

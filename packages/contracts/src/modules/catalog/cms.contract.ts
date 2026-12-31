@@ -11,6 +11,7 @@ import {
   productPageSchema,
   productSortSchema,
   storefrontFacetsSchema,
+  suggestionsInputSchema,
   tagProjectionSchema
 } from "./projection.schema";
 
@@ -95,6 +96,11 @@ export const catalogCmsContract = {
       totalPages: z.number().int()
         .nonnegative(),
     }),
+  }),
+  /** Products in stock from the categories of `productIds`, best sellers first, without these products. */
+  listSuggestions: operation({
+    input: suggestionsInputSchema,
+    output: z.array(productCardSchema),
   }),
   publishProduct: operation({
     errors: commerceOperationErrors,

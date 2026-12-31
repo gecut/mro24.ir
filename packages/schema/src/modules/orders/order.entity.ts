@@ -80,6 +80,7 @@ export const orderCustomerActions = ["cancel", "pay", "request-return", "submit-
 
 export const orderBounds = {
   cancellationReason: { maxLength: 500, },
+  customerNote: { maxLength: 500, },
   trackingCode: { minLength: 3, maxLength: 64, pattern: /^[A-Za-z0-9-]+$/u, },
 } as const;
 
@@ -122,6 +123,13 @@ export const orderEntity = defineEntity({
       maxLength: orderBounds.cancellationReason.maxLength,
       nullable: true,
       payload: { label: "دلیل لغو", },
+      trim: true,
+    }),
+    // What the customer wrote at the checkout for the courier.
+    customerNote: field.textarea({
+      maxLength: orderBounds.customerNote.maxLength,
+      nullable: true,
+      payload: { label: "یادداشت مشتری برای پیک", },
       trim: true,
     }),
     sourceCart: field.relationship({

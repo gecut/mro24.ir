@@ -11,14 +11,16 @@ const defaultPage = {
   bannerImage: null,
   heroVariant: "full",
   sections: [
-    { key: "about", variant: "story" },
-    { key: "brands", variant: "marquee" },
     { key: "categories", variant: "tiles" },
+    { key: "offers", variant: "carousel" },
     { key: "products", variant: "band" },
-    { key: "banner", variant: "split" },
+    { key: "about", variant: "story" },
+    { key: "bestSellers", variant: "carousel" },
+    { key: "brands", variant: "marquee" },
     { key: "articles", variant: "carousel" },
     { key: "faq", variant: "hub" },
   ],
+  slides: [],
 };
 
 /** Reads a page that Payload stores like this, and records the reads and the log lines. */
@@ -90,7 +92,7 @@ test("a broken list is repaired and gives one warning", async () => {
   });
 
   assert.equal(page.sections[0]?.key, "faq");
-  assert.equal(page.sections.length, 7);
+  assert.equal(page.sections.length, 8);
   assert.deepEqual(logged, [[
     "warn",
     { event: "content.home-page.repaired", scope: "sections", source: "published" },

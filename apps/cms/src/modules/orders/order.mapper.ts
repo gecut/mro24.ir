@@ -10,6 +10,7 @@ import { refundProjection } from "@/modules/refunds";
 import type { Order, OrderItem, OrderRefund } from "../../generated/payload-types";
 
 import { customerActions } from "./lifecycle.service";
+import { mapPosition } from "./map-position.util";
 import { streetLine } from "./street-line.util";
 import { readTaxSnapshot } from "./tax-snapshot.util";
 import { trackingUrl } from "./tracking.util";
@@ -68,12 +69,13 @@ export function orderTrackingUrl(order: Order): string | null {
 
 /** Where the order goes and who takes it, as the order recorded them. */
 export function orderAddress(order: Order) {
-  const snapshot = order.shippingAddressSnapshot;
+  const { lat, lng, ...snapshot } = order.shippingAddressSnapshot;
 
   return {
     ...snapshot,
     fullAddress: streetLine(snapshot),
     phone: snapshot.recipientPhone,
+    position: mapPosition({ lat, lng }),
     receiverName: [snapshot.recipientFirstName, snapshot.recipientLastName].join(" "),
   };
 }
@@ -111,6 +113,7 @@ export function toOrderDetail(
     ...toOrderSummary(order, parts.context),
     address: orderAddress(order),
     customer: orderBuyer(order),
+    customerNote: order.customerNote ?? null,
     discountAmount: order.discountAmount,
     discountSnapshot: orderEntity.fields.discountSnapshot.schema.parse(order.discountSnapshot ?? null),
     items: parts.items.map(projectOrderItem),

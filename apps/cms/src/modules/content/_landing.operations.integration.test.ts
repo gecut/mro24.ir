@@ -54,10 +54,10 @@ if (!payload) {
     return cmsOperations.content.getLanding.output.strict().parse(result);
   };
 
-  const createPhoto = async () => {
+  const createPhoto = async (size = { height: 1080, width: 1920 }) => {
     const photo = await database.db.create({
       collection: "media",
-      data: { alt: "تصویر", filename: `fixture-${randomUUID()}.webp`, height: 1080, mimeType: "image/webp", width: 1920 },
+      data: { alt: "تصویر", filename: `fixture-${randomUUID()}.webp`, mimeType: "image/webp", ...size },
     });
 
     made.push({ collection: "media", id: Number(photo.id) });
@@ -103,7 +103,7 @@ if (!payload) {
   test("the home page brings its own content only: the frame around it comes with getSiteChrome", async () => {
     assert.deepEqual(
       Object.keys(await landing()).toSorted(),
-      ["brands", "categories", "faqs", "featuredProducts", "home", "latestArticles"],
+      ["bestSellers", "brands", "categories", "faqs", "featuredProducts", "home", "latestArticles", "offers"],
     );
   });
 
@@ -130,6 +130,7 @@ if (!payload) {
       bannerImage: null,
       heroVariant: "full",
       sections: [{ key: "faq", variant: "hub" }],
+      slides: [],
     });
     const { home } = await landing(token);
 
@@ -145,6 +146,35 @@ if (!payload) {
     }
   });
 
+  test("the slides come in the order of the staff, and one whose picture is gone is left out", async () => {
+    await clear();
+    const size = { height: 900, width: 1890 };
+    const [first, gone, last] = [await createPhoto(size), await createPhoto(size), await createPhoto(size)];
+
+    await database.updateGlobal({
+      context,
+      data: {
+        _status: "published",
+        heroVariant: "full",
+        sections: sectionsWith([]),
+        slides: [
+          { alt: "لبنیات تازه", image: last, link: "/shop/c/dairy" },
+          { alt: "حذف‌شده", image: gone },
+          { alt: "تنقلات", image: first, link: "" },
+        ],
+      },
+      overrideAccess: true,
+      slug,
+    });
+    await database.db.deleteOne({ collection: "media", where: { id: { equals: gone } } });
+    const { slides } = (await landing()).home;
+
+    assert.deepEqual(slides.map(({ alt, image, link }) => [alt, image.id, link]), [
+      ["لبنیات تازه", last, "/shop/c/dairy"],
+      ["تنقلات", first, null],
+    ]);
+  });
+
   test("a page that was only saved as a draft stays the default page for visitors", async () => {
     await clear();
     await database.updateGlobal({
@@ -157,13 +187,13 @@ if (!payload) {
     const { home } = await landing();
 
     assert.equal(home.heroVariant, "full");
-    assert.equal(home.sections.length, 7);
+    assert.equal(home.sections.length, 8);
   });
 
   test("the preview of a page that was never saved is the default page", async () => {
     await clear();
     const { home } = await landing(createPreviewToken({ now: Date.now(), secret: cmsEnv.payloadSecret }));
 
-    assert.deepEqual([home.heroVariant, home.sections.length, home.bannerImage], ["full", 7, null]);
+    assert.deepEqual([home.heroVariant, home.sections.length, home.bannerImage], ["full", 8, null]);
   });
 }

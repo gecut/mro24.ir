@@ -13,6 +13,7 @@ test("a receipt encodes the recorded order unchanged, with a line at the sale pr
       fullAddress: "تهران، خیابان آزادی، پلاک ۱",
       phone: "+989121234567",
       plaque: "۱",
+      position: { lat: 35.6997, lng: 51.338, },
       postalCode: "1234567890",
       province: "تهران",
       receiverName: "علی رضایی",
@@ -23,6 +24,7 @@ test("a receipt encodes the recorded order unchanged, with a line at the sale pr
     },
     buyer: { name: "مریم رضایی", phone: "+989121234568", },
     createdAt: "2026-12-20T08:00:00.000Z",
+    customerNote: "زنگ نزنید.",
     discountAmount: 0,
     finalAmount: 650_000,
     lines: [{

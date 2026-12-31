@@ -30,14 +30,15 @@ import {
   type CartAction,
   cartItemCount,
   cartPendingVariantIds,
+  cartQuantityOf,
   cartReducer,
   initialCartState,
   visibleCart,
 } from "./_state.service";
 
 type CartContextValue = {
-  /** Also opens the cart. */
-  addItem: (input: CartAddItemInput) => Promise<CartOutcome>;
+  /** Also opens the cart, unless `isQuiet`: for a press in a list, where the count beside the button is the answer. */
+  addItem: (input: CartAddItemInput, options?: { isQuiet?: boolean }) => Promise<CartOutcome>;
   cart: CartData | null;
   clearCart: () => Promise<CartOutcome>;
   error: string | null;
@@ -48,6 +49,8 @@ type CartContextValue = {
   /** Shows the cart, in the way the look gave to `useCartOpener`. */
   openCart: () => void;
   pendingItemIds: Set<CartVariantId | CartItemId | "all">;
+  /** The count that the visitor asked for last, also before the shop confirmed it; 0 outside the cart. */
+  quantityOf: (variantId: CartVariantId) => number;
   refreshCart: () => Promise<void>;
   removeItem: (
     itemId: CartItemId,
@@ -142,8 +145,8 @@ export function CartProvider({ children }: CartProviderProps) {
   }, [apply, clear, ensureReady, lineQueue]);
 
   const addItem = useCallback(
-    (input: CartAddItemInput) => {
-      openCart();
+    (input: CartAddItemInput, { isQuiet = false }: { isQuiet?: boolean } = {}) => {
+      if (!isQuiet) openCart();
 
       return mutations().addItem(input);
     },
@@ -168,6 +171,7 @@ export function CartProvider({ children }: CartProviderProps) {
 
   const cart = useMemo(() => visibleCart(state), [state]);
   const itemCount = useMemo(() => cartItemCount(state), [state]);
+  const quantityOf = useCallback((variantId: CartVariantId) => cartQuantityOf(state, variantId), [state]);
   // The reducer's pending requests are the one source; "all" marks a running `clearCart`.
   const pendingItemIds = useMemo(
     () =>
@@ -190,6 +194,7 @@ export function CartProvider({ children }: CartProviderProps) {
       itemCount,
       openCart,
       pendingItemIds,
+      quantityOf,
       refreshCart,
       removeItem,
       status: state.status,
@@ -203,6 +208,7 @@ export function CartProvider({ children }: CartProviderProps) {
       itemCount,
       openCart,
       pendingItemIds,
+      quantityOf,
       refreshCart,
       removeItem,
       state.error,

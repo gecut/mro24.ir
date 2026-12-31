@@ -9,6 +9,7 @@ import {
   configureRichTextEditor,
   nobody,
   publishedOrStaff,
+  staffListSearch,
   staffOnly,
   storefrontPreview,
 } from "@/shared/lib";
@@ -88,6 +89,7 @@ export const Products: CollectionConfig = {
       tags: ({ doc, previousDoc, },) => productDocumentTags(doc, previousDoc,),
     },),
     beforeChange: [enforcePublishInvariant],
+    beforeOperation: [staffListSearch("products")],
     beforeValidate: [rejectReservedProductSlug],
   }, productSearchHooks()),
 };

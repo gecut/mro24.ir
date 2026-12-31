@@ -43,5 +43,11 @@ export async function readHomePage(
     sections: sections
       .filter(({ visible }) => visible)
       .map(({ key, variant }) => homeSectionProjectionSchema.parse({ key, variant })),
+    // A slide whose picture was deleted is not shown.
+    slides: (isShown ? stored.slides ?? [] : []).flatMap(({ alt, image, link }) => {
+      const picture = toMedia(image, req.url);
+
+      return picture ? [{ alt, image: picture, link: link || null }] : [];
+    }),
   };
 }

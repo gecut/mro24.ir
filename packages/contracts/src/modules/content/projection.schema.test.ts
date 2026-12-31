@@ -8,7 +8,7 @@ import { homePageProjectionSchema, homeSectionProjectionSchema } from "./project
 
 test("the home page can show every section in every variant it has", async () => {
   const sections = homeSectionKeys.flatMap((key) => homeSections[key].variants.map((variant) => ({ key, variant, })));
-  const home = homePageProjectionSchema.parse({ bannerImage: null, heroVariant: "compact", sections, });
+  const home = homePageProjectionSchema.parse({ bannerImage: null, heroVariant: "compact", sections, slides: [], });
 
   assert.deepEqual(home.sections, sections);
   assert.deepEqual(await z.encodeAsync(homePageProjectionSchema, home), home);

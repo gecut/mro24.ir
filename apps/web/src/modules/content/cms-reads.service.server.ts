@@ -24,12 +24,14 @@ let lastLanding: Landing | null = null;
 let lastSiteChrome: SiteChrome | null = null;
 
 const buildLanding: Landing = {
+  bestSellers: [],
   brands: [],
   categories: [],
   faqs: [],
   featuredProducts: [],
   home: defaultHomePage,
   latestArticles: [],
+  offers: [],
 };
 
 export async function getLandingData() {
@@ -39,6 +41,10 @@ export async function getLandingData() {
     CACHE_TAGS.storefront,
     CACHE_TAGS.global("home-page"),
     CACHE_TAGS.products,
+    // The offers follow prices and stock, the best sellers stock and sales.
+    CACHE_TAGS.productPrices,
+    CACHE_TAGS.productStock,
+    CACHE_TAGS.productSales,
     CACHE_TAGS.brands,
     CACHE_TAGS.categories,
     CACHE_TAGS.articles,
@@ -51,7 +57,9 @@ export async function getLandingData() {
   try {
     lastLanding = await cms.operations.content.getLanding({});
     cacheLife("catalog");
-    cacheTag(...lastLanding.featuredProducts.map((product) => CACHE_TAGS.productCard(product.id)));
+    const { bestSellers, featuredProducts, offers } = lastLanding;
+
+    cacheTag(...new Set([...bestSellers, ...featuredProducts, ...offers].map(({ id }) => CACHE_TAGS.productCard(id))));
 
     return lastLanding;
   } catch (error) {

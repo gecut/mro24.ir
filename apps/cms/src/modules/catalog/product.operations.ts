@@ -7,6 +7,7 @@ import { withTransaction } from "@nexload-sdk/payload-hooks";
 import type { CatalogHandlers } from "./product.types";
 
 import { getProductPageHandler } from "./_product-page.operations";
+import { loadSuggestions } from "./_product-picks.service";
 import { readStorefrontFacets } from "./_storefront-facets.service";
 import { listStorefrontProductsHandler } from "./_storefront-products.operations";
 
@@ -83,6 +84,10 @@ export const catalogHandlers: CatalogHandlers = {
   },
 
   listStorefrontProducts: listStorefrontProductsHandler,
+
+  async listSuggestions({ input, req, }) {
+    return loadSuggestions(req, input.productIds, new Date());
+  },
 
   async publishProduct({ errors, input, req, }) {
     if (!isStaff(req.user)) throw errors.FORBIDDEN();

@@ -1,9 +1,9 @@
 import { oc } from "@orpc/contract";
-import { addressEntity, customerEntity } from "@repo/schema";
+import { addressEntity, addressPositionSchema, customerEntity } from "@repo/schema";
 import * as z from "zod";
 
 import { emptyInputSchema } from "../../shared/lib/index";
-import { addressOutputSchema, addressProjectionSchema } from "./projection.schema";
+import { addressOutputSchema, addressProjectionSchema, locatedAddressSchema } from "./projection.schema";
 
 const profileNameInputSchema = z.object({
   firstName: z.string().trim()
@@ -30,6 +30,10 @@ export const customersApiContract = {
   listAddresses: oc.route({ method: "GET", path: "/customers/addresses", })
     .input(emptyInputSchema)
     .output(z.array(addressOutputSchema)),
+  /** The address of a point on the map; a POST, because a point must not stand in the logs of an address. Null when the map service is off, fails or does not know the point. */
+  locateAddress: oc.route({ method: "POST", path: "/customers/address-at", })
+    .input(addressPositionSchema)
+    .output(z.object({ located: locatedAddressSchema.nullable(), })),
   removeAddress: oc.route({ method: "DELETE", path: "/customers/addresses/{addressId}", })
     .input(z.object({ addressId: addressEntity.idSchema, }))
     .output(z.object({ removed: z.literal(true), })),

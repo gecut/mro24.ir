@@ -19,6 +19,8 @@ const resultTitles: Record<SearchableCollection, string> = {
   inquiries: "پیام",
   "order-returns": "درخواست بازگرداندن کالا",
   orders: "سفارش",
+  "product-variants": "مدل محصول",
+  products: "محصول",
 };
 
 type SearchResultsProps = { found: FoundCount[]; text: string };

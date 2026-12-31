@@ -77,6 +77,9 @@ export const browserApiContract = {
     listing: procedure(
       "GET", "/catalog/products"
     ),
+    suggestions: procedure(
+      "GET", "/catalog/suggestions"
+    ),
   },
   checkout: {
     placeOrder: procedure(
@@ -103,6 +106,9 @@ export const browserApiContract = {
     ),
     listAddresses: procedure(
       "GET", "/customers/addresses"
+    ),
+    locateAddress: procedure(
+      "POST", "/customers/address-at"
     ),
     removeAddress: procedure(
       "DELETE", "/customers/addresses/{addressId}"

@@ -38,6 +38,7 @@ const prices = {
 };
 
 const landing: LandingData = {
+  bestSellers: [],
   brands: [1, 2, 3].map((id) => ({ id, logo, slug: `brand-${id}`, title: `برند ${id}` })),
   categories: [{ ...category, id: 1, slug: "caps", title: "کپ" }],
   faqs: [{ answer: { root: { children: [] } }, category: "general", id: 1, question: "چطور سفارش بدهم؟" }],
@@ -54,6 +55,7 @@ const landing: LandingData = {
       prices,
       rating: null,
       slug: "cap",
+      soleVariant: null,
       title: "کپ کتان",
     },
   ],
@@ -69,6 +71,7 @@ const landing: LandingData = {
       title: "نگهداری کلاه",
     },
   ],
+  offers: [],
 };
 
 function render(changes: Partial<LandingData> = {}, sections: HomeSection[] = landing.home.sections) {
@@ -85,16 +88,42 @@ function render(changes: Partial<LandingData> = {}, sections: HomeSection[] = la
 const sectionIds = (html: string) =>
   [...html.matchAll(/<section\b[^>]*?\bid="([^"]+)"/g)].map(([, id]) => id);
 
+const [card] = landing.featuredProducts;
+const goods: Partial<LandingData> = card ? { bestSellers: [card], offers: [{ ...card, saleEndsAt: "2999-01-01T00:00:00.000Z" }] } : {};
+
 test("the default page draws every default section in order, each under its own key", () => {
-  assert.deepEqual(sectionIds(render()), [
-    "about",
-    "brands",
+  assert.deepEqual(sectionIds(render(goods)), [
     "categories",
+    "offers",
     "products",
-    "banner",
+    "about",
+    "bestSellers",
+    "brands",
     "articles",
     "faq",
   ]);
+});
+
+test("without an offer or a sale those two sections are not on the page", () => {
+  const ids = sectionIds(render());
+
+  assert.equal(ids.includes("offers"), false);
+  assert.equal(ids.includes("bestSellers"), false);
+});
+
+test("the slides of staff stand in place of the text hero, with one h1 and only the shown one within reach", () => {
+  const slide = (id: number, link: null | string) => ({ alt: `اسلاید ${id}`, image: { ...logo, id }, link });
+  const html = renderToStaticMarkup(
+    <AppRouterContext.Provider value={router}>
+      <LandingView contactChannels={[]} landing={{ ...landing, home: { ...landing.home, slides: [slide(1, "/shop"), slide(2, "/shop/c/labaniat"), slide(3, null)] } }} />
+    </AppRouterContext.Provider>,
+  );
+
+  assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /data-landing-hero/);
+  assert.match(html, /<a aria-hidden="false"[^>]*href="\/shop"/);
+  assert.match(html, /<a aria-hidden="true"[^>]*tabindex="-1"[^>]*href="\/shop\/c\/labaniat"|<a[^>]*aria-hidden="true"[^>]*href="\/shop\/c\/labaniat"[^>]*tabindex="-1"/i);
+  assert.match(html, /alt="اسلاید 3"/);
 });
 
 const secondVariants: HomeSection[] = [
@@ -113,22 +142,22 @@ test("the order and the second variants of staff reach the page, and the arrow l
 });
 
 test("every heading that names a section exists once on the page, with one h1", () => {
-  const html = render();
+  const html = render(goods);
   const names = [...html.matchAll(/<section\b[^>]*?aria-labelledby="([^"]+)"/g)].map(([, id]) => id);
 
-  assert.equal(names.length, 6);
+  assert.equal(names.length, 7);
   for (const name of names) assert.equal(html.split(`id="${name}"`).length, 2, name);
   assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
 });
 
-test("while the CMS does not answer, the page is our own sections and a banner with our photo", () => {
+test("while the CMS does not answer, the page is what needs no data, and a banner has our photo", () => {
   const html = render({
     brands: [],
     categories: [],
     faqs: [],
     featuredProducts: [],
     latestArticles: [],
-  });
+  }, [...landing.home.sections, { key: "banner", variant: "split" }]);
 
   assert.deepEqual(sectionIds(html), ["about", "banner"]);
   assert.match(html, /banner-default/);

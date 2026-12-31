@@ -3,7 +3,13 @@ import { productEntity } from "@repo/schema";
 import * as z from "zod";
 
 import { pageInputSchema } from "../../shared/lib/index";
-import { productCardSchema, productPageSchema, productSortSchema, storefrontFacetsSchema } from "./projection.schema";
+import {
+  productCardSchema,
+  productPageSchema,
+  productSortSchema,
+  storefrontFacetsSchema,
+  suggestionsInputSchema
+} from "./projection.schema";
 
 /** A yes-or-no filter. A query string carries it as text; `z.coerce` would read the text "false" as true. */
 const queryFlagSchema = z.union([z.boolean(), z.stringbool()]).default(false);
@@ -44,4 +50,8 @@ export const catalogApiContract = {
       totalPages: z.number().int()
         .nonnegative(),
     })),
+  /** Products in stock from the categories of `productIds`, without these products, for the cart and the checkout. */
+  suggestions: oc.route({ method: "GET", path: "/catalog/suggestions", })
+    .input(suggestionsInputSchema)
+    .output(z.array(productCardSchema)),
 };

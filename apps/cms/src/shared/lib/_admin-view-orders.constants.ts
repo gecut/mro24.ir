@@ -17,9 +17,12 @@ const receiverAndShipping: FormEntry[] = [
       ["province", "city"],
       "addressLine",
       ["plaque", "unit"],
+      // The panel of the order opens the point in a map.
+      { offForm: ["lat", "lng"] },
     ],
     group: "shippingAddressSnapshot",
   },
+  "customerNote",
   {
     fields: [
       ["title", "price"],

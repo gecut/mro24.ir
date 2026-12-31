@@ -6,6 +6,7 @@ export {
   mediaProjectionSchema,
   pricingSnapshotSchema,
   productCardSchema,
+  productOfferSchema,
   productPricingTierProjectionSchema,
   productVariantProjectionSchema,
   type StorefrontFacets,

@@ -39,6 +39,8 @@ const orderShippingMethodSchema = z.object({
 export const orderDetailSchema = orderSummarySchema.extend({
   address: orderAddressSchema,
   customer: orderBuyerSchema,
+  /** What the customer wrote for the courier. */
+  customerNote: z.string().nullable(),
   discountAmount: moneyAmountSchema,
   discountSnapshot: orderEntity.fields.discountSnapshot.schema,
   items: z.array(z.object({
@@ -71,6 +73,8 @@ export const orderReceiptSchema = z.object({
   address: orderAddressSchema,
   buyer: orderBuyerSchema,
   createdAt: isoTimestampSchema,
+  /** What the customer wrote for the courier. */
+  customerNote: z.string().nullable(),
   discountAmount: moneyAmountSchema,
   finalAmount: moneyAmountSchema,
   lines: z.array(z.object({
@@ -123,6 +127,7 @@ export const staffOrderViewSchema = z.object({
     type: orderEventEntity.fields.type.schema,
   })),
   order: orderSummarySchema.extend({
+    customerNote: z.string().nullable(),
     trackingCode: z.string().nullable(),
     trackingUrl: z.url().nullable(),
   }),

@@ -8,11 +8,14 @@ import type { LandingData } from "./_data.types";
 import { AboutSection } from "./_about.comp";
 import { LatestArticlesSection } from "./_articles.comp";
 import { BannerSection } from "./_banner.comp";
+import { BestSellersSection } from "./_best-sellers.comp";
 import { BrandsSection } from "./_brands.comp";
 import { CategoriesSection } from "./_categories.comp";
 import { composeHome, type PlacedHomeSection } from "./_composition.util";
 import { FaqSection } from "./_faq.comp";
+import { HeroSlider } from "./_hero-slider.comp.client";
 import { HeroSection } from "./_hero.comp";
+import { OffersSection } from "./_offers.comp.client";
 import { FeaturedProductsSection } from "./_products.comp";
 
 type LandingViewProps = { contactChannels: ContactChannel[]; landing: LandingData };
@@ -33,6 +36,10 @@ function HomeSectionView({ contactChannels, landing, section, space }: HomeSecti
         products={landing.featuredProducts}
         variant={variant}
       />
+    ))
+    .with({ key: "offers", variant: "carousel" }, () => <OffersSection offers={landing.offers} />)
+    .with({ key: "bestSellers" }, ({ variant }) => (
+      <BestSellersSection products={landing.bestSellers} variant={variant} />
     ))
     .with({ key: "banner" }, ({ variant }) => (
       <BannerSection image={landing.home.bannerImage} variant={variant} />
@@ -56,7 +63,11 @@ export function LandingView({ contactChannels, landing }: LandingViewProps) {
   return (
     // Without any section, the white curve of the hero would run straight into the one of the footer.
     <div className={cn("flex flex-col", sections.length === 0 && "pb-section")}>
-      <HeroSection target={heroTarget} variant={landing.home.heroVariant} />
+      {landing.home.slides.length > 0 ? (
+        <HeroSlider slides={landing.home.slides} />
+      ) : (
+        <HeroSection target={heroTarget} variant={landing.home.heroVariant} />
+      )}
       {sections.map(({ section, space }) => (
         <HomeSectionView key={section.key} contactChannels={contactChannels} landing={landing} section={section} space={space} />
       ))}

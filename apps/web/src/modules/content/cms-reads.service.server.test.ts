@@ -107,7 +107,7 @@ test("a build without a CMS gets the default landing under the short cache profi
   assert.equal(landing.home.bannerImage, null);
   assert.deepEqual(
     landing.home.sections.map(({ key }) => key),
-    ["about", "brands", "categories", "products", "banner", "articles", "faq"],
+    ["categories", "offers", "products", "about", "bestSellers", "brands", "articles", "faq"],
   );
   assert.deepEqual(cacheLifeCalls, ["fallback"]);
   assert.equal(loggedEvents.length, 1);
@@ -123,7 +123,7 @@ test("a running shop that has not seen the CMS yet fails, so no neutral page is 
 });
 
 test("a CMS that stops answering leaves the last answers in place, and is asked again soon", async () => {
-  const landing = { featuredProducts: [{ id: 7 }], home: { sections: ["last"] } };
+  const landing = { bestSellers: [], featuredProducts: [{ id: 7 }], home: { sections: ["last"] }, offers: [] };
   const chrome = { storeName: "last" };
 
   readLanding = () => Promise.resolve(landing);
@@ -137,14 +137,15 @@ test("a CMS that stops answering leaves the last answers in place, and is asked 
   assert.deepEqual(cacheLifeCalls, ["fallback", "fallback"]);
 });
 
-test("the cached landing is refreshed by a change of the home page, of a brand or of a product on it", async () => {
-  readLanding = () => Promise.resolve({ featuredProducts: [{ id: 7 }], home: { sections: [] } });
+test("the cached landing is refreshed by a change of the home page, of a brand, of a price, of a stock or of a product on it", async () => {
+  readLanding = () => Promise.resolve({ bestSellers: [{ id: 8 }], featuredProducts: [{ id: 7 }], home: { sections: [] }, offers: [{ id: 7 }, { id: 9 }] });
   cacheTagCalls.length = 0;
   await getLandingData();
 
   assert.ok(cacheTagCalls.flat().includes("global:home-page"));
   assert.ok(cacheTagCalls.flat().includes("brands"));
-  assert.ok(cacheTagCalls.flat().includes("product-card:7"));
+  for (const id of [7, 8, 9]) assert.ok(cacheTagCalls.flat().includes(`product-card:${id}`));
+  for (const tag of ["product-prices", "product-stock", "product-sales"]) assert.ok(cacheTagCalls.flat().includes(tag), tag);
 });
 
 test("the preview reads the draft with its token and stays out of every cache", async () => {

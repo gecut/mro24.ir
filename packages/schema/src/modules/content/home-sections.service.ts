@@ -3,6 +3,7 @@ import * as z from "zod";
 import { toPersianDigits } from "@nexload-sdk/persian/digits";
 
 import {
+  heroSlideRule,
   homeBannerRule,
   type HomeSectionKey,
   homeSectionKeys,
@@ -89,16 +90,29 @@ export function repairHomeSections(value: unknown): { repaired: boolean; section
   return { repaired: !isNeverSaved && homeSectionsProblem(value) !== null, sections: [...sections.values()], };
 }
 
-/** The Persian refusal of a banner photo, or null when the storefront can show it whole and sharp. */
-export function homeBannerProblem({ height, width, }: { height: number; width: number }): string | null {
-  const { minimumHeight, minimumWidth, ratio, recommendedHeight, recommendedWidth, tolerance, } = homeBannerRule;
+type PhotoSize = { height: number; width: number };
+
+/** The Persian refusal of a photo for `place`, or null when the storefront can show it whole and sharp. */
+function photoProblem(
+  { height, width, }: PhotoSize,
+  { minimumHeight, minimumWidth, ratio, recommendedHeight, recommendedWidth, tolerance, }: typeof heroSlideRule | typeof homeBannerRule,
+  place: string
+): string | null {
   const isLargeEnough = width >= minimumWidth && height >= minimumHeight;
   const isRightShape = Math.abs(width / height / ratio - 1) <= tolerance;
 
   if (isLargeEnough && isRightShape) return null;
 
   return toPersianDigits(
-    `اندازه این تصویر ${width} در ${height} است و برای بنر مناسب نیست. `
+    `اندازه این تصویر ${width} در ${height} است و برای ${place} مناسب نیست. `
     + `تصویری با اندازه ${recommendedWidth} در ${recommendedHeight} انتخاب کنید.`
   );
+}
+
+export function homeBannerProblem(size: PhotoSize): string | null {
+  return photoProblem(size, homeBannerRule, "بنر");
+}
+
+export function heroSlideProblem(size: PhotoSize): string | null {
+  return photoProblem(size, heroSlideRule, "اسلاید");
 }

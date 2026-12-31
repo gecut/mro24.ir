@@ -1,4 +1,4 @@
-import { streetLine } from "@/modules/orders";
+import { mapPosition, streetLine } from "@/modules/orders";
 
 import type { Address } from "../../generated/payload-types";
 
@@ -15,6 +15,7 @@ export function toAddress(address: Address) {
     label: address.label ?? null,
     phone: address.recipientPhone,
     plaque: address.plaque,
+    position: mapPosition(address),
     postalCode: address.postalCode,
     province: address.province,
     receiverName,

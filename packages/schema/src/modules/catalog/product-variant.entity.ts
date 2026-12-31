@@ -1,6 +1,7 @@
 import { defineEntity, field } from "@nexload-sdk/payload-schema";
 
-import { canonicalJalaliDate, canonicalMoney } from "../fields/index";
+import { barcodeListField, canonicalJalaliDate, canonicalMoney } from "../fields/index";
+import { staffFieldOnly } from "./_field-access.util";
 
 const serverOnly = () => false;
 
@@ -50,6 +51,11 @@ export const productVariantEntity = defineEntity({
       payload: { admin: { description: "مثلاً «مشکی، سایز بزرگ».", }, label: "نام مدل", },
       required: true,
       trim: true,
+    }),
+    barcodes: barcodeListField({
+      access: { read: staffFieldOnly, },
+      description: "عدد زیر خط‌های بارکد. بعد از هر بارکد Enter بزنید. مشتری آن را نمی‌بیند.",
+      label: "بارکدها",
     }),
     price: canonicalMoney("price", {
       overrides: {

@@ -1,6 +1,6 @@
 import type { ArrayFieldValidation, Field, UploadFieldSingleValidation } from "payload";
 
-import { homeBannerProblem, homeSectionsProblem } from "@repo/schema/content/home-sections-rules";
+import { heroSlideProblem, homeBannerProblem, homeSectionsProblem } from "@repo/schema/content/home-sections-rules";
 
 import { relationId } from "@/shared/lib";
 
@@ -11,8 +11,8 @@ import { completeSectionsForStaff } from "./_home-sections.after-read";
 const validateSections: ArrayFieldValidation = (value) => homeSectionsProblem(value) ?? true;
 
 /** Reads the photo itself, because the page stores its id only. The stored size is the size that the visitor gets. */
-const validateBannerImage: UploadFieldSingleValidation = async (value, { req }) => {
-  if (value === null || value === undefined) return true;
+const validatePhoto = (problem: typeof homeBannerProblem): UploadFieldSingleValidation => async (value, { req, required }) => {
+  if (value === null || value === undefined) return required ? "یک تصویر انتخاب کنید." : true;
   const photo = await req.payload.findByID({
     collection: "media",
     depth: 0,
@@ -25,11 +25,11 @@ const validateBannerImage: UploadFieldSingleValidation = async (value, { req }) 
 
   if (!photo?.height || !photo.width) return "اندازه این تصویر معلوم نیست. تصویر دیگری انتخاب کنید.";
 
-  return homeBannerProblem({ height: photo.height, width: photo.width }) ?? true;
+  return problem({ height: photo.height, width: photo.width }) ?? true;
 };
 
 /**
- * Gives the compiled fields the two rules of the closed home page. They stand at the fields and not in a hook, so the
+ * Gives the compiled fields the rules of the closed home page. They stand at the fields and not in a hook, so the
  * form checks them after every change: the sentence of a refused save stands below its field until the choice is right.
  * Applied after `payloadFields(...)`: the entity stays framework-independent and cannot carry a `validate` or a hook.
  */
@@ -43,7 +43,17 @@ export function withHomePageRules(fields: Field[]): Field[] {
       };
     }
     if (field.type === "upload" && field.name === "bannerImage" && !field.hasMany) {
-      return { ...field, validate: validateBannerImage } as Field;
+      return { ...field, validate: validatePhoto(homeBannerProblem) } as Field;
+    }
+    if (field.type === "array" && field.name === "slides") {
+      return {
+        ...field,
+        fields: field.fields.map((slideField) => (
+          slideField.type === "upload" && slideField.name === "image"
+            ? { ...slideField, validate: validatePhoto(heroSlideProblem) } as Field
+            : slideField
+        )),
+      };
     }
 
     return field;

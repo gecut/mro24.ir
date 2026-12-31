@@ -12,4 +12,5 @@ export const defaultHomePage: z.output<typeof homePageProjectionSchema> = {
   sections: defaultHomeSections
     .filter(({ visible, }) => visible)
     .map((section) => homeSectionProjectionSchema.parse(section)),
+  slides: [],
 };

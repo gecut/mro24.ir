@@ -1,4 +1,5 @@
 export { loadProductCards } from "./_product-cards.service";
+export { loadBestSellers, loadOffers } from "./_product-picks.service";
 export { Brands } from "./brand.collection";
 export { Categories } from "./category.collection";
 export { Media } from "./media.collection";

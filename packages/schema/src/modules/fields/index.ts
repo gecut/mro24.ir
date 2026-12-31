@@ -1,3 +1,4 @@
+export * from "./barcode-list.util";
 export * from "./canonical-money.util";
 export * from "./canonical-slug.util";
 export * from "./ltr-text.util";

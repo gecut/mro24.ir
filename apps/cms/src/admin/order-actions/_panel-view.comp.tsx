@@ -161,6 +161,7 @@ export function OrderPanelView({ blocked, busy, dismiss, isAdmin, refusal, run, 
         createdAt={order.createdAt}
         followUp={step.followUp}
         mainButton={mainButton}
+        note={order.customerNote}
         notice={panelNotice({
           drawnPlaces: [
             ...(cancellation.isOpen ? ["cancel"] : []),

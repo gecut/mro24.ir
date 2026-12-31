@@ -2,7 +2,8 @@ import * as z from "zod";
 
 import { defineEntity, field } from "@nexload-sdk/payload-schema";
 
-import { canonicalSlug, inverseJoinField, searchKeyFromField } from "../fields/index";
+import { canonicalJalaliDate, canonicalSlug, inverseJoinField, searchKeyFromField } from "../fields/index";
+import { staffFieldOnly } from "./_field-access.util";
 
 const { slug, slugLock, } = canonicalSlug({
   source: "title",
@@ -41,6 +42,14 @@ const lexicalDocumentSchema = z
   .passthrough();
 
 const serverOnly = () => false;
+
+/** What the spreadsheet of the warehouse said about a product, kept as it was written. Only the import writes it. */
+const productSourceFields = {
+  name: field.text({ nullable: true, payload: { label: "نام در انبار", }, }),
+  group: field.text({ nullable: true, payload: { label: "گروه در انبار", }, }),
+  unit: field.text({ nullable: true, payload: { label: "واحد در انبار", }, }),
+  importedAt: canonicalJalaliDate("importedAt", { nullable: true, overrides: { label: "آخرین ورود از انبار", }, }),
+} as const;
 
 /** The storefront shows the order of the best sellers, never how many units were sold. */
 const signedInOnly = ({ req, }: { req: { user?: unknown } }) => Boolean(req.user);
@@ -148,6 +157,15 @@ export const productEntity = defineEntity({
       "برچسب‌ها",
       "برچسب‌ها به مشتری کمک می‌کنند محصول را راحت‌تر پیدا کند."
     ),
+    source: field.group({
+      fields: productSourceFields,
+      nullable: true,
+      payload: {
+        access: { create: serverOnly, read: staffFieldOnly, update: serverOnly, },
+        admin: { description: "از فایل انبار آمده است و این‌جا عوض نمی‌شود. مشتری آن را نمی‌بیند.", readOnly: true, },
+        label: "مشخصات انبار",
+      },
+    }),
     reviewCount: reviewAggregateField("تعداد نظرهای تأییدشده"),
     ratingSum: reviewAggregateField("مجموع امتیازها"),
     // Units sold in the last 30 days, for the order «پرفروش‌ترین». Only the job of the catalog writes it.

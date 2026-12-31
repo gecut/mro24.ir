@@ -46,6 +46,7 @@ function product(id: number, title: string, minimumPrice: number): ProductCard {
     },
     rating: null,
     slug: `hat-${id}`,
+    soleVariant: null,
     title,
   };
 }

@@ -8,7 +8,7 @@ import * as z from "zod";
 import { type CMSOperationsTree, operation } from "@nexload-sdk/payload-operations/contract";
 
 import { commerceOperationErrors, pageNumberSchema, pageSizeSchema } from "../../shared/lib/index";
-import { brandProjectionSchema, categoryProjectionSchema, mediaProjectionSchema, productCardSchema } from "../catalog/index";
+import { brandProjectionSchema, categoryProjectionSchema, mediaProjectionSchema, productCardSchema, productOfferSchema } from "../catalog/index";
 import {
   articleCardProjectionSchema,
   articleCategoryProjectionSchema,
@@ -47,6 +47,8 @@ export const contentCmsContract = {
     output: z.object({
       /** Only brands with a logo. */
       brands: z.array(brandProjectionSchema.extend({ logo: mediaProjectionSchema, })),
+      /** The published products that sold most in the last 30 days; empty while none was sold. */
+      bestSellers: z.array(productCardSchema),
       categories: z.array(categoryProjectionSchema),
       faqs: z.array(z.object({
         answer: faqEntity.fields.answer.schema,
@@ -57,6 +59,8 @@ export const contentCmsContract = {
       featuredProducts: z.array(productCardSchema),
       home: homePageProjectionSchema,
       latestArticles: z.array(articleCardProjectionSchema),
+      /** The products in stock with a sale that runs now, the one that ends first in front. */
+      offers: z.array(productOfferSchema),
     }),
   }),
   getLegalPage: operation({

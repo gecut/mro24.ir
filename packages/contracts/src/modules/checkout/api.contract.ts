@@ -1,5 +1,5 @@
 import { oc } from "@orpc/contract";
-import { addressEntity, discountEntity, shippingMethodEntity } from "@repo/schema";
+import { addressEntity, discountEntity, orderBounds, shippingMethodEntity } from "@repo/schema";
 import * as z from "zod";
 
 import { moneyAmountSchema } from "../../shared/lib/index";
@@ -14,6 +14,10 @@ export const checkoutApiContract = {
       /** The `finalAmount` of the preview the customer saw; another total answers `PRICE_CHANGED`. */
       expectedTotal: moneyAmountSchema,
       idempotencyKey: z.uuid(),
+      /** For the courier. */
+      note: z.string().trim()
+        .max(orderBounds.customerNote.maxLength)
+        .optional(),
       shippingMethodId: shippingMethodEntity.idSchema,
     }))
     .output(orderSummarySchema),

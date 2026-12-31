@@ -24,6 +24,8 @@ function hasContent({ key }: HomeSection, landing: LandingData): boolean {
   return match(key)
     .with("brands", () => landing.brands.length >= minimumBrandCount)
     .with("categories", () => landing.categories.length > 0)
+    .with("offers", () => landing.offers.length > 0)
+    .with("bestSellers", () => landing.bestSellers.length > 0)
     .with("products", () => landing.featuredProducts.length > 0)
     .with("articles", () => landing.latestArticles.length > 0)
     .with("faq", () => landing.faqs.length > 0)

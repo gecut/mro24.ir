@@ -15,5 +15,6 @@ test("the default home page is a valid answer with every section that is visible
     bannerImage: null,
     heroVariant: "full",
     sections: visible,
+    slides: [],
   });
 });

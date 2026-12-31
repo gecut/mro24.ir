@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   addressEntity,
+  addressPositionSchema,
   addressSnapshotSchema,
   createAddressInput
 } from "./address.entity";
@@ -17,6 +18,8 @@ const validSnapshot = {
   addressLine: "خیابان آزادی",
   plaque: "14",
   unit: null,
+  lat: null,
+  lng: null,
 };
 
 function rejectsSnapshot (patch: Record<string, unknown>): boolean {
@@ -88,4 +91,16 @@ test("the create input rejects a 4-character address line", () => {
   });
 
   assert.equal(result.success, false);
+});
+
+test("a snapshot keeps the point on the map, and an address without one is fine", () => {
+  assert.equal(rejectsSnapshot({ lat: 35.6997, lng: 51.338, }), false);
+  assert.equal(rejectsSnapshot({ lat: null, lng: null, }), false);
+});
+
+test("a point outside Iran is refused, also one with swapped numbers", () => {
+  assert.equal(addressPositionSchema.safeParse({ lat: 35.6997, lng: 51.338, }).success, true);
+  for (const position of [{ lat: 51.338, lng: 35.6997, }, { lat: 0, lng: 0, }, { lat: 35.6997, }]) {
+    assert.equal(addressPositionSchema.safeParse(position).success, false, JSON.stringify(position));
+  }
 });

@@ -4,7 +4,7 @@ import test from "node:test";
 import { keptPage, refusal, runFeature } from "@test/run-feature";
 import { createElement, type ReactNode } from "react";
 
-import { CartProvider } from "@/modules/carts/features";
+import { CartProvider, useCart } from "@/modules/carts/features";
 
 import type { CheckoutState } from "./_state.types";
 
@@ -739,5 +739,70 @@ test("a cart that is empty for another reason leads to no order", async () => {
 
   assert.equal(page.now.cart.items.length, 0);
   assert.equal(page.now.waitingOrderId, null);
+  await page.close();
+});
+
+test("the note for the courier goes with the order, without the spaces around it", async () => {
+  const page = await run({ "POST /checkout/orders": refusal(409, "CONFLICT", "درخواست با وضعیت فعلی سازگار نیست.") });
+
+  await page.act(({ pay }) => pay());
+  await page.act(({ note }) => note.set("  زنگ را نزنید "));
+  await page.act(({ pay }) => pay());
+  await page.act(({ note }) => note.set("ن".repeat(600)));
+
+  const [without, withNote] = bodiesOf(page.calls, "/checkout/orders");
+  assert.equal(without !== undefined && "note" in without, false);
+  assert.equal(withNote?.note, "زنگ را نزنید");
+  // A press to pay after a change is another order than the one before.
+  assert.notEqual(withNote.idempotencyKey, without?.idempotencyKey);
+  assert.equal(page.now.note.input.length, page.now.note.maxLength);
+  await page.close();
+});
+
+const added = { ...home, id: 13, label: "تازه" };
+const newAddress = { addressLine: "خیابان سه" } as never;
+
+test("an address that is added at the checkout is chosen at once, and the amounts are for it", async () => {
+  const page = await run({
+    "POST /checkout/preview": ({ body }: { body: { addressId: number } }) => ({ ...previewOf({ addressId: body.addressId, finalAmount: 1_300_000 }), addresses: [home, office, added] }),
+    "POST /customers/addresses": added,
+  });
+  let isAdded = false;
+
+  await page.act(async ({ address }) => {
+    isAdded = await address.add(newAddress);
+  });
+
+  assert.equal(isAdded, true);
+  assert.deepEqual(bodiesOf(page.calls, "/checkout/preview"), [{ addressId: 13, shippingMethodId: 31 }]);
+  assert.deepEqual([page.now.address.id, page.now.address.options.at(-1)?.id, amountOf(page)], ["13", 13, 1_300_000]);
+  await page.close();
+});
+
+test("an address that the shop refuses stays in its form with the reason", async () => {
+  const page = await run({ "POST /customers/addresses": refusal(400, "BAD_REQUEST", "اطلاعات ارسال‌شده معتبر نیست.") });
+
+  await page.act(async ({ address }) => assert.equal(await address.add(newAddress), false));
+
+  assert.deepEqual([page.now.address.id, page.now.address.isSaving], ["11", false]);
+  assert.notEqual(page.now.address.refusal, null);
+  assert.equal(page.now.notice, null);
+  await page.close();
+});
+
+test("a cart that changes on this page has its amounts read again, once and only then", async () => {
+  const grown = { ...cart, items: [...cart.items, { id: 2, lineTotal: 50_000, quantity: 1, variant: { id: 8 } }], subtotal: 1_050_000 };
+  const page = await runFeature(() => ({ checkout: useCheckoutPanel(stateOf()), shop: useCart() }), {
+    answers: { "GET /cart": cart, "POST /checkout/preview": previewOf({ finalAmount: 1_130_000 }), "PUT /cart/items/8": grown },
+    cookie: "nexload_sid_set=1",
+    within: CartProvider,
+  });
+
+  await page.act(({ shop }) => shop.refreshCart());
+  assert.deepEqual(bodiesOf(page.calls, "/checkout/preview"), []);
+  await page.act(({ shop }) => shop.addItem({ quantity: 1, variantId: 8 } as never, { isQuiet: true }));
+
+  assert.deepEqual(bodiesOf(page.calls, "/checkout/preview"), [{ addressId: 11, shippingMethodId: 31 }]);
+  assert.equal(page.now.checkout.preview?.finalAmount, 1_130_000);
   await page.close();
 });

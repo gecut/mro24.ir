@@ -95,7 +95,18 @@ export const productCardSchema = z.object({
   prices: cardPricesSchema,
   rating: ratingSummarySchema.nullable(),
   slug: productEntity.fields.slug.schema,
+  /** The one active variant of the product, which the card can put into the cart; null when the customer has to choose. */
+  soleVariant: productVariantEntity.schema(({ fields, }) => z.object({
+    id: productVariantEntity.idSchema,
+    title: fields.title,
+  })).nullable(),
   title: productEntity.fields.title.schema,
+});
+
+/** A product of the timed offers of the home page. */
+export const productOfferSchema = productCardSchema.extend({
+  /** The first moment without the sale price that the card shows. */
+  saleEndsAt: isoTimestampSchema,
 });
 
 export const categoryProjectionSchema = z.object({
@@ -157,6 +168,13 @@ export const productSortSchema = z.enum([
   "price-desc",
   "best-selling"
 ]);
+
+/** The products that a suggestion must fit and must not repeat. A query string carries the ids as text. */
+export const suggestionsInputSchema = z.object({
+  productIds: z.array(z.coerce.number().int()
+    .positive()).min(1)
+    .max(100),
+});
 
 const facetCountsSchema = z.record(z.string(), z.number().int().nonnegative());
 

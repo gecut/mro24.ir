@@ -5,15 +5,16 @@ import type { ReactNode } from "react";
 
 import type { StatusTone } from "@/shared/lib/status-tones.constants";
 
+import { mapLink } from "@/shared/lib/map-link.util";
 import { formatStaffDateTime, formatStaffMobile } from "@/shared/lib/staff-format.util";
 
 import { usePanelBlocked } from "./panel-blocked.provider";
 import { SummaryList } from "./summary-list.comp";
 
-type ReceiverSummaryProps = { receiver: StaffReceiver };
+type ReceiverSummaryProps = { note: null | string; receiver: StaffReceiver };
 
 /** Staff copy the mobile and the postal code, so both are Latin and left to right. */
-const ReceiverSummary = ({ receiver }: ReceiverSummaryProps) => (
+const ReceiverSummary = ({ note, receiver }: ReceiverSummaryProps) => (
   <div className="next-step__receiver">
     <h3 className="panel-card__subtitle">گیرنده</h3>
     <SummaryList
@@ -22,6 +23,11 @@ const ReceiverSummary = ({ receiver }: ReceiverSummaryProps) => (
         { label: "شماره موبایل", value: <bdi dir="ltr">{formatStaffMobile(receiver.mobile)}</bdi> },
         { label: "نشانی", value: receiver.address },
         { label: "کد پستی", value: <bdi dir="ltr">{receiver.postalCode}</bdi> },
+        ...(receiver.position === null ? [] : [{
+          label: "نقشه",
+          value: <a href={mapLink(receiver.position)} rel="noreferrer" target="_blank">دیدن محل روی نقشه</a>,
+        }]),
+        ...(note === null ? [] : [{ label: "یادداشت مشتری", value: note }]),
       ]}
     />
   </div>
@@ -39,6 +45,8 @@ type NextStepCardProps = {
   /** Why a deed did not work, when no other place says it. */
   notice: string | null;
   quietButtons?: ReactNode;
+  /** What the customer wrote for the courier; it stands with the receiver. */
+  note?: null | string;
   /** Only while the parcel is packed. */
   receiver?: StaffReceiver;
   sentence: string;
@@ -52,6 +60,7 @@ export function NextStepCard({
   createdLabel = "ثبت سفارش",
   followUp,
   mainButton,
+  note = null,
   notice,
   quietButtons,
   receiver,
@@ -69,7 +78,7 @@ export function NextStepCard({
       <section className="panel-card">
         <h2 className="panel-card__title" tabIndex={-1}>کار بعدی</h2>
         <p className="next-step__sentence">{sentence}</p>
-        {receiver && <ReceiverSummary receiver={receiver} />}
+        {receiver && <ReceiverSummary note={note} receiver={receiver} />}
         {children}
         {(blocked || notice) && (
           <p className="panel-error" role="alert">

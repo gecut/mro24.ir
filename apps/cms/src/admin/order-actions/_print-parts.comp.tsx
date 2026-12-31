@@ -70,7 +70,7 @@ export const OrderSheet = ({ children, head, name, order }: OrderSheetProps) => 
 type ReceiverSectionProps = { receipt: Receipt };
 
 /** Who gets the parcel, where, and how it goes there. */
-export const ReceiverSection = ({ receipt: { address, shippingMethod } }: ReceiverSectionProps) => (
+export const ReceiverSection = ({ receipt: { address, customerNote, shippingMethod } }: ReceiverSectionProps) => (
   <PrintSection isUnbroken title="گیرنده">
     <PrintLine label="نام"><strong style={{ fontSize: "14pt" }}>{address.receiverName}</strong></PrintLine>
     <PrintLine label="شماره موبایل"><PrintPhone value={address.phone} /></PrintLine>
@@ -79,6 +79,7 @@ export const ReceiverSection = ({ receipt: { address, shippingMethod } }: Receiv
     </PrintLine>
     <PrintLine label="کد پستی"><bdi dir="ltr">{toPersianDigits(address.postalCode)}</bdi></PrintLine>
     <PrintLine label="روش ارسال">{shippingMethod.title}</PrintLine>
+    {customerNote !== null && <PrintLine label="یادداشت مشتری"><bdi>{customerNote}</bdi></PrintLine>}
   </PrintSection>
 );
 

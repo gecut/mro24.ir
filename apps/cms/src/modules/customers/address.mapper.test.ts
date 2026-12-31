@@ -21,6 +21,11 @@ const address: Address = {
   updatedAt: "2026-12-01T10:00:00.000Z",
 };
 
+test("an address from before the map has no point, and one with a point gives it", () => {
+  assert.equal(toAddress(address).position, null);
+  assert.deepEqual(toAddress({ ...address, lat: 35.6, lng: 51.4 }).position, { lat: 35.6, lng: 51.4 });
+});
+
 test("the full address is the street line: street, plaque and, when there is one, the unit", () => {
   assert.equal(toAddress(address).fullAddress, "خیابان آزادی، پلاک 12، واحد 3");
   assert.equal(toAddress({ ...address, unit: null }).fullAddress, "خیابان آزادی، پلاک 12");

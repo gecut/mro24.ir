@@ -21,7 +21,7 @@ export { useLazyPart } from "./lazy-part.hook.client";
 export { onPageShown } from "./page-shown.util";
 export { usePagedList } from "./paged-list.hook.client";
 export { usePassedMoment } from "./passed-moment.hook.client";
-export { type SessionChange, useSessionChange } from "./session-change.hook.client";
+export { listenForSessionChanges, type SessionChange, useSessionChange } from "./session-change.hook.client";
 export { isSignedOutError } from "./signed-out-error.util";
 export { onOtherTab, tellOtherTabs } from "./tabs.service";
 export { useVisitEvent } from "./visit-event.hook.client";
