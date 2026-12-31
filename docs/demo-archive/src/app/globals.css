@@ -1,0 +1,514 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+/*
+ * mr-o Design System — HeroUI v3 Official Theming Architecture (Light Mode)
+ * Primary (--primary / --accent): #174D38 | Secondary (--secondary / --foreground): #111111
+ * Neutral Light Surfaces: #FFFFFF / #F4F4F5 / #E4E4E7
+ * Strictly Flat UI: Zero borders, zero shadows, pure color-contrast separation
+ */
+
+html {
+  background-color: #fff;
+}
+@layer base {
+  :root,
+  .light,
+  .default,
+  [data-theme="light"] {
+    color-scheme: light;
+
+    /* Base & Canvas */
+    --white: #ffffff;
+    --black: #111111;
+    --snow: #fafafa;
+    --eclipse: #111111;
+    --background: #ffffff;
+    --background-secondary: #f4f4f5;
+    --background-tertiary: #e4e4e7;
+    --background-inverse: #111111;
+    --foreground: #111111;
+    --muted: #52525b;
+
+    /* Primary (HeroUI --accent) — Single Bold Emerald Green */
+    --primary: #0c7e52;
+    --primary-foreground: #ffffff;
+    --primary-hover: #111111;
+    --accent: var(--primary);
+    --accent-foreground: var(--primary-foreground);
+    --accent-hover: var(--primary-hover);
+    --accent-soft: #e4e4e7;
+    --accent-soft-foreground: #174d38;
+    --accent-soft-hover: #d4d4d8;
+
+    /* Secondary Brand (Black) & HeroUI Default Neutral Control */
+    --secondary: #111111;
+    --secondary-foreground: #ffffff;
+    --secondary-hover: #174d38;
+    --default: #f4f4f5;
+    --default-foreground: #111111;
+    --default-hover: #e4e4e7;
+    --default-soft: #f4f4f5;
+    --default-soft-foreground: #111111;
+    --default-soft-hover: #e4e4e7;
+
+    /* Surfaces & Overlay Containers */
+    --surface: #f4f4f5;
+    --surface-foreground: #111111;
+    --surface-hover: #e4e4e7;
+    --surface-secondary: #e4e4e7;
+    --surface-secondary-foreground: #111111;
+    --surface-tertiary: #d4d4d8;
+    --surface-tertiary-foreground: #111111;
+    --overlay: #ffffff;
+    --overlay-foreground: #111111;
+
+    /* Semantic Status Colors (Aligned Strictly to Primary Green + Black Neutrals) */
+    --success: var(--primary);
+    --success-foreground: #ffffff;
+    --success-hover: var(--primary-hover);
+    --success-soft: #e4e4e7;
+    --success-soft-foreground: #174d38;
+    --success-soft-hover: #d4d4d8;
+
+    --warning: #27272a;
+    --warning-foreground: #ffffff;
+    --warning-hover: #111111;
+    --warning-soft: #f4f4f5;
+    --warning-soft-foreground: #111111;
+    --warning-soft-hover: #e4e4e7;
+
+    --danger: var(--secondary);
+    --danger-foreground: var(--secondary-foreground);
+    --danger-hover: var(--primary);
+    --danger-soft: #e4e4e7;
+    --danger-soft-foreground: #111111;
+    --danger-soft-hover: #d4d4d8;
+
+    /* Segmented Controls & Form Fields */
+    --segment: #ffffff;
+    --segment-foreground: #111111;
+
+    --field-background: #f4f4f5;
+    --field-foreground: #111111;
+    --field-placeholder: #71717a;
+    --field-hover: #e4e4e7;
+    --field-focus: #e4e4e7;
+    --field-border: transparent;
+    --field-border-width: 0px;
+    --field-border-hover: transparent;
+    --field-border-focus: transparent;
+    --field-shadow: 0 0 0 0 transparent inset;
+
+    /* Misc, Borders, Shadows & Radius */
+    --border-width: 0px;
+    --border: transparent;
+    --border-secondary: transparent;
+    --border-tertiary: transparent;
+    --separator: transparent;
+    --separator-secondary: transparent;
+    --separator-tertiary: transparent;
+    --surface-shadow: 0 0 0 0 transparent inset;
+    --overlay-shadow: 0 0 0 0 transparent inset;
+    --backdrop: rgba(17, 17, 17, 0.45);
+    --radius: 0.75rem;
+    --field-radius: var(--radius);
+    --focus: var(--primary);
+    --link: var(--primary);
+    --scrollbar-width: none;
+    --scrollbar-color: auto;
+    --scrollbar-gutter: auto;
+    --scroll-shadow-scrollbar-size: 0px;
+  }
+}
+
+/* Expose custom semantic primary & secondary theme tokens and font variable to Tailwind v4 */
+@theme inline {
+  --font-sans:
+    var(--font-peyda), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif;
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-hover: var(--secondary-hover);
+
+  --color-warning-foreground: var(--warning-foreground);
+}
+
+/* Concentric radius utility: radius_child = max(0px, radius_parent - padding) */
+.concentric-child {
+  border-radius: max(0px, calc(var(--radius-parent, var(--radius-2xl)) - var(--padding-parent, 1rem)));
+}
+
+.input,
+.textarea,
+.input-group {
+  min-height: 3.25rem;
+  padding-inline: 1rem;
+  border-radius: var(--radius-lg);
+  transition:
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.chip {
+  border-radius: var(--radius-lg);
+}
+
+.input:focus,
+.input[data-focused="true"],
+.textarea:focus,
+.textarea[data-focused="true"],
+.input-group:focus-within,
+.input-group[data-focus-within="true"] {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--primary);
+}
+
+.input-otp__slot,
+[data-slot="input-otp-slot"] {
+  --tw-ring-offset-width: 0px !important;
+  outline: none !important;
+  border: 1.5px solid transparent !important;
+  box-shadow: none !important;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.input-otp__slot[data-filled="true"],
+[data-slot="input-otp-slot"][data-filled="true"] {
+  border: 1.5px solid var(--primary) !important;
+  background-color: var(--background) !important;
+  color: var(--primary) !important;
+}
+
+.input-otp__slot[data-active="true"],
+[data-slot="input-otp-slot"][data-active="true"] {
+  --tw-ring-offset-width: 0px !important;
+  outline: none !important;
+  border: 1.5px solid var(--primary) !important;
+  background-color: var(--background) !important;
+  box-shadow: none !important;
+}
+
+.input-otp__slot[data-invalid="true"],
+[data-slot="input-otp-slot"][data-invalid="true"],
+.input-otp__slot[data-invalid="true"][data-active="true"],
+[data-slot="input-otp-slot"][data-invalid="true"][data-active="true"],
+.input-otp__slot[data-invalid="true"][data-filled="true"],
+[data-slot="input-otp-slot"][data-invalid="true"][data-filled="true"] {
+  --tw-ring-offset-width: 0px !important;
+  outline: none !important;
+  border: 1.5px solid #dc2626 !important;
+  color: #dc2626 !important;
+  box-shadow: none !important;
+}
+
+.textarea {
+  height: auto;
+  padding-block: 0.75rem;
+}
+
+.input-group .input-group__input {
+  padding-inline: 0;
+}
+
+.input-group .input-group__prefix {
+  padding-inline-start: 0;
+  padding-inline-end: 0.625rem;
+}
+
+.input-group .input-group__suffix {
+  padding-inline-start: 0.5rem;
+  padding-inline-end: 0;
+}
+
+.sheet__backdrop[data-stack-index="0"].sheet__backdrop--blur,
+[data-slot="sheet-backdrop"].sheet__backdrop--blur,
+.sheet__backdrop:not(.sheet__backdrop--transparent),
+[data-slot="sheet-backdrop"]:not(.sheet__backdrop--transparent),
+.modal__backdrop.modal__backdrop--blur,
+[data-slot="modal-backdrop"].modal__backdrop--blur {
+  background-color: rgba(0, 0, 0, 0.55) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+/*
+ * React Aria's SheetBackdrop drives opacity via a CSS view-timeline (--sheet-timeline-N).
+ * When switching between sheets (e.g. AddressSheet or Mobile Menu -> AuthModal), the
+ * surviving sheet's stack index shifts from 1 -> 0 and its timeline name changes, which
+ * leaves Chromium/WebKit stuck at opacity: 0 (no dim, no blur).
+ * Driving backdrop opacity with a standard CSS transition avoids the view-timeline bug
+ * while keeping smooth fade-in / fade-out across all browsers and sheet transitions.
+ */
+.sheet__backdrop:not(.sheet__backdrop--transparent),
+[data-slot="sheet-backdrop"]:not(.sheet__backdrop--transparent) {
+  position: fixed !important;
+  inset: 0 !important;
+  animation: none !important;
+  opacity: 1;
+  transition: opacity 200ms ease-out;
+}
+
+@starting-style {
+  .sheet__backdrop:not(.sheet__backdrop--transparent),
+  [data-slot="sheet-backdrop"]:not(.sheet__backdrop--transparent) {
+    opacity: 0;
+  }
+}
+
+.sheet__overlay[data-closed] .sheet__backdrop,
+[data-slot="sheet-overlay"][data-closed] [data-slot="sheet-backdrop"],
+.sheet__backdrop[data-exiting="true"],
+[data-slot="sheet-backdrop"][data-exiting="true"] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet__backdrop:not(.sheet__backdrop--transparent),
+  [data-slot="sheet-backdrop"]:not(.sheet__backdrop--transparent) {
+    transition: none;
+  }
+}
+
+.toast-region,
+[data-slot="toast-region"] {
+  z-index: 2147483647 !important;
+}
+
+.toast {
+  background-color: var(--background) !important;
+  color: var(--foreground) !important;
+  border: 1px solid rgba(17, 17, 17, 0.08) !important;
+  box-shadow: 0 12px 32px rgba(17, 17, 17, 0.14) !important;
+}
+
+.toast.toast--success,
+[data-slot="toast"].toast--success {
+  border: 1px solid var(--primary) !important;
+}
+
+.toast.toast--success .toast__indicator,
+.toast.toast--success .toast__title {
+  color: var(--primary) !important;
+}
+
+.toast.toast--danger,
+[data-slot="toast"].toast--danger {
+  border: 1px solid #dc2626 !important;
+}
+
+.toast.toast--danger .toast__indicator,
+.toast.toast--danger .toast__title {
+  color: #dc2626 !important;
+}
+
+.neshan-map-host .maplibregl-ctrl-attrib {
+  font-size: 10px;
+}
+
+.number-field__group {
+  min-height: 2.25rem;
+  height: 2.25rem;
+}
+
+/* Comfortable button heights across both mobile & desktop */
+.button {
+  min-height: 2.875rem;
+  height: auto;
+  padding-block: 0.625rem;
+  border-radius: var(--radius-lg);
+}
+
+.button.button--sm {
+  min-height: 2.625rem;
+  height: auto;
+  padding-block: 0.5rem;
+}
+
+@media (max-width: 639px) {
+  .button {
+    min-height: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .button.button--sm {
+    min-height: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .button.button--lg {
+    min-height: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+.button.button--lg {
+  min-height: 3.25rem;
+  height: auto;
+  padding-block: 0.75rem;
+}
+
+.button.btn-stepper {
+  min-height: 2.25rem;
+  height: 2.25rem;
+  padding-block: 0;
+}
+
+.scrollbar-none,
+html[data-scrollbar="none"] .scrollbar-none {
+  scrollbar-width: none !important;
+  scrollbar-color: auto !important;
+  scrollbar-gutter: auto !important;
+  -ms-overflow-style: none !important;
+}
+
+.scrollbar-none::-webkit-scrollbar,
+html[data-scrollbar="none"] .scrollbar-none::-webkit-scrollbar {
+  display: none !important;
+  width: 0px !important;
+  height: 0px !important;
+  background: transparent !important;
+}
+
+/* Hide scrollbars globally (desktop, mobile, HeroUI portals, and browser extensions) while preserving scroll */
+html[data-scrollbar="none"],
+html[data-scrollbar="none"] body,
+html[data-scrollbar="none"] *,
+html[data-scrollbar="none"] *::before,
+html[data-scrollbar="none"] *::after {
+  scrollbar-width: none !important;
+  scrollbar-gutter: auto !important;
+  -ms-overflow-style: none !important;
+}
+
+html[data-scrollbar="none"]::-webkit-scrollbar,
+html[data-scrollbar="none"] body::-webkit-scrollbar,
+html[data-scrollbar="none"] *::-webkit-scrollbar,
+html[data-scrollbar="none"] *::-webkit-scrollbar:horizontal,
+html[data-scrollbar="none"] *::-webkit-scrollbar:vertical,
+::-webkit-scrollbar,
+::-webkit-scrollbar:horizontal,
+::-webkit-scrollbar:vertical {
+  display: none !important;
+  width: 0px !important;
+  height: 0px !important;
+  background: transparent !important;
+}
+
+html[data-scrollbar="none"] *::-webkit-scrollbar-track,
+html[data-scrollbar="none"] *::-webkit-scrollbar-thumb,
+html[data-scrollbar="none"] *::-webkit-scrollbar-button,
+html[data-scrollbar="none"] *::-webkit-scrollbar-corner,
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-thumb {
+  display: none !important;
+  width: 0px !important;
+  height: 0px !important;
+  background: transparent !important;
+}
+
+html,
+body {
+  overflow-x: clip;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+a,
+input,
+textarea,
+select,
+[role="button"],
+.button {
+  touch-action: manipulation;
+}
+
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select,
+  .input,
+  .textarea,
+  .input-group__input,
+  .number-field__input {
+    font-size: 0.875rem !important;
+  }
+}
+
+@keyframes sectionFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.section-animate {
+  animation: sectionFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-animate {
+    animation: none;
+  }
+}
+
+@keyframes marqueeLeftToRight {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes marqueeRightToLeft {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  gap: 1rem;
+  padding-inline-end: 1rem;
+  will-change: transform;
+}
+
+.marquee-track--ltr {
+  animation: marqueeLeftToRight 42s linear infinite;
+}
+
+.marquee-track--rtl {
+  animation: marqueeRightToLeft 42s linear infinite;
+}
+
+.marquee-container:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
