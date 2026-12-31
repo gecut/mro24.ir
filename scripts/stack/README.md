@@ -18,6 +18,7 @@ drop** databases on it, so it must belong to this machine alone.
 | `rig.sh <name\|-> [e2e] [repository]` | Speed of a build, then the browser tests |
 | `shot.cjs`, `pair.cjs` | Pictures of pages, and pictures side by side |
 | `member.mjs`, `buy.mjs` | A signed-in customer as a browser state; a purchase through the sandbox of Zibal |
+| `zibal.mjs` | A stand-in for the gateway, for a machine that cannot reach Zibal: `stack.sh up apitest` in place of `api`, then `BUY_END=paid BUY_STAFF=1 node … buy.mjs`; `BUY_METHOD=pickup` buys without an address |
 
 ```bash
 bash scripts/stack/env.sh mro_look

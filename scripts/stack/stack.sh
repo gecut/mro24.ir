@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# stack.sh up|down <part…>: parts are cms, cmsdev, api, web, webdev, media and demo. `cms` and `web` need a build first.
+# stack.sh up|down <part…>: parts are cms, cmsdev, api, apitest, web, webdev, media and demo.
+# `apitest` is the API with a stand-in for the payment gateway, on the port of `api`. `cms` and `web` need a build first.
 # STACK_DB names another database for the CMS.
 source "$(dirname "$0")/lib.sh"; action=$1; shift
 for part in "$@"; do
@@ -10,6 +11,7 @@ for part in "$@"; do
     cms) dir=apps/cms; command=(node $next start --port 3001);;
     cmsdev) dir=apps/cms; command=(node --max-old-space-size=2048 $next dev --webpack --port 3001);;
     api) dir=apps/api; command=(bun src/index.ts);;
+    apitest) dir=apps/api; command=(bun --preload "$STACK/zibal.mjs" src/index.ts);;
     web) dir=apps/web; command=(node $next start --port 3000);;
     webdev) dir=apps/web; command=(node $next dev --port 3000);;
     media) dir=apps/cms; command=(node "$STACK/files.mjs" "$ROOT/apps/cms/media" 3003 flat);;
