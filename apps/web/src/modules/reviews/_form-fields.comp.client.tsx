@@ -32,7 +32,7 @@ export function ReviewFormFields({
           className="rounded-control type-body min-h-11"
           maxLength={reviewBounds.title.maxLength}
           onChange={(event) => onTitleChange(event.target.value)}
-          placeholder="مثلاً: کیفیت دوخت عالی و رنگ دقیقاً مطابق تصویر"
+          placeholder="مثلاً: تازه بود و سالم رسید"
           value={title}
         />
       </FormField>

@@ -31,6 +31,8 @@ export function barcodeListField (options: Pick<TextField, "access" | "label"> &
       label: options.label,
       admin: {
         className: "ltr-field",
+        // The field is drawn like a list to choose from, whose own words would be wrong here.
+        placeholder: "بارکد را بنویسید",
         rtl: false,
         ...(options.description ? { description: options.description, } : {}),
       },

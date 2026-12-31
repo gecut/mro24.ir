@@ -54,6 +54,7 @@ function state(options: {
       })),
       discountAmount: 0,
       finalAmount: 1_000_000 + options.shippingAmount,
+      selectedShippingMethodId: options.shippingMethodId === "" ? null : Number(options.shippingMethodId),
       shippingAmount: options.shippingAmount,
       subtotal: 1_000_000,
       taxAmount: 0,
@@ -90,6 +91,9 @@ test("no shipping method for the address keeps the address picker and disables p
 
   assert.ok(radioInputs(html).some((input) => input.includes('value="11"')));
   assert.ok(html.includes("به این نشانی ارسال نداریم"));
+  // Nothing is chosen, so the delivery is unknown and not free.
+  assert.ok(html.includes("پس از انتخاب روش ارسال"));
+  assert.ok(!html.includes("رایگان"));
   assert.match(payButton(html), /disabled/);
 });
 

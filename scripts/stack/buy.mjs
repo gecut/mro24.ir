@@ -5,6 +5,7 @@ const { browserApiContract } = await import(`${M}/packages/contracts/src/modules
 // A purchase through the public API of the local stack. Usage: node --env-file=apps/cms/.env.mro buy.mjs [note]
 // With the API part `apitest` set BUY_END=paid, cancelled or failed: the stand-in ends the payment that way. BUY_METHOD
 // names the code of a shipping method, such as pickup, and BUY_STAFF=1 takes a paid order to its last status.
+// BUY_STATE=<file> saves the signed-in browser for shot.cjs.
 const CMS = "http://localhost:3001", API = "http://localhost:3002", WEB = "http://localhost:3000";
 const log = (...a) => process.stdout.write(`${a.join(" ")}\n`);
 const jar = new Map();
@@ -57,4 +58,8 @@ if (process.env.BUY_STAFF && detail.status === "paid") {
   }
   const last = await rpc("orders/detail", { orderId: order.id });
   log("order at the end", last.status, "pickup", last.isPickup, "address", last.address === null ? "none" : last.address.city, "receipt", (await rpc("orders/receipt", { orderId: order.id })).address === null ? "without address" : "with address");
+}
+if (process.env.BUY_STATE) {
+  const { writeFileSync } = await import("node:fs");
+  writeFileSync(process.env.BUY_STATE, JSON.stringify({ cookies: [...jar].map(([name, value]) => ({ domain: "localhost", expires: -1, httpOnly: false, name, path: "/", sameSite: "Lax", secure: false, value })), origins: [] }), { mode: 0o600 });
 }

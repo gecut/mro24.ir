@@ -16,7 +16,8 @@ export function cityListField (options: Pick<TextField, "label"> & { admin?: Tex
       type: "text",
       hasMany: true,
       label: options.label,
-      ...(options.admin ? { admin: options.admin, } : {}),
+      // Drawn like a list to choose from, whose own words would be wrong here.
+      admin: { placeholder: "نام شهر را بنویسید", ...options.admin, },
       // The type of `field.native` knows a text of one value only; Payload stores the list in a table of its own.
     } as unknown as NativeFieldPayload<TextField>,
     schema: z.array(z.string().overwrite((name) => normalizePersianText(name))

@@ -57,3 +57,4 @@ What came in after the backup is missing: ask the payment gateway for the paymen
 
 ## Proof
 
+2026-12-31, PostgreSQL 16, on a disposable database with the seed `demo`: dump, new database and restore as above. The 85 tables held the same 1,849 rows, the schema was the same, the number of the next order went on from the same place, and the pictures were the same 1,518 files. The commands for the volumes were run with `tar` alone, because that machine had no Docker: try them once on the server.

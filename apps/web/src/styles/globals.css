@@ -849,42 +849,46 @@
   }
 
   /*
-   * Home hero cutouts: on load each one slides in from its own side of the screen (`data-enter`:
-   * the inline end or start) and settles, 900ms on the strong ease-out, the second 120ms behind
-   * the first. `translate`, not `transform`: the float keyframes own `transform` on the inner
-   * element, and the tilt classes own `rotate`. Reduced motion: a fade only.
+   * Home hero cutouts: on load each one moves in from its own side (`data-enter`: the inline end or
+   * start) and settles, 900ms on the strong ease-out, the second 120ms behind the first.
+   * `translate`, not `transform`: the float keyframes own `transform` on the inner element, and the
+   * tilt classes own `rotate`. Below lg the way is short and the start is almost clear, never
+   * outside of the screen and never 0: the browser counts the largest picture of the page only when
+   * it paints a visible one, and otherwise waits for the next paint, seconds later on a phone. From
+   * lg they come from the side of the screen. Reduced motion: a fade only.
    */
   .hero-cutout-enter {
-    --cutout-enter: 0;
+    /* Inline end is the physical left in RTL. */
+    --cutout-side: -1;
+    --cutout-way: 2rem;
     transition:
       translate 900ms var(--ease-standard),
       opacity 500ms var(--ease-standard);
 
     @starting-style {
-      opacity: 0;
-      translate: var(--cutout-enter) 0;
-    }
-
-    /* Inline end is the physical left in RTL. */
-    &[data-enter="end"] {
-      --cutout-enter: -60vw;
+      opacity: 0.01;
+      translate: calc(var(--cutout-side) * var(--cutout-way)) 0;
     }
 
     &[data-enter="start"] {
-      --cutout-enter: 60vw;
+      --cutout-side: 1;
       transition-delay: 120ms;
     }
 
     &:dir(ltr)[data-enter="end"] {
-      --cutout-enter: 60vw;
+      --cutout-side: 1;
     }
 
     &:dir(ltr)[data-enter="start"] {
-      --cutout-enter: -60vw;
+      --cutout-side: -1;
+    }
+
+    @media (width >= 64rem) {
+      --cutout-way: 60vw;
     }
 
     @media (prefers-reduced-motion: reduce) {
-      --cutout-enter: 0 !important;
+      --cutout-way: 0rem;
     }
   }
 

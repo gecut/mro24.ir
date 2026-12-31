@@ -79,10 +79,14 @@ export function CheckoutPaymentSummary({
         <div className="flex justify-between">
           <dt className="text-muted">هزینه ارسال</dt>
           <dd className="font-semibold">
-            <ShippingAmount
-              amount={preview.shippingAmount}
-              paymentMode={shippingPaymentMode}
-            />
+            {preview.selectedShippingMethodId === null ? (
+              <span className="text-muted font-normal">پس از انتخاب روش ارسال</span>
+            ) : (
+              <ShippingAmount
+                amount={preview.shippingAmount}
+                paymentMode={shippingPaymentMode}
+              />
+            )}
           </dd>
         </div>
         <TaxLine
