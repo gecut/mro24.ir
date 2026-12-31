@@ -234,7 +234,7 @@ Left-overs to clean before phase 4 closes:
 - `embla-carousel-autoplay` in `apps/web/package.json` has no user any more. `data-on-hero` and `group-data-[on-hero=true]` in `site-chrome` have none either.
 - `apps/cms/scripts/seed/site-globals.ts` still holds sentences of the template that are claims about a shop.
 - The browser tests in `apps/web/e2e` expect the old look: a press on a card now opens a sheet, the phone header has no cart button, there are two `input[name="q"]`, the menu has other selectors, adding on a product page opens no cart dialog, and `data-mobile-purchase-bar` is gone.
-- `next dev` warns at `category-route.page.server.tsx` for `/shop/c/[slug]`. A hydration warning appeared once on `/checkout` right after a start and in none of five later loads.
+- `next dev` warns at `category-route.page.server.tsx` for `/shop/c/[slug]`. A production build reports React error 418, server and browser HTML that differ, on `/checkout` and `/profile` for a signed-in customer. This is a defect to repair before phase 4 closes: `member.mjs`, then `shot.cjs` with `STATE`, shows it.
 - Documents to bring up to date: `DESIGN-SYSTEM.md`, `DESIGN-SKILLS.md`, the colour rules in `AGENTS.md`, `NEW-SHOP.md`, `STOREFRONT-FEATURES.md`.
 
 ### Continue in the cloud
@@ -261,6 +261,8 @@ bash scripts/stack/stack.sh up cmsdev api webdev media
 
 Good to know:
 
+- These steps were run once in a clean clone on the Mac, without the Peyda files, with production builds in place of `cmsdev` and `webdev`: the shop, a signed-in customer with an order, and the archived demo all worked.
+- The seed `demo` holds goods of a general shop, such as shirts and lamps, not groceries, and no slides. Compare shapes with DEMO, not pictures.
 - The seed `demo` writes the service account that `apps/api` needs. A shop that was seeded with `essential` has none, and the cart answers with an error until a row in `service-accounts` holds the key with the scopes `catalog:read`, `content:read`, `commerce:write` and `payments:verify`.
 - `payments.createAttempt` pays only with a method of the type `zibal`. `buy.mjs` makes one in sandbox mode.
 - `next build` of the CMS ends with 0 even when the panel config fails: read its output.
