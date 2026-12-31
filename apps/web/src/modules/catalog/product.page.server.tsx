@@ -58,7 +58,7 @@ async function ProductContent({ params }: ProductPageProps) {
           ]}
         />
 
-        <div className="bg-surface-secondary rounded-surface grid items-start gap-5 p-4 lg:grid-cols-12 lg:gap-8 lg:p-5">
+        <div className="bg-surface-secondary rounded-surface grid items-start gap-5 p-4 lg:grid-cols-12 lg:gap-8 lg:p-5" data-page-frame="">
           <div className="min-w-0 lg:col-span-5">
             <ProductGallery
               key={String(product.id)}

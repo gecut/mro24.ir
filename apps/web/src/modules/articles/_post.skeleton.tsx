@@ -12,7 +12,7 @@ export function BlogPostSkeleton() {
       </span>
       <div aria-hidden="true" className="motion-safe:animate-pulse">
         <BreadcrumbsSkeleton />
-        <div className="bg-surface-secondary rounded-surface mt-6 grid gap-6 p-4 sm:p-6 lg:p-block">
+        <div className="bg-surface-secondary rounded-surface mt-6 grid gap-6 p-4 sm:p-6 lg:p-block" data-page-frame="">
           <div className="grid gap-4">
             <div className="type-label bg-default rounded-soft-sm w-44 py-1.5">
               <div className="h-lh" />

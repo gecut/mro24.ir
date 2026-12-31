@@ -76,7 +76,7 @@ export function CartPage({ categories, initial, notes }: CartPageProps) {
           </p>
         </header>
 
-        <div className="grid items-start gap-6 lg:grid-cols-12">
+        <div className="grid items-start gap-6 lg:grid-cols-12" data-page-frame="">
           <div className="grid min-w-0 gap-4 lg:col-span-8">
             <ul aria-label="کالاهای سبد" className="grid gap-3 md:grid-cols-2">
               {lines.map(({ discountText, error, isPending, item, nextTier, normalUnitPrice, remove, setQuantity }) => (

@@ -8,9 +8,10 @@ import { callsOf, resetCalls, sample } from "./_storefront";
 
 // By its label and not its role: an open cart drawer takes the header out of the accessibility tree.
 const cartButton = (page: Page) => page.locator('[data-site-header] button[aria-label^="سبد خرید"]').filter({ visible: true });
-const account = (page: Page) => page.locator("[data-site-header]:visible").locator('a[href="/auth"], a[href="/profile"]').filter({ visible: true });
+// The round button with the name of the member; the link «داشبورد» beside it always leads to the account.
+const account = (page: Page) => page.locator("[data-site-header]:visible").locator('a[aria-label][href="/auth"], a[aria-label][href="/profile"]').filter({ visible: true });
 const heart = (page: Page) => page.locator("main").getByRole("button", { name: /علاقه‌مندی‌ها/u }).filter({ visible: true }).first();
-const buy = (page: Page) => page.getByRole("button", { exact: true, name: "افزودن به سبد" }).filter({ visible: true }).first();
+const buy = (page: Page) => page.getByRole("button", { exact: true, name: "افزودن به سبد خرید" }).filter({ visible: true }).first();
 const more = (page: Page) => page.locator("main").getByRole("button", { name: "افزایش تعداد" }).filter({ visible: true }).first();
 
 async function open(context: BrowserContext, address: string): Promise<Page> {
@@ -63,12 +64,12 @@ test("an add in a tab that missed the changes counts on top of them", async ({ c
   await deaf.waitForLoadState("networkidle");
   const other = await open(context, sample.product);
 
-  await more(other).click();
+  await buy(other).click();
   await more(other).click();
   // The button shows the new number before the shop has it.
-  const saved = other.waitForResponse((response) => response.request().method() === "PUT" && response.url().includes("/rpc/cart/items/"));
+  const saved = other.waitForResponse(async (response) => response.request().method() === "PUT" && (response.request().postData() ?? "").includes("3"));
 
-  await buy(other).click();
+  await more(other).click();
   await saved;
   await expect(cartButton(other)).toContainText("۳");
   await expect(cartButton(deaf)).not.toContainText("۳");
@@ -184,7 +185,7 @@ async function signInByLink(page: Page, phone: string) {
   await account(page).click();
   await page.waitForURL(/\/auth/u);
   await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: /رمز عبور/u }).first().click();
+  await page.getByRole("button", { name: "ورود با رمز عبور" }).click();
   await fillSignIn(page, phone);
   await expect(account(page)).toHaveAttribute("href", "/profile");
 }

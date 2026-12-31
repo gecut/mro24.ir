@@ -17,6 +17,16 @@ async function arrive(page: Page, address: string) {
   });
 }
 
+/** Presses the card of a product, which opens the quick view, and gives the link there to its whole page. */
+async function openQuickView(page: Page, product: string) {
+  await page.locator(`main a[href="${product}"]`).filter({ visible: true }).first().click();
+  const link = page.getByRole("dialog").locator(`a[href="${product}"]`);
+
+  await expect(link).toBeVisible();
+
+  return link;
+}
+
 test.beforeAll(() => warmedUp());
 
 test.describe("a click shows the frame of the next page at once", () => {
@@ -24,7 +34,7 @@ test.describe("a click shows the frame of the next page at once", () => {
 
   const journeys = [
     { from: "/", frame: '[aria-label="در حال دریافت محصولات"], main h1', link: 'main a[href="/shop"]', to: "/shop" },
-    { from: "/shop", frame: "[aria-busy=true], main h1", link: `main a[href="${sample.product}"]`, to: sample.product },
+    { from: "/shop", frame: "[aria-busy=true], main h1", link: null, to: sample.product },
     { from: "/blogs", frame: "[aria-busy=true], main h1", link: `main a[href="${sample.article}"]`, to: sample.article },
     { from: "/", frame: "[aria-busy=true], main h1, main h2", link: 'footer a[href="/cart"]', to: "/cart" },
   ];
@@ -32,7 +42,7 @@ test.describe("a click shows the frame of the next page at once", () => {
   for (const { from, frame, link, to } of journeys) {
     test(`${from} to ${to}`, async ({ page }) => {
       await arrive(page, from);
-      const target = page.locator(link).filter({ visible: true }).first();
+      const target = link === null ? await openQuickView(page, to) : page.locator(link).filter({ visible: true }).first();
 
       await target.scrollIntoViewIfNeeded();
       // The first touch loads what a link at rest does not.
@@ -52,7 +62,7 @@ test.describe("a click shows the frame of the next page at once", () => {
 test.describe("the page takes the place of its skeleton without a jump", () => {
   // The first block under the title or the path, in the skeleton and in the page alike.
   const blockTop = (page: Page) =>
-    page.locator("main .gap-block").filter({ visible: true }).first().evaluate((element) => Math.round(element.getBoundingClientRect().top + scrollY));
+    page.locator("main [data-page-frame]").filter({ visible: true }).first().evaluate((element) => Math.round(element.getBoundingClientRect().top + scrollY));
 
   for (const [name, size] of [["phone", phone], ["desktop", { viewport: { height: 900, width: 1280 } }]] as const) {
     test.describe(name, () => {
@@ -63,13 +73,15 @@ test.describe("the page takes the place of its skeleton without a jump", () => {
           if (to === "/cart") {
             await arrive(page, sample.product);
             await page.getByRole("button", { name: /افزودن به سبد/u }).filter({ visible: true }).first().click();
-            // The line stands in the cart.
-            await expect(page.getByRole("dialog").getByRole("button", { exact: true, name: "حذف از سبد" })).toBeVisible();
+            // The line stands in the cart: the button turned into the counter.
+            await expect(page.locator("main").getByRole("button", { exact: true, name: "حذف از سبد خرید" }).filter({ visible: true }).first()).toBeVisible();
             await page.waitForLoadState("networkidle");
           }
           await arrive(page, from);
-          const link = page.locator(`main a[href="${to}"], footer a[href="${to}"]`).filter({ visible: true }).first();
-          const skeleton = page.locator("main [aria-busy=true] .gap-block").filter({ visible: true });
+          const link = to === sample.product
+            ? await openQuickView(page, to)
+            : page.locator(`main a[href="${to}"], footer a[href="${to}"]`).filter({ visible: true }).first();
+          const skeleton = page.locator("main [aria-busy=true] [data-page-frame]").filter({ visible: true });
           let expected = 0;
 
           await instant(page, async () => {
@@ -101,7 +113,9 @@ test("a press that starts far down the page lands at the top of the next one, wi
 
     look();
   });
-  await page.locator('main li a[href^="/shop/"]').filter({ visible: true }).last().click();
+  const card = page.locator('main li a[href^="/shop/"]').filter({ visible: true }).last();
+
+  await (await openQuickView(page, await card.getAttribute("href") as string)).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __tops: number[] }).__tops.length)).toBe(5);
   expect(await page.evaluate(() => (window as unknown as { __tops: number[] }).__tops)).toEqual([0, 0, 0, 0, 0]);
 });
@@ -117,6 +131,9 @@ test("one Back leaves a page that was opened from the menu", async ({ browser })
   await expect(page.locator("main li").filter({ visible: true }).first()).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/:\d+\/$/u);
+  // The entry that the menu left has the same address, and the page steps over it by itself. Going forward meanwhile would
+  // race with that step, which no visitor is fast enough for.
+  await page.waitForFunction(() => !(history.state as { overlayActive?: boolean } | null)?.overlayActive);
   await page.goForward();
   await expect(page).toHaveURL(/\/shop$/u);
   await context.close();
@@ -126,14 +143,13 @@ test.describe("the filters of the shop", () => {
   const brand = (page: Page) => page.locator('aside input[name="brand"]').filter({ visible: true });
   const sort = (page: Page, value: string) => page.locator(`[data-focus-key="sort:${value}"]`).filter({ visible: true });
 
-  test("keep the focus, the open folds and the shell of the page across the first press", async ({ page }) => {
+  test("keep the focus and the shell of the page across the first press", async ({ page }) => {
     let documents = 0;
 
     await arrive(page, "/shop");
     page.on("request", (request) => {
       if (request.isNavigationRequest()) documents += 1;
     });
-    await page.locator("aside button").filter({ hasText: "برند" }).first().click();
     const value = await brand(page).first().getAttribute("value");
 
     await brand(page).first().focus();
@@ -212,7 +228,6 @@ test.describe("the filters of the shop", () => {
     await page.locator('aside input[name="availability"]').filter({ visible: true }).first().focus();
     await page.keyboard.press("Space");
     await page.waitForURL(/inStock=1/u);
-    await page.locator("aside button").filter({ hasText: "همهٔ دسته‌ها" }).click();
     await page.getByRole("radio", { name: "پوشاک", exact: true }).focus();
     await page.keyboard.press("Space");
     await page.waitForURL(/category=clothing/u);

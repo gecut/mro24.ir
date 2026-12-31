@@ -12,7 +12,8 @@ const budgets = {
   "/blogs": { css: 46, script: 325 },
   "/cart": { css: 46, script: 380 },
   "/shop": { css: 46, script: 410 },
-  [sample.article]: { css: 46, script: 325 },
+  // The product cards below an article buy without leaving it, which is 5 KB more than the magazine.
+  [sample.article]: { css: 46, script: 335 },
   [sample.category]: { css: 46, script: 410 },
   [sample.product]: { css: 46, script: 410 },
 };

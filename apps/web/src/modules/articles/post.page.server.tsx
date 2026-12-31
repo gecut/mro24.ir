@@ -45,7 +45,7 @@ async function BlogPostContent({ params }: BlogPostProps) {
             { label: article.title },
           ]}
         />
-        <div className="bg-surface-secondary rounded-surface mt-6 grid gap-6 p-4 sm:p-6 lg:p-block">
+        <div className="bg-surface-secondary rounded-surface mt-6 grid gap-6 p-4 sm:p-6 lg:p-block" data-page-frame="">
           <header className="grid gap-4">
             <p className="type-label flex flex-wrap items-center gap-2">
               <span className="bg-accent text-accent-foreground rounded-soft-sm px-3 py-1.5">

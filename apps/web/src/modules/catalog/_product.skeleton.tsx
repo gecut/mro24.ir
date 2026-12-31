@@ -13,7 +13,7 @@ export function ProductPageSkeleton() {
       <div aria-hidden="true" className="motion-safe:animate-pulse">
         <BreadcrumbsSkeleton className="mb-6" />
 
-        <div className="bg-surface-secondary rounded-surface grid items-start gap-5 p-4 lg:grid-cols-12 lg:gap-8 lg:p-5">
+        <div className="bg-surface-secondary rounded-surface grid items-start gap-5 p-4 lg:grid-cols-12 lg:gap-8 lg:p-5" data-page-frame="">
           <div className="bg-accent/5 rounded-card aspect-4/3 lg:col-span-5" />
           <div className="grid min-w-0 gap-4 lg:col-span-7">
             <div className="flex gap-2">

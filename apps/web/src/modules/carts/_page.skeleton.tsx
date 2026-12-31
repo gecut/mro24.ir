@@ -14,7 +14,7 @@ export function CartPageSkeleton() {
             <div className="bg-surface-secondary rounded-soft-sm h-5 w-40" />
           </div>
         </header>
-        <div aria-hidden="true" className="grid items-start gap-6 motion-safe:animate-pulse lg:grid-cols-12">
+        <div aria-hidden="true" className="grid items-start gap-6 motion-safe:animate-pulse lg:grid-cols-12" data-page-frame="">
           <div className="grid gap-3 md:grid-cols-2 lg:col-span-8">
             {[0, 1].map((index) => (
               <div key={index} className="bg-surface-secondary rounded-card h-50" />
