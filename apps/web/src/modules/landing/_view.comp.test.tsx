@@ -137,11 +137,10 @@ const secondVariants: HomeSection[] = [
   { key: "categories", variant: "grid" },
 ];
 
-test("the order and the second variants of staff reach the page, and the arrow leads to the first section", () => {
+test("the order and the second variants of staff reach the page", () => {
   const html = render({}, secondVariants);
 
   assert.deepEqual(sectionIds(html), secondVariants.map(({ key }) => key));
-  assert.match(html, /aria-label="ادامه صفحه"[^>]*href="#faq"/);
 });
 
 test("every heading that names a section exists once on the page, with one h1", () => {
@@ -166,10 +165,8 @@ test("while the CMS does not answer, the page is what needs no data, and a banne
   assert.match(html, /banner-default/);
 });
 
-test("the blue band keeps clear of the blue footer only when it comes last", () => {
-  const band: HomeSection = { key: "products", variant: "band" };
-  const about: HomeSection = { key: "about", variant: "story" };
+test("the shelf of products leads to the families of the shop", () => {
+  const families = [1, 2].map((id) => ({ ...category, id, slug: `family-${id}`, title: `دسته ${id}` }));
 
-  assert.match(render({}, [about, band]), /class="[^"]*\bmb-section\b[^"]*" id="products"/);
-  assert.doesNotMatch(render({}, [about, band, { key: "faq", variant: "hub" }]), /\bmb-section\b/);
+  assert.match(render({ categories: families }, [{ key: "products", variant: "grid" }]), /<nav aria-label="دسته‌های قفسه محصولات"[^>]*>.*href="\/shop\/c\/family-2"/s);
 });

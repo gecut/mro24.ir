@@ -17,14 +17,14 @@ export type BannerSectionProps = {
 type BannerGeometry = { block: string; panel: string; photo: string; sizes: string };
 
 /**
- * `split` is one tinted block with the photo beside the text. `overlay` is a photo as wide as the
+ * `split` is one grey block with the photo beside the text. `overlay` is a photo as wide as the
  * page column: from lg a white panel stands in its lower start corner, and below lg, where that
  * panel would hide the photo, it only bites into the lower edge.
  */
 function bannerGeometry(variant: BannerSectionProps["variant"]): BannerGeometry {
   return match(variant)
     .with("split", () => ({
-      block: "bg-accent/5 rounded-surface grid overflow-hidden lg:grid-cols-[3fr_2fr] lg:items-center",
+      block: "bg-surface-secondary rounded-surface grid overflow-hidden lg:grid-cols-[3fr_2fr] lg:items-center",
       panel: "p-6 sm:p-8 xl:p-12",
       photo: "",
       sizes: "(min-width: 1024px) 60vw, 100vw",
@@ -65,7 +65,7 @@ export function BannerSection({ image, variant }: BannerSectionProps) {
             انتخاب بعدی‌تان همین‌جاست
           </h2>
           <p className="type-body text-muted mt-3 text-pretty">
-            مدل‌ها، رنگ‌ها و قیمت هر تعداد را کنار هم ببینید و با خیال راحت انتخاب کنید.
+            کالاها، موجودی و قیمت را کنار هم ببینید و با خیال راحت انتخاب کنید.
           </p>
           <LinkButton className="mt-6 w-full sm:w-auto" href="/shop" size="lg">
             دیدن محصولات

@@ -1202,15 +1202,9 @@
   animation: var(--animate-catalog-sweep);
 }
 
-/* Home hero: a full accent-blue scene at least 80% of a phone screen tall, 90% from lg. */
-/* svh, so the mobile browser bar never hides the curve at its foot. */
-/* The top banner sits above the hero in the page flow, so the first screen stays the same. */
+/* The text hero of a shop without slides: a green panel that leaves the first section in view. */
 @utility landing-hero-min-height {
-  min-height: calc(80svh - var(--top-banner-height));
-
-  @media (width >= 64rem) {
-    min-height: calc(90svh - var(--top-banner-height));
-  }
+  min-height: min(34rem, 80svh);
 }
 
 /* A soft white halo behind each hero cutout, so it glows on the blue (owner decision */
@@ -1586,7 +1580,7 @@
 /* Width of one slide in a mobile horizontal carousel: the next slide peeks */
 /* in at the inline end. Breakpoint classes replace it on wider screens. */
 @utility carousel-slide-width {
-  width: 78vw;
+  width: 60vw;
 }
 
 /* A product slide on a phone: about two cards and the edge of a third in view. */

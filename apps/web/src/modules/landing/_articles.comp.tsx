@@ -1,14 +1,13 @@
-import { ArrowLeft } from "@solar-icons/react-perf/category/arrows/Linear";
-import Link from "next/link";
 import { match } from "ts-pattern";
 
 import { BlogCard } from "@/modules/articles";
+import { BRAND_NAME } from "@/shared/lib";
 import { SectionHeader } from "@/shared/ui";
 
 import type { HomeSection } from "./_composition.util";
 import type { LandingData } from "./_data.types";
 
-import { ArticlesCarousel } from "./_articles-carousel.comp.client";
+import { SectionLink } from "./_section-link.comp";
 
 type LatestArticlesSectionProps = {
   articles: LandingData["latestArticles"];
@@ -17,27 +16,27 @@ type LatestArticlesSectionProps = {
 
 type ArticleListProps = Pick<LatestArticlesSectionProps, "articles">;
 
+/** A row to swipe, one and a half cards on a phone; from lg the three newest side by side. */
 function ArticleRow({ articles }: ArticleListProps) {
   return (
-    <ArticlesCarousel>
-      {articles.map((article) => (
-        <li
-          key={article.id}
-          className="carousel-slide-width me-5 shrink-0 sm:me-6 sm:w-86 md:me-7 md:w-94 lg:w-102 xl:w-108"
-        >
-          <BlogCard article={article} />
-        </li>
-      ))}
-    </ArticlesCarousel>
+    <div className="site-container">
+      <ul className="hide-scrollbar -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 sm:mx-0 sm:scroll-px-0 sm:gap-4 sm:px-0 lg:grid lg:grid-cols-3 lg:*:nth-[n+4]:hidden">
+        {articles.map((article) => (
+          <li key={article.id} className="carousel-slide-width shrink-0 snap-start sm:w-80 lg:w-auto">
+            <BlogCard article={article} />
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
-/** The columns of the magazine page. A phone shows three: six stacked cards would bury the sections below. */
+/** The columns of the magazine page. */
 function ArticleGrid({ articles }: ArticleListProps) {
   return (
-    <ul className="site-container grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <ul className="site-container grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
       {articles.map((article) => (
-        <li key={article.id} className="min-w-0 max-md:nth-[n+4]:hidden">
+        <li key={article.id} className="min-w-0">
           <BlogCard article={article} />
         </li>
       ))}
@@ -54,23 +53,14 @@ export function LatestArticlesSection({
   return (
     <section
       aria-labelledby="latest-articles-heading"
-      className="space-y-block py-section scroll-mt-header"
+      className="py-section scroll-mt-header grid grid-cols-1 gap-6"
       id="articles"
     >
       <div className="site-container">
         <SectionHeader
-          actions={
-            <Link
-              className="text-accent min-h-control-sm inline-flex items-center gap-2 font-semibold"
-              href="/blogs"
-            >
-              همه مقاله‌ها
-              <ArrowLeft className="size-5" />
-            </Link>
-          }
-          description="راهنمای انتخاب، نکته‌های نگهداری و تازه‌های فروشگاه."
+          actions={<SectionLink href="/blogs">همه مقاله‌ها</SectionLink>}
           id="latest-articles-heading"
-          title="بهتر انتخاب کنیم، بیشتر نگه داریم"
+          title={`مجله ${BRAND_NAME}`}
         />
       </div>
 

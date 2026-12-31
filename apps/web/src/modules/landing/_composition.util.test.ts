@@ -73,63 +73,16 @@ const allSections: HomeSection[] = [
   { key: "faq", variant: "hub" },
 ];
 
-const none = { after: false, before: false };
-
 function compose(sections: HomeSection[], changes: Partial<LandingData> = {}) {
   return composeHome({ ...landing, ...changes, home: { ...landing.home, sections } });
 }
 
-/** Every order of the list, one at a time: seven sections have 5,040. */
-function* ordersOf(sections: HomeSection[]): Generator<HomeSection[]> {
-  if (sections.length <= 1) {
-    yield sections;
-
-    return;
-  }
-  for (const [index, first] of sections.entries()) {
-    for (const rest of ordersOf(sections.toSpliced(index, 1))) yield [first, ...rest];
-  }
-}
-
-test("in every order the arrow leads to the first section, and only a band at an end gets space there", () => {
-  let orders = 0;
-
-  for (const order of ordersOf(allSections)) {
-    const { heroTarget, sections } = compose(order);
-    const bandIndex = order.findIndex(({ key }) => key === "products");
-    const spaced = sections.flatMap(({ space }, index) => (space.after || space.before ? [index] : []));
-    const band = sections[bandIndex];
-
-    // One plain condition, because thousands of deep comparisons are slow.
-    const isRight =
-      heroTarget === order[0]?.key
-      && sections.length === order.length
-      && sections.every(({ section }, index) => section === order[index])
-      && band?.space.before === (bandIndex === 0)
-      && band.space.after === (bandIndex === order.length - 1)
-      && spaced.every((index) => index === bandIndex);
-
-    if (!isRight) assert.fail(order.map(({ key }) => key).join(", "));
-    orders += 1;
-  }
-
-  assert.equal(orders, 5_040);
+test("the sections stand in the order of staff", () => {
+  assert.deepEqual(compose(allSections.toReversed()), allSections.toReversed());
 });
 
-test("the products on white touch no blue, so they never get extra space", () => {
-  const { sections } = compose([{ key: "products", variant: "grid" }]);
-
-  assert.deepEqual(sections.map(({ space }) => space), [none]);
-});
-
-test("a band alone on the page keeps clear of the hero and of the footer", () => {
-  const { sections } = compose([{ key: "products", variant: "band" }]);
-
-  assert.deepEqual(sections.map(({ space }) => space), [{ after: true, before: true }]);
-});
-
-test("a section without content is not drawn and is not a neighbour", () => {
-  const { heroTarget, sections } = compose(
+test("a section without content is not drawn", () => {
+  const sections = compose(
     [
       { key: "categories", variant: "tiles" },
       { key: "products", variant: "band" },
@@ -139,25 +92,18 @@ test("a section without content is not drawn and is not a neighbour", () => {
     { categories: [], faqs: [], latestArticles: [] },
   );
 
-  assert.equal(heroTarget, "products");
-  assert.deepEqual(sections.map(({ section, space }) => [section.key, space]), [
-    ["products", { after: true, before: true }],
-  ]);
+  assert.deepEqual(sections.map(({ key }) => key), ["products"]);
 });
 
 test("the brands need three logos", () => {
   const brandSection: HomeSection[] = [{ key: "brands", variant: "marquee" }];
 
-  assert.equal(compose(brandSection).sections.length, 1);
-  assert.equal(compose(brandSection, { brands: landing.brands.slice(0, 2) }).sections.length, 0);
-});
-
-test("without any section there is nothing for the arrow to lead to", () => {
-  assert.deepEqual(compose([]), { heroTarget: null, sections: [] });
+  assert.equal(compose(brandSection).length, 1);
+  assert.equal(compose(brandSection, { brands: landing.brands.slice(0, 2) }).length, 0);
 });
 
 test("the default page without data keeps our own sections", () => {
-  const { sections } = compose(allSections, {
+  const sections = compose(allSections, {
     brands: [],
     categories: [],
     faqs: [],
@@ -165,8 +111,5 @@ test("the default page without data keeps our own sections", () => {
     latestArticles: [],
   });
 
-  assert.deepEqual(
-    sections.map(({ section }) => section.key),
-    ["about", "banner"],
-  );
+  assert.deepEqual(sections.map(({ key }) => key), ["about", "banner"]);
 });

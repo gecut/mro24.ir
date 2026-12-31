@@ -70,6 +70,22 @@ test("a visitor who chooses a slide keeps it", async () => {
   await stop();
 });
 
+test("a swipe to the right brings the next slide, to the left the previous one, and a press changes nothing", async () => {
+  const { page, stop } = await run(3);
+  const swipe = (from: number, to: number) => page.act(({ endSwipe, startSwipe }) => {
+    startSwipe(from);
+    endSwipe(to);
+  });
+
+  await swipe(100, 130);
+  assert.equal(page.now.current, 0);
+  await swipe(100, 200);
+  assert.deepEqual([page.now.current, page.now.isPlaying], [1, false]);
+  await swipe(200, 100);
+  assert.equal(page.now.current, 0);
+  await stop();
+});
+
 test("nothing moves by itself for one slide, with less motion, or on a page that is left", async () => {
   const alone = await run(1);
   assert.deepEqual([alone.page.now.isAlone, alone.waits.size], [true, 0]);

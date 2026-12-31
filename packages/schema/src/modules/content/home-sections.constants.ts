@@ -17,7 +17,7 @@ export const heroVariantLabels = {
 export const homeSections = {
   categories: { defaultVisible: true, label: "دسته‌بندی‌ها", variants: ["tiles", "grid"], },
   offers: { defaultVisible: true, label: "پیشنهادهای زمان‌دار", variants: ["carousel"], },
-  products: { defaultVisible: true, label: "محصولات تازه", variants: ["band", "grid"], },
+  products: { defaultVisible: true, label: "محصولات تازه", variants: ["grid", "band"], },
   about: { defaultVisible: true, label: "درباره ما", variants: ["story"], },
   bestSellers: { defaultVisible: true, label: "پرفروش‌ترین‌ها", variants: ["carousel", "grid"], },
   brands: { defaultVisible: true, label: "برندها", variants: ["marquee"], },

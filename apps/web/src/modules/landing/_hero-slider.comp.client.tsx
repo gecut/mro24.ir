@@ -15,6 +15,8 @@ import { useLandingHeroSlider } from "./hero-slider.feature.client";
 
 type HeroSlide = LandingData["home"]["slides"][number];
 
+type Slider = ReturnType<typeof useLandingHeroSlider>;
+
 export type HeroSliderProps = { slides: HeroSlide[] };
 
 function SlidePicture({ isFirst, slide }: { isFirst: boolean; slide: HeroSlide }) {
@@ -29,6 +31,53 @@ function SlidePicture({ isFirst, slide }: { isFirst: boolean; slide: HeroSlide }
       sizes="(max-width: 1279px) 100vw, 1280px"
       variant="large"
     />
+  );
+}
+
+/** The arrows at both edges, for a pointer and the keyboard: they show when either is on the slider. */
+function SlideArrows({ slider }: { slider: Slider }) {
+  const className =
+    "size-control-sm min-w-control-sm pointer-events-auto rounded-full bg-white/85 text-ink pointer-fine:hover:bg-white opacity-0 transition-opacity group-hover/slider:opacity-100 focus-visible:opacity-100";
+
+  return (
+    <div className="pointer-events-none absolute inset-x-3 inset-y-0 z-10 hidden items-center justify-between sm:flex">
+      <Button aria-label="اسلاید قبلی" className={className} isIconOnly onPress={slider.previous} variant="ghost">
+        <AltArrowRight className="size-5" />
+      </Button>
+      <Button aria-label="اسلاید بعدی" className={className} isIconOnly onPress={slider.next} variant="ghost">
+        <AltArrowLeft className="size-5" />
+      </Button>
+    </div>
+  );
+}
+
+/** One dot for each slide and the button that stops them, on the foot of the picture. */
+function SlideDots({ count, slider }: { count: number; slider: Slider }) {
+  return (
+    <div aria-label="انتخاب اسلاید" className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-center sm:bottom-2" role="group">
+      {Array.from({ length: count }, (_, index) => (
+        <Button
+          key={index}
+          aria-current={index === slider.current ? "true" : undefined}
+          aria-label={`اسلاید ${formatNumber(index + 1)} از ${formatNumber(count)}`}
+          className="group/dot grid h-8 min-h-8 w-auto min-w-6 place-items-center rounded-full bg-transparent px-1"
+          isIconOnly
+          onPress={() => slider.goTo(index)}
+          variant="ghost"
+        >
+          <span className="duration-base h-2 w-2 rounded-full bg-white/50 transition-[width,background-color] group-aria-[current=true]/dot:w-6 group-aria-[current=true]/dot:bg-white" />
+        </Button>
+      ))}
+      <Button
+        aria-label={slider.isPlaying ? "توقف اسلایدها" : "پخش اسلایدها"}
+        className="size-8 min-w-8 rounded-full text-white pointer-fine:hover:bg-black/40"
+        isIconOnly
+        onPress={slider.togglePlaying}
+        variant="ghost"
+      >
+        {slider.isPlaying ? <Pause className="size-4" /> : <Play className="size-4" />}
+      </Button>
+    </div>
   );
 }
 
@@ -47,7 +96,11 @@ export function HeroSlider({ slides }: HeroSliderProps) {
       onMouseLeave={() => slider.hold(false)}
     >
       <h1 className="sr-only">هرچه لازم داری، با قیمت روشن و موجودی واقعی.</h1>
-      <div className="rounded-surface bg-surface-secondary relative aspect-[21/10] overflow-hidden">
+      <div
+        className="group/slider rounded-surface bg-surface-secondary focus-on-accent relative isolate aspect-[21/10] touch-pan-y overflow-hidden"
+        onTouchEnd={(event) => slider.endSwipe(event.changedTouches[0]?.clientX ?? 0)}
+        onTouchStart={(event) => slider.startSwipe(event.touches[0]?.clientX ?? 0)}
+      >
         {slides.map((slide, index) => {
           const isCurrent = index === slider.current;
           const className = cn("absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none", !isCurrent && "pointer-events-none opacity-0");
@@ -62,23 +115,13 @@ export function HeroSlider({ slides }: HeroSliderProps) {
             </Link>
           );
         })}
+        {slider.isAlone ? null : (
+          <>
+            <SlideArrows slider={slider} />
+            <SlideDots count={slides.length} slider={slider} />
+          </>
+        )}
       </div>
-      {slider.isAlone ? null : (
-        <div className="mt-3 flex items-center justify-center gap-2">
-          <Button aria-label="اسلاید قبلی" isIconOnly onPress={slider.previous} variant="ghost">
-            <AltArrowRight className="size-5" />
-          </Button>
-          <span className="type-caption tabular-nums">
-            {formatNumber(slider.current + 1)} از {formatNumber(slides.length)}
-          </span>
-          <Button aria-label="اسلاید بعدی" isIconOnly onPress={slider.next} variant="ghost">
-            <AltArrowLeft className="size-5" />
-          </Button>
-          <Button aria-label={slider.isPlaying ? "توقف اسلایدها" : "پخش اسلایدها"} isIconOnly onPress={slider.togglePlaying} variant="ghost">
-            {slider.isPlaying ? <Pause className="size-5" /> : <Play className="size-5" />}
-          </Button>
-        </div>
-      )}
     </section>
   );
 }

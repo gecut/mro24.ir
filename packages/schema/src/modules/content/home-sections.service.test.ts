@@ -24,7 +24,7 @@ test("the default page has every section once, in the agreed order and state", (
   assert.deepEqual(defaults(), [
     { key: "categories", variant: "tiles", visible: true, },
     { key: "offers", variant: "carousel", visible: true, },
-    { key: "products", variant: "band", visible: true, },
+    { key: "products", variant: "grid", visible: true, },
     { key: "about", variant: "story", visible: true, },
     { key: "bestSellers", variant: "carousel", visible: true, },
     { key: "brands", variant: "marquee", visible: true, },

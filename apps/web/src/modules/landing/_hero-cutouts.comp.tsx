@@ -70,7 +70,7 @@ function cutoutSize(size: HeroCutout["size"], variant: HeroVariant): CutoutSize 
  */
 function cutoutSlot(slot: HeroCutout["slot"]): string {
   return match(slot)
-    .with(1, () => "bottom-14 -inset-e-6 -rotate-12 lg:top-1/5 lg:bottom-auto lg:hero-cutout-1-inset-lg xl:hero-cutout-1-inset-xl [animation-duration:9s]")
+    .with(1, () => "bottom-6 -inset-e-6 -rotate-12 lg:top-1/5 lg:bottom-auto lg:hero-cutout-1-inset-lg xl:hero-cutout-1-inset-xl [animation-duration:9s]")
     .with(2, () => "bottom-3 inset-s-6 rotate-12 lg:bottom-1/4 lg:hero-cutout-2-inset-lg xl:hero-cutout-2-inset-xl [animation-delay:-4s] [animation-duration:7s]")
     .with(3, () => "bottom-32 inset-e-1/4 rotate-12 md:top-1/3 md:bottom-auto md:inset-e-1/3 [animation-delay:-2s] [animation-duration:10s]")
     .with(4, () => "bottom-6 inset-s-4 -rotate-6 md:top-1/2 md:bottom-auto md:inset-s-auto md:inset-e-0 [animation-delay:-6s] [animation-duration:8s]")
