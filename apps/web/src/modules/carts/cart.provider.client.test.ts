@@ -3,7 +3,9 @@ import test from "node:test";
 
 import { refusal, runFeature } from "@test/run-feature";
 import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
-import { createElement, type ReactNode } from "react";
+import { act, createElement, type ReactNode, Suspense, use } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 
 import { CartProvider, useCart, useCartOpener } from "./cart.provider.client";
 
@@ -107,4 +109,45 @@ test("a refused product leaves the cart as it was and answers with the reason", 
   assert.equal(page.now.itemCount, 2);
   assert.equal(page.now.pendingItemIds.size, 0);
   await page.close();
+});
+
+test("a part that comes alive after the cart is loaded first matches the page of the server", async () => {
+  const browser = await runFeature(() => null, { answers: { "GET /cart": cartOf(2) }, cookie: guest, isWhole: true });
+  const Page = on("/shop");
+  const seen: number[] = [];
+  const errors: unknown[] = [];
+  let code: Promise<void> | null = null;
+  let arrive = () => {};
+
+  // The browser gets the code of this part late; the server had it.
+  function Late() {
+    if (code) use(code);
+    const { itemCount } = useCart();
+
+    seen.push(itemCount);
+
+    return itemCount > 0 ? createElement("b", null, itemCount) : createElement("i");
+  }
+
+  const page = createElement(Page, null, createElement(Suspense, { fallback: null }, createElement(Late)));
+  const container = document.body.appendChild(document.createElement("div"));
+
+  container.innerHTML = renderToString(page);
+  seen.length = 0;
+  code = new Promise((resolve) => {
+    arrive = resolve;
+  });
+  let root: ReturnType<typeof hydrateRoot> | undefined;
+
+  await browser.act(() => {
+    root = hydrateRoot(container, page, { onRecoverableError: (error) => errors.push(error) });
+  });
+  assert.deepEqual(paths(browser.calls), ["GET /cart"]);
+  await browser.act(() => arrive());
+
+  assert.deepEqual(errors, []);
+  assert.equal(seen[0], 0);
+  assert.equal(container.textContent, "2");
+  await act(async () => root?.unmount());
+  await browser.close();
 });

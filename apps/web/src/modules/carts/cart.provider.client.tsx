@@ -13,6 +13,7 @@ import {
   useReducer,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 
 import { readableApiError } from "@/shared/lib/client";
@@ -231,14 +232,33 @@ export function CartProvider({ children }: CartProviderProps) {
   );
 }
 
+/** The cart as every server render knows it: not loaded yet. */
+const serverCartView = {
+  cart: null,
+  error: null,
+  isEmpty: true,
+  isLoading: true,
+  itemCount: 0,
+  pendingItemIds: new Set(),
+  quantityOf: () => 0,
+  status: "idle",
+} satisfies Partial<CartContextValue>;
+const neverChanges = () => () => {};
+
+/**
+ * The cart and its commands. A page comes alive part by part, and the cart may be loaded before the last part. React then
+ * compares that part with the HTML of the server, so its first render sees the cart of the server, and the next one the
+ * loaded cart.
+ */
 export function useCart(): CartContextValue {
   const context = useContext(CartContext);
+  const isAlive = useSyncExternalStore(neverChanges, () => true, () => false);
 
   if (!context) {
     throw new Error("useCart must be used within a CartProvider");
   }
 
-  return context;
+  return useMemo(() => (isAlive ? context : { ...context, ...serverCartView }), [context, isAlive]);
 }
 
 function useCartInput() {
