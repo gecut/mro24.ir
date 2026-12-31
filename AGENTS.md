@@ -81,7 +81,8 @@ In this repository, apps reach `@nexload-sdk/logger` through `@repo/observabilit
 
 - The page background of `apps/web` is pure white, `#ffffff`, in every state. No tinted canvas and no alternating section bands.
 - There is no dark mode: one light theme, no theme switch, no `dark:` styles.
-- The palette keeps the site alive: one saturated brand accent and one event colour for moments.
+- The palette keeps the site alive: the brand green leads, black is the second button and the ground of the footer and the bottom navigation, and the sale red marks a discount and the count on the cart. The event gold marks rare moments, such as a sale that ends soon.
+- Coloured full-width bands stand only behind products on the home page: the timed offers and the `band` variants.
 
 Detail: `docs/design/DESIGN-SKILLS.md` §1.1 and §5.
 

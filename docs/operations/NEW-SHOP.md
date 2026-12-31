@@ -21,11 +21,12 @@ Everything stands in `packages/schema/src/modules/content/shop-identity.constant
 | `description` | Search engines, link previews, the first store settings |
 | `orderNumberPrefix` | The first letters of every order number |
 | `colors.brand` | Buttons, links, the logo, the ground of the app icon, the browser bar |
-| `colors.event` | Sales, waiting work, the mark on the tile of the panel |
+| `colors.event` | A sale that ends soon, an open payment, waiting work, the mark on the tile of the panel |
 
 CSS cannot import that file, so write the two colours once more in:
 
-- `apps/web/src/styles/globals.css`: `--brand` and `--event`. `--event-soft-foreground` below it is the dark tone of the event colour for discount chips: give it the hue of the new colour. `--event-foreground` is the text on the event colour: white or dark, whichever can be read
+- `apps/web/src/styles/globals.css`: `--brand` and `--event`. `--event-soft-foreground` below it is the dark tone of the event colour for text on white: give it the hue of the new colour. `--event-foreground` is the text on the event colour: white or dark, whichever can be read
+  The black (`--ink`) and the red of a discount (`--sale`) belong to the look and stand only in this file
 - `apps/cms/src/admin/theme/tokens.css`: `--accent` and `--event`. `--rail` with its two text colours is the menu of the panel: the brand colour, or a darker tone of it when only pure white can be read on the brand
 - `apps/cms/src/admin/brand/global-error.page.client.tsx`: the brand colour, twice
 
@@ -53,7 +54,7 @@ Replace the files in `apps/web/assets/source/shop` and keep their names:
 
 | File | Place | Shape |
 | --- | --- | --- |
-| `hero-main.png`, `hero-side.png` | The two floating pictures of the home hero | Square, transparent ground |
+| `hero-main.png`, `hero-side.png` | The two floating pictures of the text hero, which a shop shows until staff add slides | Square, transparent ground |
 | `about.png` | The section «درباره ما» of the home page | As the present file |
 | `banner-default.jpg` | The banner of the home page until staff choose a photo | 16:9, at least 1920 × 1080 |
 
@@ -71,11 +72,10 @@ The features of the shops are the same; the look is not. In `apps/web` the two s
 
 ## 7. Texts in code
 
-The home page is closed: staff change the order, the variant and the visibility of its sections and the photo of the banner, and nothing else. Its words are code:
+The home page is closed: staff change the order, the variant and the visibility of its sections, the slides and the photo of the banner, and nothing else. Its words are code:
 
 - `apps/web/src/modules/landing`: hero (`_hero-content.comp.tsx`), about, banner, products, articles, questions
 - `apps/web/src/modules/content/about.page.server.tsx`: the page about the shop
-- `apps/web/src/modules/auth`: the panel beside the sign-in form
 - `apps/web/src/modules/inquiries`: the contact page and the page for suppliers
 - `apps/web/src/modules/site-chrome/footer.comp.server.tsx`: the links of the footer
 

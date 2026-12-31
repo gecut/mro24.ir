@@ -12,7 +12,7 @@ A shop gets its own look, from nothing if it must, and keeps every feature. So t
 
 **A new look edits no functionality. New behaviour goes into the functionality first, with its test; then the look calls it.** A change of the look that seems to need a change of a feature means that the feature gives too little: add the value or the command to the feature, with its test, and use it.
 
-A `.util` that only measures or places a part of the present look belongs to the look and may go with it: the brand row and the spacing of the home page (`landing/_brand-row.util.ts`, the spaces of `landing/_composition.util.ts`), the header on the hero, the panel and the sheet of the search.
+A `.util` that only measures or places a part of the present look belongs to the look and may go with it: the brand row of the home page (`landing/_brand-row.util.ts`), the panel and the sheet of the search.
 
 ### Parts of the look files that stay
 
@@ -68,7 +68,9 @@ A command that the look must react to returns whether it was done: `if (await ca
 Some features need a place in the page, and nothing fails when it is missing:
 
 - **Cart.** The part that shows the cart beside the page calls `useCartOpener(open)`. Without it `openCart` and `addItem` open nothing. The cart button of the header spreads `cartFocusReturnProps("trigger")`, and the control that takes the place of the add button spreads `cartFocusReturnProps("replacement")`; without them the focus is lost when the cart closes.
-- **A bar fixed to the bottom of the phone.** It has `data-mobile-purchase-bar` on a product and in the cart, and `data-mobile-filter-bar` on the listing. `globals.css` then keeps room under the footer and moves the contact button.
+- **A bar fixed to the bottom of the phone.** The bottom navigation has `data-bottom-navigation`, its row of the cart `data-cart-bar`, and the purchase bar of the cart page `data-mobile-purchase-bar`. `globals.css` reads them for `--bottom-bar-height`, keeps room under the footer and moves the contact button. `data-mobile-filter-bar` marks the filters of the listing for the browser tests and holds no room.
+- **Quick view.** The link of a card keeps the address of the product and opens `quickViewOverlay(product)` only on a plain press.
+- **Skeletons.** The first block of a page and of its skeleton has `data-page-frame`; the browser tests compare the two.
 - **Search.** The look calls `chooseSuggestion()` before a suggestion is followed, and `recent.read()` when the search opens.
 - **Links that a feature handles** (checkout, member pages, filters). A press with Ctrl, Cmd, Shift, Alt or the middle button stays with the browser.
 - **Listing.** `ResultsArrival` stands with the results. The heading of the results has `data-focus-key="results"` and `tabIndex={-1}`, and each control that changes the list has a `data-focus-key` of its own, so the focus comes back after the results change. The search field takes `identity` of `useCatalogStatus` as its `key`.
