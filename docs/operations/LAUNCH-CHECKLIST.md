@@ -8,7 +8,6 @@ What stands between this repository and the first real order, in the order of th
 | --- | --- | --- |
 | Do the prices stand in Toman or in Rial? | The shop shows Toman and the gateway gets Rial ([rules](../architecture/CURRENCY-AND-PRICING.md)) | Toman |
 | Where does the courier deliver, and for how much? | The courier is priced by concentric zones around the shop: a shop point and rings, each a radius and a flat fee. The seed leaves the courier switched off, because it has no area | Nothing can be delivered. Turn it on with rings, or with cities and one price |
-| Can customers take an order at the shop? | It needs a counter and its hours | Pickup exists as a method; keep it off until the counter and «آماده تحویل» message are ready |
 | When is an online order entered in the warehouse program? | The stock sync is right only when it is entered at the shipping ([why](./WAREHOUSE.md#stock)) | At the shipping |
 | May «دخانیات» be sold online? | A question of law | Drafts, without a category |
 | Legal texts, return period, contact details, trust badges | Nobody else can state them | The legal pages answer "not found" |
@@ -16,7 +15,7 @@ What stands between this repository and the first real order, in the order of th
 ## 2. Accounts and keys (owner)
 
 - [ ] Server with Docker Engine 25 or newer, PostgreSQL 17, a domain for the shop, the API, the panel and the pictures, each with TLS.
-- [ ] Kavenegar account with credit, and **every template of [SMS.md](./SMS.md#11-templates) approved under its name**, `order-ready` for pickups included.
+- [ ] Kavenegar account with credit, and **every template of [SMS.md](./SMS.md#11-templates) approved under its name**.
 - [ ] Zibal merchant, with the domain of the callback and the address of the server registered there ([PAYMENTS.md](./PAYMENTS.md#4-operator-setup)).
 - [ ] Neshan: a web key for the map (`NESHAN_WEB_KEY`, limited to the domain) and a server key for the address of a point (`NESHAN_API_KEY`). Without the web key customers write the address by hand and can set no point, so the panel refuses courier rings: the courier then goes by cities at one price. An address that was saved without a point needs one before a courier with rings serves it.
 - [ ] The four Peyda files in the folder of the fonts before the images are built ([README](../../apps/web/src/styles/fonts/README.md)), or the decision to stay with Vazirmatn.
@@ -34,9 +33,9 @@ What stands between this repository and the first real order, in the order of th
 
 - [ ] Empty database, migration, `seed essential`, first admin account at once: [V2-RELEASE.md](./V2-RELEASE.md). Not `catalog`: it is sample content.
 - [ ] Service account for the API with its four scopes. Without it the cart answers with an error.
-- [ ] SMS provider, payment method, admin phones and the switches of the events in the panel. New switches start off, «آماده تحویل» too.
-- [ ] The courier's zones on the courier method: the shop point, and the rings with each radius and flat fee (the seed leaves the courier off). Rings need `NESHAN_WEB_KEY`; the point and the rings are typed as numbers until the [map widget](../ROADMAP.md) exists. Without the key name cities and one price instead. Turn pickup on only when the counter is ready.
-- [ ] Contact channels, legal pages, return rules, trust badges, slides of the home page.
+- [ ] SMS provider, payment method, admin phones and the switches of the events in the panel. New switches start off.
+- [ ] The courier's zones on the courier method: the shop point, and the rings with each radius and flat fee (the seed leaves the courier off). Rings need `NESHAN_WEB_KEY`; the point and the rings are typed as numbers until the [map widget](../ROADMAP.md) exists. Without the key name cities and one price instead.
+- [ ] In «محتوای سایت»: slides and the sentence of the band, questions, contact details, terms and privacy. In the settings: return rules and trust badges. An empty text hides its part of the site.
 
 ## 5. Goods
 
@@ -47,7 +46,7 @@ What stands between this repository and the first real order, in the order of th
 
 ## 6. Test on the server
 
-- [ ] A sign-in with a real SMS, one order of a small sum with a real card, its receipt, its message, all steps in the panel, and its refund.
+- [ ] A sign-in with a real SMS, one order of a small sum with a real card, its message, all steps in the panel, and its refund.
 - [ ] A payment that is cancelled at the gateway: the order waits, and the same order can be paid again.
 - [ ] The site from a phone on a mobile network, the map, and an address outside the area.
 - [ ] A changed price in the panel reaches the page in seconds.
@@ -61,4 +60,4 @@ What stands between this repository and the first real order, in the order of th
 ## 8. Day one
 
 - [ ] Somebody watches the start page of the panel: waiting orders, failed messages, payments that need a look.
-- [ ] Staff know what «آماده تحویل» means for a pickup and that only an admin cancels.
+- [ ] Staff know that only an admin cancels a paid order, and that a review shows only after they approve it.

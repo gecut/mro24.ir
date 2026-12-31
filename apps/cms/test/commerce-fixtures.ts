@@ -99,6 +99,15 @@ export async function createFixtureVariant(
   return variant;
 }
 
+// A phone is unique in the database. A number that only counts up from a random start never meets another of this run.
+let lastFixturePhone = randomInt(0, 90_000_000);
+
+function nextFixturePhone(): string {
+  lastFixturePhone += 1;
+
+  return `+9891${String(lastFixturePhone).padStart(8, "0")}`;
+}
+
 export async function createFixtureCustomer(payload: Payload): Promise<Customer> {
   return payload.create({
     collection: "customers",
@@ -106,7 +115,7 @@ export async function createFixtureCustomer(payload: Payload): Promise<Customer>
     data: {
       firstName: "مشتری",
       lastName: "آزمایشی",
-      phone: `+9891${String(randomInt(0, 100_000_000)).padStart(8, "0")}`,
+      phone: nextFixturePhone(),
       sessionVersion: 1,
     },
     overrideAccess: true,

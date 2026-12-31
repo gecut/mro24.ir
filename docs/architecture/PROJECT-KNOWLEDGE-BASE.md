@@ -58,8 +58,8 @@ Canonical entities are defined under `packages/schema/src` and materialized by P
 - **Orders:** `Order`, `OrderItem`, and `OrderEvent`. Orders snapshot customer, address, shipping, discount, product, quantity, unit price, and pricing tier data. Current statuses are `pending-payment`, `paid`, `processing`, `shipped`, `delivered`, `cancelled`, `expired`.
 - **Payments:** one `Payment` belongs to one `Order` (`targetType: "order"`, `purpose: "full"`) and tracks amount, paid/refunded amounts and status. The SDK collections `payment-invoices`, `payment-attempts` and `payment-verifications` provide provider attempts and verification evidence, `payment-settlements` books each captured attempt once, and `order-refunds` holds the refunds that an admin pays by bank transfer.
 - **Returns:** `OrderReturn` (`pending | approved | rejected | closed`) asks to send back a quantity of one order line, with private `ReturnPhoto` files. The rules are in `commerce-policy.returns`.
-- **Customer features:** `Address`, `WishlistItem`, `StockAlert` (one row per customer and variant), `Review`, and `Notification` records. Reviews submitted by authenticated customers require moderation; public reads expose approved reviews only.
-- **Content/inquiries:** `Article`, `ArticleCategory`, `Page`, `Faq`, `Navigation`, `StoreSettings`, `HomePage` and `Inquiry` (`contact | supplier`). `HomePage` holds the order, variant and visibility of a closed list of sections and the banner photo; the texts and the look of the sections are code. The supplier/cooperation flow is implemented as an inquiry.
+- **Customer features:** `Address`, `WishlistItem`, `StockAlert` (one row per customer and variant) and `Review`. A review comes from an order or from the form of the home page; staff approve it, and public reads give approved ones only.
+- **Content/inquiries:** `Article`, `ArticleCategory`, `Faq` and `Inquiry`, and the globals `home-page` (slides), `contact-info`, `legal-pages` and `store-settings`.
 - **Integration:** `OutboxEvent` drives the notification projector job. The projector queues SMS in the SDK `sms-messages` collection; `apps/api` sends them through its queue worker (see `docs/operations/SMS.md`). Cache invalidation does not use the outbox.
 
 ## Implemented flows
@@ -70,7 +70,7 @@ Canonical entities are defined under `packages/schema/src` and materialized by P
 
 ### Cart, checkout and order
 
-The browser calls API cart commands; CMS owns the cart and computes tier pricing. Checkout first previews shipping/discount/final amount, then `POST /checkout/orders` uses an idempotency key and the total that the customer saw (`expectedTotal`), and creates a `pending-payment` order with snapshots and a payment deadline. A total that is no longer true, or a discount code or shipping method that no longer fits, answers `PRICE_CHANGED`, and the checkout shows the new amount. Cart/checkout reject unpublished products, inactive variants and insufficient/current stock. Payment expiry releases stock through the CMS expiry job. Customer order commands are `list`, `detail`, `receipt` (the printable page) and `cancel`; a shipped or delivered order can also take return requests; staff transitions the paid order sequentially through processing, shipped and delivered.
+The browser calls API cart commands; CMS owns the cart and computes tier pricing. Checkout first previews shipping/discount/final amount, then `POST /checkout/orders` uses an idempotency key and the total that the customer saw (`expectedTotal`), and creates a `pending-payment` order with snapshots and a payment deadline. A total that is no longer true, or a discount code or shipping method that no longer fits, answers `PRICE_CHANGED`, and the checkout shows the new amount. Cart/checkout reject unpublished products, inactive variants and insufficient/current stock. Payment expiry releases stock through the CMS expiry job. Customer order commands are `list`, `detail` and `cancel`; a shipped or delivered order can also take return requests; staff transitions the paid order sequentially through processing, shipped and delivered.
 
 ### Payment
 
@@ -78,11 +78,11 @@ The browser calls API cart commands; CMS owns the cart and computes tier pricing
 
 ### Authentication and customer access
 
-API routes include OTP request/verify, password login/reset, session introspection and sign-out. OTP uses a challenge token and six-digit code; customer phone is normalized to `+989XXXXXXXXX`. A signed-in customer changes the phone or the password after a proof of identity, and every other session ends. Profile completion collects first and last name. Personalized reads and mutations require the API session; CMS re-checks customer ownership through customer assertions. Profile routes expose account overview, addresses, orders, notifications and wishlist.
+API routes include OTP request/verify, password login/reset, session introspection and sign-out. OTP uses a challenge token and six-digit code; customer phone is normalized to `+989XXXXXXXXX`. A signed-in customer changes the phone or the password after a proof of identity, and every other session ends. Profile completion collects first and last name. Personalized reads and mutations require the API session; CMS re-checks customer ownership through customer assertions. Profile routes expose account overview, addresses, orders and wishlist.
 
-### Reviews and notifications
+### Reviews
 
-An authenticated customer may submit a review only for a qualifying paid/processing/shipped/delivered order item. The review starts pending moderation; CMS staff approve or reject it with two buttons on the review page (`reviews.moderate`), which store who decided and when. Public review listing returns approved records. Order transitions and return decisions project in-site notifications; SMS delivery is an asynchronous job and is not a synchronous guarantee of order-state change.
+A customer reviews an order of their own, and anybody may review the shop on the home page (5 per hour and client). The review of an order also shows on the pages of its products. A review starts pending moderation; CMS staff approve or reject it with two buttons on the review page (`reviews.moderate`), which store who decided and when. Public review listing returns approved records. The storefront has no list of notifications. SMS delivery is an asynchronous job and is not a synchronous guarantee of order-state change.
 
 ## Frontend routes and content
 

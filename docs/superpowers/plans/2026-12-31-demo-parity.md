@@ -28,16 +28,16 @@ Those of `2026-12-31-mro-storefront.md` and `AGENTS.md`. Look and functionality 
 
 ## Tasks
 
-- [ ] 1. Reviews: schema, contract, CMS, API
-- [ ] 2. Remove pages, navigation, tags, notifications, supplier requests and the settings that the demo does not show
-- [ ] 3. Home page: fixed order, slides, promotional texts; articles with reading time, featured, hashtags; sort «محبوب‌ترین»
-- [ ] 4. Address with three fields; profile with email; orders with their lines in the list
-- [ ] 5. Migration, seed, panel screens
-- [ ] 6. Web: header, drawer, search, footer, phone bar
-- [ ] 7. Web: home
-- [ ] 8. Web: catalogue, card, sheet, product page
-- [ ] 9. Web: cart and checkout
-- [ ] 10. Web: sign-in modal and page
-- [ ] 11. Web: dashboard with tabs
-- [ ] 12. Web: articles and contact
+- [x] 1. Reviews: schema, contract, CMS, API
+- [x] 2. Remove pages, navigation, tags, notifications, supplier requests and the settings that the demo does not show
+- [x] 3. Home page: fixed order, slides, promotional texts; articles with reading time, featured, hashtags; sort «محبوب‌ترین»
+- [x] 4. Address with three fields; profile with email; orders with their lines in the list
+- [x] 5. Migration, seed, panel screens
+- [x] 6. Web: header, drawer, search, footer, phone bar
+- [x] 7. Web: home
+- [x] 8. Web: catalogue, card, sheet, product page
+- [x] 9. Web: cart and checkout
+- [x] 10. Web: sign-in modal and page
+- [x] 11. Web: dashboard with tabs
+- [x] 12. Web: articles and contact
 - [ ] 13. Docs, all checks, e2e, journeys, panel sweep, pictures beside the demo

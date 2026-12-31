@@ -9,6 +9,9 @@ and 2026-12-06. Faralist supplies the commerce limits on motion. Choobinooo (liv
 is a shop on our stack and a source to imitate for commerce patterns (§6); it is not an authority,
 and its own rules do not bind this storefront.
 
+> **The approved demo is the source of the storefront** (owner, 2026-12-31): [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md#the-demo-is-the-source).
+> Where a rule or a pattern below differs from the demo, the demo wins. The skills polish what the demo shows; they add nothing to it.
+
 ## 1. Precedence
 
 1. The user's explicit request.

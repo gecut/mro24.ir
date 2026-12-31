@@ -61,4 +61,4 @@ Bun.serve({
   },
   hostname: "127.0.0.1",
   port: 4400,
-});
+}).unref(); // The API stops on its own signal; this server must not keep the process alive.

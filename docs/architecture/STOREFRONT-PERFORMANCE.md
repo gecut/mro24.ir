@@ -21,7 +21,7 @@ RSC; the build works without a CMS.
 | --- | --- | --- |
 | Stored | `/`, `/contact`, `/auth`, `/shop/[slug]`, `/shop/c/[slug]`, `/shop/page/[page]`, `/shop/c/[slug]/page/[page]`, `/blogs/[slug]` | `export const ensureStatic = "navigation"` in the route file, plus `generateStaticParams` from `buildPlaceholder…Params` when the route has a parameter |
 | Stored after the first visit | `/shop`, `/blogs`, `/privacy`, `/terms` | `await skipInBuild()` before the first read of the CMS: there is no neutral form of this content |
-| Frame stored, content per request | `/shop/results`, `/cart`, `/checkout`, `/payment/result`, `/preview/home`, `/profile/*` with the receipt | The request-time read stands in a component under `<Suspense>`, or in the page below the boundary of its layout or `loading.tsx` |
+| Frame stored, content per request | `/shop/results`, `/cart`, `/checkout`, `/payment/result`, `/preview/home`, `/profile` | The request-time read stands in a component under `<Suspense>`, or in the page below the boundary of its layout or `loading.tsx` |
 
 `ensureStatic = "navigation"` makes a new address wait for its finished page. So a missing address is a real 404 and an outage a
 real 500, and the page is stored from then on. The placeholder parameter (`__build__`) exists because Next.js stores pages of

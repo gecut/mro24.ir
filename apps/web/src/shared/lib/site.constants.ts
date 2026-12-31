@@ -5,13 +5,6 @@ import { assetUrl } from "./static-assets.util";
 
 /** The pictures of the shop itself. To change one, replace its file in `assets/source/shop/` and run `assets:build`. */
 export const siteAssets = {
-  /** Beside the story on the home page. */
-  about: assetUrl("/shop/about.png"),
-  /** The banner of the home page until staff choose a photo. */
-  bannerDefault: assetUrl("/shop/banner-default.jpg"),
-  /** The large and the small cut-out on the brand colour: home hero, about page and sign-in. */
-  heroMain: assetUrl("/shop/hero-main.png"),
-  heroSide: assetUrl("/shop/hero-side.png"),
   /** The mark of Pilot beside the logo in the footer. */
   pilotLogo: assetUrl("/shop/pilot.png"),
 } as const;

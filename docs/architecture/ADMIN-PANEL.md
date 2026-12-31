@@ -147,15 +147,19 @@ An order has two papers: «چاپ فاکتور» and «چاپ برگه بسته�
 
 Red when wrong: `shared/ui/print-sheet.comp.test.tsx`, `admin/order-actions/_print-order.comp.test.tsx`. No test sees the paper: look at the print preview.
 
-### Change the home page editor
+### Change what the home page shows
 
-The home page is closed. Staff may order the sections, pick a ready-made variant, show or hide a section, change the banner photo and fill the slides of the hero: a picture, its alternative text, a link inside the shop, and the order. The first slide takes the place of the text hero. Everything else is code. Do not add another text, a colour or a free block: the owner decided this.
+The home page has the sections of the demo in a fixed order. Each content has one place in the menu group «محتوای سایت» or in the daily lists:
 
-1. Change the list in `home-sections.constants.ts`. A new section needs a Persian name, its variants and its default; the storefront has to draw it (`apps/web/src/modules/landing`).
-2. The rules stand at the fields (`modules/content/_home-page-rules.service.ts`), so a draft is refused too, with the sentence below its field.
-3. The preview shows the last saved draft at the size of a phone or a computer, on the address in `SITE_URL`.
+| Part of the site | Place in the panel |
+| --- | --- |
+| Slides at the top, sentence of the coloured band | «بنر صفحه اصلی» (`home-page`), with a draft and a preview |
+| Reviews of customers | «نظرات مشتریان» (`reviews`): the form of the home page and the reviews of orders together. Staff approve one and choose whether the home page shows it |
+| Questions | «پرسش‌های متداول» (`faqs`) |
+| Contact details and the box beside the form | «اطلاعات تماس» (`contact-info`) |
+| Terms and privacy | «قوانین و حریم خصوصی» (`legal-pages`) |
 
-Red when wrong: `home-sections.service.test.ts` in `packages/schema`, `admin/home-page/section-list.comp.test.tsx`, and the type check of the storefront.
+An empty text hides its part of the site. The demo texts stand only in the seed level `demo`. The preview shows the last saved draft at the size of a phone or a computer, on the address in `SITE_URL`.
 
 ## 4. Traps
 

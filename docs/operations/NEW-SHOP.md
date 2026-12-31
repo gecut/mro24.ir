@@ -25,12 +25,11 @@ Everything stands in `packages/schema/src/modules/content/shop-identity.constant
 
 CSS cannot import that file, so write the two colours once more in:
 
-- `apps/web/src/styles/globals.css`: `--brand` and `--event`. `--event-soft-foreground` below it is the dark tone of the event colour for text on white: give it the hue of the new colour. `--event-foreground` is the text on the event colour: white or dark, whichever can be read
-  The black (`--ink`) and the red of a discount (`--sale`) belong to the look and stand only in this file
+- `apps/web/src/styles/globals.css`: `--brand` and `--event`
 - `apps/cms/src/admin/theme/tokens.css`: `--accent` and `--event`. `--rail` with its two text colours is the menu of the panel: the brand colour, or a darker tone of it when only pure white can be read on the brand
 - `apps/cms/src/admin/brand/global-error.page.client.tsx`: the brand colour, twice
 
-Then run `pnpm brand:build`, because the icons carry the colours too, and write the new values into the colour table of `docs/design/DESIGN-SYSTEM.md`. `pnpm brand:check` fails while the places differ, in notation too. White text stands on the brand colour, so choose one with a contrast of at least 4.5:1 to white. The panel writes dark numbers on the event colour, so choose a vivid one: too dark hides the numbers.
+Then run `pnpm brand:build`, because the icons carry the colours too, and write the new values into the token table of `docs/design/DESIGN-SYSTEM.md`. `pnpm brand:check` fails while the places differ, in notation too. White text stands on the brand colour, so choose one with a contrast of at least 4.5:1 to white. The panel writes dark numbers on the event colour, so choose a vivid one: too dark hides the numbers.
 
 The seed copies the name, the texts and the prefix into the store settings only once. In a database that has settings already, change them in the panel too.
 
@@ -54,9 +53,6 @@ Replace the files in `apps/web/assets/source/shop` and keep their names:
 
 | File | Place | Shape |
 | --- | --- | --- |
-| `hero-main.png`, `hero-side.png` | The two floating pictures of the text hero, which a shop shows until staff add slides | Square, transparent ground |
-| `about.png` | The section «درباره ما» of the home page | As the present file |
-| `banner-default.jpg` | The banner of the home page until staff choose a photo | 16:9, at least 1920 × 1080 |
 | `pilot.png` | The logo of the partner beside the logo of the shop in the footer | Square, transparent ground |
 
 Then run:
@@ -73,9 +69,9 @@ The features of the shops are the same; the look is not. In `apps/web` the two s
 
 ## 7. Texts in code
 
-The home page is closed: staff change the order, the variant and the visibility of its sections, the slides and the photo of the banner, and nothing else. Its words are code:
+Staff change the slides, the sentence of the band, the questions, the reviews, the contact details and the box beside the contact form. The other words are code:
 
-- `apps/web/src/modules/landing`: hero (`_hero-content.comp.tsx`), about, banner, products, articles, questions
+- `apps/web/src/modules/landing`: the headings of the home page
 - `apps/web/src/modules/inquiries`: the contact page
 - `apps/web/src/modules/site-chrome/footer.comp.server.tsx`: the links of the footer
 
@@ -98,7 +94,7 @@ In GitHub run the workflow "Mirror Base Images" once by hand: the images are bui
 
 Follow [V2-RELEASE.md](./V2-RELEASE.md) with an empty database. The levels of the seed:
 
-- `essential`: settings, menu, shipping methods and the home page. For every real shop.
+- `essential`: settings, shipping methods and the home page. For every real shop.
 - `catalog`: 27 sample products, their categories, tags and brands, and 6 articles. Only to look at a full shop; leave it out when the shop enters its own products.
 - `demo`: `catalog` with customers and orders. Only for development; it refuses to run in production.
 

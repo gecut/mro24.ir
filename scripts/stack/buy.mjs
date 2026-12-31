@@ -57,7 +57,7 @@ if (process.env.BUY_STAFF && detail.status === "paid") {
     log("staff", status, r.status, r.ok ? "" : (await r.text()).slice(0, 300));
   }
   const last = await rpc("orders/detail", { orderId: order.id });
-  log("order at the end", last.status, "pickup", last.isPickup, "address", last.address === null ? "none" : last.address.city, "receipt", (await rpc("orders/receipt", { orderId: order.id })).address === null ? "without address" : "with address");
+  log("order at the end", last.status, "pickup", last.isPickup, "address", last.address === null ? "none" : last.address.city);
 }
 if (process.env.BUY_STATE) {
   const { writeFileSync } = await import("node:fs");
