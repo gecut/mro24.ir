@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 
+import { cn } from "@heroui/styles";
 import Link from "next/link";
 import { Fragment } from "react";
 
 import { catalogResultsHref, formatNumber } from "@/shared/lib";
-import { CmsRichText, CodeText } from "@/shared/ui";
+import { CodeText } from "@/shared/ui";
 
 import type { AwaitedProduct } from "./awaited.types";
 
@@ -45,9 +46,8 @@ function TagLinks({ tags }: TagLinksProps) {
 }
 
 /**
- * The reading half of the page: the description beside the specifications and the care guide.
- * No tabs and no cards: titled sections in open space, on the same twelve columns as the
- * gallery and buy column above. Every value comes from the product or the store settings.
+ * What there is to look up: the code, the brand, the tags, and the advice of the shop. Every value comes from the product or
+ * the store settings.
  */
 export function ProductDetails({ careGuide, product }: ProductDetailsProps) {
   const skus = product.variants.map((variant) => variant.sku).filter(Boolean);
@@ -55,24 +55,11 @@ export function ProductDetails({ careGuide, product }: ProductDetailsProps) {
   const foldedTags = product.tags.slice(visibleTagCount);
 
   return (
-    <div className="mt-section gap-block grid items-start lg:grid-cols-12">
-      {product.description ? (
-        <section aria-labelledby="product-description-title" className="min-w-0 lg:col-span-6">
-          <h2 className="type-section-title text-foreground" id="product-description-title">
-            توضیحات
-          </h2>
-          <div className="rich-text text-foreground type-body mt-4 max-w-prose *:first:mt-0 overflow-x-auto wrap-anywhere">
-            <CmsRichText data={product.description} />
-          </div>
-        </section>
-      ) : null}
-
-      <div className="gap-block grid min-w-0 lg:col-span-6">
-        <section aria-labelledby="product-specs-title">
-          <h2 className="type-section-title text-foreground" id="product-specs-title">
-            مشخصات
-          </h2>
-          {/* Flat language: space separates the rows, not hairlines. */}
+    <div className={cn("mt-6 grid items-start gap-6", careGuide.length > 0 && "lg:grid-cols-2")}>
+      <section aria-labelledby="product-specs-title" className="bg-surface-secondary rounded-surface p-5 lg:p-8">
+        <h2 className="type-section-title text-foreground" id="product-specs-title">
+          مشخصات
+        </h2>
           <dl className="type-body mt-4 grid gap-3">
             {product.brand ? (
               <SpecRow label="برند">
@@ -117,19 +104,18 @@ export function ProductDetails({ careGuide, product }: ProductDetailsProps) {
           </dl>
         </section>
 
-        {careGuide.length > 0 ? (
-          <section aria-labelledby="product-care-title">
-            <h2 className="type-section-title text-foreground" id="product-care-title">
-              سایز و نگهداری
-            </h2>
-            <div className="text-muted type-body mt-4 grid max-w-prose gap-3">
-              {careGuide.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
-              ))}
-            </div>
-          </section>
-        ) : null}
-      </div>
+      {careGuide.length > 0 ? (
+        <section aria-labelledby="product-care-title" className="bg-surface-secondary rounded-surface p-5 lg:p-8">
+          <h2 className="type-section-title text-foreground" id="product-care-title">
+            نگهداری
+          </h2>
+          <div className="text-muted type-body mt-4 grid max-w-prose gap-3">
+            {careGuide.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

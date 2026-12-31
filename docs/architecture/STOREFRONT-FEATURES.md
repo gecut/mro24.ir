@@ -126,7 +126,6 @@ Some features need a place in the page, and nothing fails when it is missing:
 |  | `product-view.feature.client.ts` | `useProductView` | opens a product page, which counts one view |
 |  | `quick-view.feature.client.ts` | `useQuickView` | looks at a product in a sheet over the list, with the price and stock of now; `useProductPurchase` sells it |
 |  | `search.feature.client.ts` | `useCatalogSearch` | searches inside a category and clears the search |
-|  | `sort.feature.client.ts` | `useCatalogSort` | chooses the order of the list in the phone sheet |
 |  | `stock-alert.feature.client.ts` | `useStockAlert` | asks for a message when a sold-out model is back, or cancels it; a guest signs in first |
 | `checkout` | `panel.feature.client.ts` | `useCheckoutPanel` | chooses the address or adds one without leaving, and the way of sending, writes a note for the courier, applies, changes or takes off a discount code, sees the amounts and pays once; after the way back from the gateway pays the same order, also when the cart is empty by then |
 |  | `purchase-event.feature.client.ts` | `usePurchaseEvent` | has a paid order counted once in the statistics on the payment result page |

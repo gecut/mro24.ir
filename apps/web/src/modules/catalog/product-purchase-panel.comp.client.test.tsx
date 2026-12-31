@@ -83,7 +83,6 @@ test("the first variant to buy is chosen, not a sold-out one before it", () => {
 
   assert.deepEqual(checkedRadioValues(html), ["21"]);
   assert.match(html, /افزودن به سبد/);
-  assert.match(html, /data-mobile-purchase-bar/);
 });
 
 test("with everything sold out a variant can still be chosen and asked for, and nothing sells", () => {
@@ -91,7 +90,9 @@ test("with everything sold out a variant can still be chosen and asked for, and 
 
   assert.deepEqual(checkedRadioValues(html), ["20"]);
   assert.match(html, /موجود شد خبرم کن/);
-  assert.doesNotMatch(html, /افزودن به سبد|data-mobile-purchase-bar/);
+  assert.match(html, /رزرو نمی‌کند/);
+  assert.match(html, /افزودن به علاقه‌مندی/);
+  assert.doesNotMatch(html, /افزودن به سبد/);
 });
 
 test("the back-in-stock request is hidden when the shop does not offer it", () => {

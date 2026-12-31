@@ -68,6 +68,15 @@ export function Pagination(props: PaginationProps) {
   );
 }
 
+/** A square of the control height; the page on the screen is filled with the accent. */
+function pageClass(isCurrent: boolean): string {
+  return buttonVariants({
+    className: isCurrent ? "tabular-nums" : "bg-surface-secondary tabular-nums",
+    isIconOnly: true,
+    variant: isCurrent ? "primary" : "ghost",
+  });
+}
+
 function PageGap() {
   return <span className="text-muted px-1">…</span>;
 }
@@ -104,11 +113,7 @@ function PaginationLinks({
         aria-current={isCurrent ? "page" : undefined}
         aria-disabled={isDisabled || undefined}
         aria-label={label}
-        className={buttonVariants({
-          isIconOnly: true,
-          size: "sm",
-          variant: isCurrent ? "primary" : "outline",
-        })}
+        className={pageClass(isCurrent)}
         href={hrefFor(page)}
         onClick={clickHandler?.(page)}
       >
@@ -129,11 +134,7 @@ function PaginationLinks({
       <span
         aria-disabled="true"
         aria-label={label}
-        className={buttonVariants({
-          isIconOnly: true,
-          size: "sm",
-          variant: "outline",
-        })}
+        className={cn(pageClass(false), "opacity-40")}
         role="link"
       >
         {content}
@@ -184,10 +185,9 @@ function PaginationButtons({
       <Button
         aria-label={previousLabel}
         isDisabled={isDisabled || currentPage <= 1}
+        className={pageClass(false)}
         isIconOnly
         onPress={() => onPageChange(currentPage - 1)}
-        size="sm"
-        variant="outline"
       >
         <AltArrowRight className="size-5" />
       </Button>
@@ -200,10 +200,10 @@ function PaginationButtons({
             aria-current={page === currentPage ? "page" : undefined}
             aria-label={pageLabel(page)}
             isDisabled={isDisabled}
+            className={pageClass(page === currentPage)}
             isIconOnly
             onPress={() => onPageChange(page)}
-            size="sm"
-            variant={page === currentPage ? "primary" : "outline"}
+            variant={page === currentPage ? "primary" : "ghost"}
           >
             {formatNumber(page)}
           </Button>
@@ -212,10 +212,9 @@ function PaginationButtons({
       <Button
         aria-label={nextLabel}
         isDisabled={isDisabled || currentPage >= totalPages}
+        className={pageClass(false)}
         isIconOnly
         onPress={() => onPageChange(currentPage + 1)}
-        size="sm"
-        variant="outline"
       >
         <AltArrowLeft className="size-5" />
       </Button>

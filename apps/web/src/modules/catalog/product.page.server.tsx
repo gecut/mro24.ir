@@ -1,12 +1,14 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Fragment, Suspense } from "react";
+import { Suspense } from "react";
 
 import { getSiteChrome } from "@/modules/content/server";
 import { ProductReviews } from "@/modules/reviews";
 import { loadProductReviews } from "@/modules/reviews/server";
-import { Breadcrumbs } from "@/shared/ui";
+import { Breadcrumbs, CmsRichText } from "@/shared/ui";
 
+import { ProductBadge } from "./_product-badge.comp.client";
+import { ProductChips } from "./_product-chips.comp";
+import { ProductFacts } from "./_product-facts.comp";
 import { ProductView } from "./_product-view.comp.client";
 import { ProductPageSkeleton } from "./_product.skeleton";
 import { RelatedProducts } from "./_related-products.comp";
@@ -56,41 +58,36 @@ async function ProductContent({ params }: ProductPageProps) {
           ]}
         />
 
-        {/* The gallery takes about 40% of the row, capped at max-w-xl so it never dominates a wide */}
-        {/* screen; the buy column is a filled card beside it (owner decision 2026-12-08). */}
-        <div className="gap-block grid items-start lg:grid-cols-12">
-          <div className="mx-auto w-full max-w-xl min-w-0 lg:sticky lg:top-header-sticky lg:col-span-5 lg:mx-0">
+        <div className="bg-surface-secondary rounded-surface grid items-start gap-5 p-4 lg:grid-cols-12 lg:gap-8 lg:p-5">
+          <div className="min-w-0 lg:col-span-5">
             <ProductGallery
               key={String(product.id)}
+              badge={<ProductBadge product={product} />}
               gallery={product.gallery}
               title={product.title}
             />
           </div>
 
-          {/* tone-on-soft lifts the chips, stepper and tier track to white on the grey card. */}
-          <div className="bg-surface-secondary rounded-surface min-w-0 lg:col-span-7">
-            <div className="tone-on-soft grid gap-6 p-5 lg:p-8">
-              <header className="grid gap-2">
-                <h1 className="type-section-title lg:type-page-title text-foreground wrap-anywhere">
-                  {product.title}
-                </h1>
-                {product.categories.length > 0 ? (
-                  <p className="text-muted type-caption">
-                    {product.categories.map((item, index) => (
-                      <Fragment key={String(item.id)}>
-                        {index > 0 ? "، " : null}
-                        <Link
-                          className="pointer-fine:hover:text-foreground duration-fast ease-standard transition-colors"
-                          href={`/shop/c/${item.slug}`}
-                        >
-                          {item.title}
-                        </Link>
-                      </Fragment>
-                    ))}
-                  </p>
-                ) : null}
-              </header>
-
+          <div className="grid min-w-0 gap-4 lg:col-span-7">
+            <header className="grid gap-3">
+              <ProductChips product={product} />
+              <h1 className="type-section-title lg:type-page-title text-foreground text-balance wrap-anywhere">
+                {product.title}
+              </h1>
+            </header>
+            {product.description ? (
+              <section aria-labelledby="product-description-title" className="bg-surface rounded-card p-4">
+                <h2 className="type-label" id="product-description-title">توضیحات محصول</h2>
+                <div className="rich-text type-body text-muted mt-1.5 max-w-prose overflow-x-auto wrap-anywhere *:first:mt-0">
+                  <CmsRichText data={product.description} />
+                </div>
+              </section>
+            ) : null}
+            <div className="bg-surface rounded-card p-3">
+              <ProductFacts className="bg-surface-secondary" product={product} />
+            </div>
+            {/* tone-on-soft lifts the chips and the tier track to white on the grey panel. */}
+            <div className="tone-on-soft">
               <ProductPurchasePanel
                 key={String(product.id)}
                 notes={chrome.productPage.purchaseNotes}
@@ -105,8 +102,7 @@ async function ProductContent({ params }: ProductPageProps) {
           product={product}
         />
 
-        {/* Reviews share the reading column of the description. */}
-        <div className="mt-section lg:w-1/2">
+        <div className="bg-surface-secondary rounded-surface mt-6 p-5 lg:p-8">
           <ProductReviews
             key={String(product.id)}
             initial={reviews}
@@ -114,7 +110,6 @@ async function ProductContent({ params }: ProductPageProps) {
           />
         </div>
 
-        {/* Related Products */}
         <RelatedProducts category={category} products={related} />
       </div>
     </article>

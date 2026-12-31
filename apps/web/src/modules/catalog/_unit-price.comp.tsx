@@ -8,7 +8,7 @@ import type { UnitPrice as UnitPriceProps } from "./_purchase-state.util";
 type SavingProps = { percent: number; pricingSource: UnitPriceProps["pricingSource"] };
 
 /**
- * A sale is a moment, so it takes the event tone; a quantity price is always there and stays in the brand colour. The
+ * A sale takes the red of every discount; a quantity price is always there and stays in the brand colour. The
  * number stands alone beside the struck price: with a word the line wraps on a phone, and the stepper under it moves
  * while the customer presses it.
  */
@@ -16,7 +16,7 @@ function Saving({ percent, pricingSource }: SavingProps) {
   return match(pricingSource)
     .with("base", () => null)
     .with("sale", () => (
-      <span className="tone-event rounded-soft-sm type-label px-2 py-0.5 font-semibold">
+      <span className="tone-sale rounded-soft-sm type-label px-2 py-0.5 font-semibold">
         {formatNumber(percent)}٪<span className="sr-only"> تخفیف</span>
       </span>
     ))

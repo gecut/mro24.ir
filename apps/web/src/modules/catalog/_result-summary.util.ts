@@ -23,7 +23,7 @@ export function resultSummary({
   stops,
   totalItems,
 }: ResultSummaryInput): ResultSummary {
-  const count = `${formatNumber(totalItems)} مدل${categoryTitle ? ` ${categoryTitle}` : ""}`;
+  const count = `${formatNumber(totalItems)} کالا${categoryTitle ? ` ${categoryTitle}` : ""}`;
 
   if (stops.length === 0) return { count, detail: null };
 

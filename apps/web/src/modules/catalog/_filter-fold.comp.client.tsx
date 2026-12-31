@@ -2,26 +2,26 @@
 
 import type { ReactNode } from "react";
 
+import { cn } from "@heroui/styles";
 import { AltArrowDown } from "@solar-icons/react-perf/category/arrows/Linear";
 import { useId, useState } from "react";
 import { Button } from "react-aria-components";
 
 import { formatNumber } from "@/shared/lib";
 
+import { type FilterGround, filterRestClass } from "./_filter-chip-look.constants";
+
 type FilterFoldProps = {
   children: ReactNode;
   /** How many choices inside are selected; shown on the row so a closed fold still says what it holds. */
   count?: number;
   defaultOpen?: boolean;
+  ground: FilterGround;
   label: string;
 };
 
-/**
- * A filter row that folds its choices away (owner decision 2026-12-08/09): the row names the group,
- * or the current choice, and opens only when the visitor asks. Shared by the category tree and the
- * feature groups, in the navy desktop panel and the white mobile sheet alike.
- */
-export function FilterFold({ children, count = 0, defaultOpen = false, label }: FilterFoldProps) {
+/** A filter row that folds its choices away: the row names the group and opens only when the visitor asks. */
+export function FilterFold({ children, count = 0, defaultOpen = false, ground, label }: FilterFoldProps) {
   const [isOpen, setOpen] = useState(defaultOpen);
   const panelId = useId();
 
@@ -30,7 +30,7 @@ export function FilterFold({ children, count = 0, defaultOpen = false, label }: 
       <Button
         aria-controls={panelId}
         aria-expanded={isOpen}
-        className="group/fold bg-surface-secondary pointer-fine:hover:bg-surface-tertiary min-h-control-sm rounded-soft type-body duration-fast data-focus-visible:outline-focus flex w-full cursor-pointer items-center justify-between gap-3 px-3 text-start font-semibold transition-colors outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2"
+        className={cn("group/fold min-h-control-sm rounded-soft type-body duration-fast data-focus-visible:outline-focus flex w-full cursor-pointer items-center justify-between gap-3 px-3 text-start font-semibold transition-colors outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2", filterRestClass[ground])}
         onPress={() => setOpen((open) => !open)}
       >
         <span className="flex min-w-0 items-center gap-2">

@@ -8,7 +8,7 @@ const stops = [{ quantity: 6 }, { quantity: 12 }, { quantity: 24 }];
 test("the whole shop at a single unit names the count and the base price", () => {
   assert.deepEqual(
     resultSummary({ categoryTitle: null, quantity: 1, stops, totalItems: 60 }),
-    { count: "۶۰ مدل", detail: "قیمت تکی" },
+    { count: "۶۰ کالا", detail: "قیمت تکی" },
   );
 });
 
@@ -20,7 +20,7 @@ test("a category and a quantity stop join the count", () => {
       stops,
       totalItems: 60,
     }),
-    { count: "۶۰ مدل کلاه", detail: "قیمت برای ۲۴+ عدد" },
+    { count: "۶۰ کالا کلاه", detail: "قیمت برای ۲۴+ عدد" },
   );
 });
 

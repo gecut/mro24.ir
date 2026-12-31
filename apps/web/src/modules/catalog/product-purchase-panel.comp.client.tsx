@@ -3,15 +3,11 @@
 import { CheckCircle } from "@solar-icons/react-perf/category/ui/Linear";
 import { useRef } from "react";
 
-import { StatusMessage } from "@/shared/ui";
-
 import type { AwaitedProduct } from "./awaited.types";
 
-import { MobilePurchaseBar } from "./_mobile-purchase-bar.comp.client";
 import { OutOfStock } from "./_out-of-stock.comp.client";
-import { ProductActions } from "./_product-actions.comp.client";
-import { PurchaseSummary } from "./_purchase-summary.comp.client";
-import { SoldOutVariant } from "./_sold-out-variant.comp.client";
+import { PurchaseBox } from "./_purchase-box.comp.client";
+import { StockAlert } from "./_stock-alert.comp.client";
 import { TierRuler } from "./_tier-ruler.comp.client";
 import { VariantSelector } from "./_variant-selector.comp.client";
 import { useProductPurchase } from "./product-purchase.feature.client";
@@ -46,12 +42,12 @@ export function ProductPurchasePanel({
   product,
 }: ProductPurchasePanelProps) {
   const sectionRef = useRef<HTMLElement>(null);
-  const purchase = useProductPurchase(product);
+  const purchase = useProductPurchase(product, { isQuiet: true });
 
   if (!purchase)
     return <OutOfStock productId={product.id} />;
 
-  const { add, cart, checkout, isLowStock, isSoldOut, notice, offersStockAlert, prices, quantity, readStock, variants } = purchase;
+  const { offersStockAlert, prices, quantity, readStock, variants } = purchase;
 
   /** Loads the page again with the purchase block. The focus waits on the section, because the pressed button goes away. */
   function showStock() {
@@ -60,79 +56,26 @@ export function ProductPurchasePanel({
   }
 
   return (
-    // The reading order follows how the price is set (owner decision 2026-12-08): first the
-    // quantity tier that fixes the unit price, then the model, then one block with the unit price
-    // and the total beside the stepper and the add button.
-    <section ref={sectionRef} aria-label="انتخاب مدل و خرید" className="grid gap-6 outline-none" tabIndex={-1}>
+    // The order follows how the price is set: the model, then the count that fixes the unit price, then the price and the button.
+    <section ref={sectionRef} aria-label="انتخاب مدل و خرید" className="grid gap-4 outline-none" tabIndex={-1}>
+      {variants.offered.length > 1 ? (
+        <VariantSelector
+          haveOnePrice={variants.haveOnePrice}
+          onSelect={variants.select}
+          selected={variants.selected}
+          variants={variants.offered}
+        />
+      ) : null}
       <TierRuler
         onQuantityChange={(next) => void quantity.change(next)}
         stops={prices.stops}
       />
-
-      <VariantSelector
-        haveOnePrice={variants.haveOnePrice}
-        onSelect={variants.select}
-        selected={variants.selected}
-        variants={variants.offered}
-      />
-
-      <div className="grid gap-4">
-        {isSoldOut ? (
-          <SoldOutVariant
-            offersAlert={offersStockAlert}
-            onInStock={showStock}
-            price={prices.unit}
-            productId={product.id}
-            saleEnd={prices.saleEnd}
-            variantId={variants.selected.id}
-          />
-        ) : (
-          <PurchaseSummary
-            currentQuantity={quantity.value}
-            inCartQuantity={cart.quantity}
-            isItemPending={cart.isPending}
-            isLowStock={isLowStock}
-            lineTotal={prices.lineTotal}
-            max={quantity.max}
-            onOpenCart={cart.open}
-            onQuantityChange={(next) => void quantity.change(next)}
-            onRemove={() => void cart.remove()}
-            price={prices.unit}
-            saleEnd={prices.saleEnd}
-          >
-            <ProductActions
-              {...(cart.quantity > 0
-                ? { checkout, mode: "in-cart" }
-                : { isAdding: add.isPending, mode: "add", onAdd: () => void add.run() })}
-              productId={product.id}
-              purchaseMessage={
-                notice ? (
-                  <StatusMessage tone={notice.tone}>
-                    {notice.text}
-                  </StatusMessage>
-                ) : null
-              }
-            />
-          </PurchaseSummary>
-        )}
-
-        <PurchaseNotes notes={notes} />
-      </div>
-
-      {isSoldOut ? null : (
-        <MobilePurchaseBar
-          checkout={checkout}
-          inCartQuantity={cart.quantity}
-          isItemPending={cart.isPending}
-          lineTotal={prices.lineTotal}
-          max={quantity.max}
-          onAdd={() => void add.run()}
-          onQuantityChange={(next) => void quantity.change(next)}
-          onRemove={() => void cart.remove()}
-          pending={add.isPending}
-          productTitle={product.title}
-        />
-      )}
+      {/* Keyed by the variant: a message about one variant never stays under another. */}
+      {offersStockAlert ? (
+        <StockAlert key={String(variants.selected.id)} onInStock={showStock} variantId={variants.selected.id} />
+      ) : null}
+      <PurchaseBox productId={product.id} purchase={purchase} />
+      <PurchaseNotes notes={notes} />
     </section>
   );
 }
