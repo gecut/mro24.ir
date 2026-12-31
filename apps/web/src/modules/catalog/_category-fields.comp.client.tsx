@@ -1,15 +1,17 @@
 "use client";
 
-import { Label, Radio, RadioGroup } from "@heroui/react";
+import { Radio, RadioGroup } from "@heroui/react";
+import { cn } from "@heroui/styles";
 
 import { categoryTree } from "@/shared/lib";
 
 import type { AwaitedCatalogFacets } from "./awaited.types";
 
-import { FilterFold } from "./_filter-fold.comp.client";
+import { filterChipClass, type FilterGround, filterRestClass, filterRowClass } from "./_filter-chip-look.constants";
 
 type CatalogCategoryFieldsProps = {
   categories: AwaitedCatalogFacets["categories"];
+  ground: FilterGround;
   onChange: (category: null | string) => void;
   /** The selected category slug; null is the whole shop. */
   value: null | string;
@@ -19,65 +21,46 @@ type CatalogCategoryFieldsProps = {
 const allValue = "";
 
 /**
- * The category filter beside price and features (owner decision 2026-12-08): one choice from the
- * two-level tree. A parent lists its children indented under it, so «کیف» and
- * «کوله‌پشتی» read as one family. The tree is folded by default and opens only when the
- * visitor asks; the folded row names the current choice.
+ * One choice from the two-level tree of categories. The families are always there; the children of a family come up in a
+ * second row when the family or one of its children is chosen.
  */
-export function CatalogCategoryFields({ categories, onChange, value }: CatalogCategoryFieldsProps) {
+export function CatalogCategoryFields({ categories, ground, onChange, value }: CatalogCategoryFieldsProps) {
   if (categories.length === 0) return null;
 
-  const tree = categoryTree(categories);
-  const current = categories.find((category) => category.slug === value)?.title ?? "همهٔ دسته‌ها";
+  const families = categoryTree(categories);
+  const chosen = families.find(({ children, slug }) => slug === value || children.some((child) => child.slug === value));
 
-  return (
-    <FilterFold label={current}>
-      <CategoryTree onChange={onChange} tree={tree} value={value} />
-    </FilterFold>
-  );
-}
-
-function CategoryTree({
-  onChange,
-  tree,
-  value,
-}: Pick<CatalogCategoryFieldsProps, "onChange" | "value"> & {
-  tree: ReturnType<typeof categoryTree<CatalogCategoryFieldsProps["categories"][number]>>;
-}) {
   return (
     <RadioGroup
       aria-label="دسته‌بندی"
-      className="gap-1"
+      className="gap-2"
       data-base-ui-swipe-ignore
       // No name: Next.js keeps an older listing hidden in the document, and radios of one name share one choice.
       onChange={(next) => onChange(next === allValue ? null : next)}
       value={value ?? allValue}
     >
-      <CategoryRadio label="همهٔ دسته‌ها" value={allValue} />
-      {tree.map((parent) => (
-        <div key={parent.slug} className="flex flex-col gap-1">
-          <CategoryRadio label={parent.title} strong value={parent.slug} />
-          {parent.children.length > 0 ? (
-            <div className="flex flex-col gap-1 ps-7">
-              {parent.children.map((child) => (
-                <CategoryRadio key={child.slug} label={child.title} value={child.slug} />
-              ))}
-            </div>
-          ) : null}
+      <div className={filterRowClass[ground]}>
+        <CategoryChip ground={ground} label="همه دسته‌بندی‌ها" value={allValue} />
+        {families.map((family) => (
+          <CategoryChip key={family.slug} ground={ground} label={family.title} value={family.slug} />
+        ))}
+      </div>
+      {chosen && chosen.children.length > 0 ? (
+        <div aria-label={`دسته‌های ${chosen.title}`} className={filterRowClass[ground]} role="group">
+          {chosen.children.map((child) => (
+            <CategoryChip key={child.slug} ground={ground} label={child.title} value={child.slug} />
+          ))}
         </div>
-      ))}
+      ) : null}
     </RadioGroup>
   );
 }
 
-function CategoryRadio({ label, strong = false, value }: { label: string; strong?: boolean; value: string }) {
+function CategoryChip({ ground, label, value }: { ground: FilterGround; label: string; value: string }) {
   return (
-    <Radio value={value}>
-      <Radio.Content className="min-h-control-sm w-full">
-        <Radio.Control>
-          <Radio.Indicator />
-        </Radio.Control>
-        <Label className={strong ? "font-semibold" : undefined}>{label}</Label>
+    <Radio className="m-0" value={value}>
+      <Radio.Content className={cn(filterChipClass, filterRestClass[ground])}>
+        <span className="wrap-anywhere">{label}</span>
       </Radio.Content>
     </Radio>
   );

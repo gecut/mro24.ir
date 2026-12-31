@@ -1,6 +1,7 @@
 "use client";
 
 import { Label, Slider } from "@heroui/react";
+import { cn } from "@heroui/styles";
 
 import { formatNumber } from "@/shared/lib";
 import { FormNumberInput, TextButton, TomanIcon } from "@/shared/ui";
@@ -15,7 +16,8 @@ type CatalogPriceFieldProps = {
   minimumPrice?: number | null;
   maximumPrice?: number | null;
   onChange?: (range: PriceRange) => void;
-  hideHeader?: boolean;
+  /** For the two fields, when their usual grey stands on a grey ground. */
+  fieldClassName?: string;
 };
 
 export function CatalogPriceField({
@@ -24,7 +26,7 @@ export function CatalogPriceField({
   maximumPrice,
   minimumPrice,
   onChange = () => undefined,
-  hideHeader = false,
+  fieldClassName,
 }: CatalogPriceFieldProps) {
   const { isAvailable, isChosen, maximum, minimum, reset, slider } = useCatalogPriceRange({
     maximumAvailablePrice,
@@ -36,24 +38,22 @@ export function CatalogPriceField({
 
   return (
     <div className="grid gap-3" data-base-ui-swipe-ignore>
-      {!hideHeader ? (
-        <div className="flex items-center justify-between gap-3">
-          <Label className="type-label text-foreground inline-flex items-center gap-1.5">
-            <span>بازه قیمت</span>
-            <span className="sr-only">(به تومان)</span>
-            <TomanIcon className="text-muted size-3.5" />
-          </Label>
-          {isChosen ? (
-            <TextButton
-              className="type-caption text-muted hover:text-accent cursor-pointer transition-colors"
-              onPress={reset}
-              type="button"
-            >
-              ریست قیمت
-            </TextButton>
-          ) : null}
-        </div>
-      ) : null}
+      <div className="flex items-center justify-between gap-3">
+        <Label className="type-label text-foreground inline-flex items-center gap-1.5">
+          <span>بازه قیمت</span>
+          <span className="sr-only">(به تومان)</span>
+          <TomanIcon className="text-muted size-3.5" />
+        </Label>
+        {isChosen ? (
+          <TextButton
+            className="type-caption text-muted hover:text-accent cursor-pointer transition-colors"
+            onPress={reset}
+            type="button"
+          >
+            پاک کردن قیمت
+          </TextButton>
+        ) : null}
+      </div>
 
       <div className="grid grid-cols-2 gap-2.5">
         <div className="flex flex-col gap-1.5">
@@ -64,7 +64,7 @@ export function CatalogPriceField({
           </span>
           <FormNumberInput
             aria-label="حداقل قیمت به تومان"
-            className="h-control-sm type-label w-full px-3 font-semibold tabular-nums"
+            className={cn("h-control-sm type-label w-full px-3 tabular-nums", fieldClassName)}
             onBlur={minimum.apply}
             onChange={(e) => minimum.setText(e.target.value)}
             onKeyDown={(e) => {
@@ -82,7 +82,7 @@ export function CatalogPriceField({
           </span>
           <FormNumberInput
             aria-label="حداکثر قیمت به تومان"
-            className="h-control-sm type-label w-full px-3 font-semibold tabular-nums"
+            className={cn("h-control-sm type-label w-full px-3 tabular-nums", fieldClassName)}
             onBlur={maximum.apply}
             onChange={(e) => maximum.setText(e.target.value)}
             onKeyDown={(e) => {

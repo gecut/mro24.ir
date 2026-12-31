@@ -59,7 +59,7 @@ export async function ListingPage({ applied, isResults = false }: ListingPagePro
         ) : null}
         <CatalogActiveFilters />
         <CatalogResults>
-          <div className="@container pt-6">
+          <div className="@container pt-4">
             <ProductGrid
               empty={<CatalogEmptyResults />}
               products={catalog.items}

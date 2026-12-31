@@ -33,7 +33,7 @@ export function ListingLayout({ children }: { children: ReactNode }) {
         <Suspense fallback={<ListingHeadingSkeleton />}>
           <Heading />
         </Suspense>
-        <div className="mt-8 grid items-start gap-x-12 gap-y-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
           <Suspense fallback={<ListingPanelSkeleton />}>
             <Panel />
           </Suspense>

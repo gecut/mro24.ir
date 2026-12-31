@@ -17,7 +17,7 @@ export function RelatedProducts({ category, products }: RelatedProductsProps) {
   return (
     <section
       aria-labelledby="related-products-title"
-      className="mt-section grid gap-6"
+      className="mt-section grid gap-4"
     >
       <SectionHeader
         actions={
@@ -29,13 +29,13 @@ export function RelatedProducts({ category, products }: RelatedProductsProps) {
           </Link>
         }
         id="related-products-title"
-        title="محصولات مرتبط"
+        title="محصولات مشابه"
       />
-      <ul className="-mx-6 flex snap-x snap-proximity scroll-px-6 gap-4 overflow-x-auto px-6 pb-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:px-0 xl:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         {products.map((product) => (
           <li
             key={String(product.id)}
-            className="carousel-slide-width relative max-w-80 min-w-0 shrink-0 snap-start sm:w-auto sm:max-w-none"
+            className="min-w-0"
           >
             <ProductCard product={product} titleAs="h3" />
           </li>

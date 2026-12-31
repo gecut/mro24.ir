@@ -1,14 +1,16 @@
 "use client";
 
+import { BRAND_NAME } from "@/shared/lib";
 import { Breadcrumbs } from "@/shared/ui";
 
 import type { AwaitedCatalogFacets } from "./awaited.types";
 
 import { AddressState } from "./_address-state.provider.client";
+import { CategoryStrip } from "./_category-strip.comp";
 
 type ListingHeadingProps = { categories: AwaitedCatalogFacets["categories"] };
 
-/** Where the visitor is. The categories moved into the filters (owner decision 2026-12-08), so it is the path and the title. */
+/** Where the visitor is: the path, the name of the listing and the families of the shop. */
 export function ListingHeading({ categories }: ListingHeadingProps) {
   return (
     <AddressState>
@@ -24,17 +26,11 @@ export function ListingHeading({ categories }: ListingHeadingProps) {
                   : [{ href: "/", label: "خانه" }, { label: "فروشگاه" }]
               }
             />
-            {/* The whole shop's name repeats the navigation, so it stays for SEO and screen readers only; a category's name says where the visitor is. */}
-            {category ? (
-              <>
-                <h1 className="type-section-title mt-3 font-semibold text-balance wrap-anywhere">{category.title}</h1>
-                {category.description ? (
-                  <p className="text-muted type-caption mt-1 max-w-xl">{category.description}</p>
-                ) : null}
-              </>
-            ) : (
-              <h1 className="sr-only">همه محصولات</h1>
-            )}
+            <h1 className="type-section-title lg:type-page-title mt-4 text-balance wrap-anywhere">{category?.title ?? `محصولات ${BRAND_NAME}`}</h1>
+            {category?.description ? (
+              <p className="text-muted type-body mt-1 max-w-xl">{category.description}</p>
+            ) : null}
+            <CategoryStrip categories={categories} current={applied.category} />
           </header>
         );
       }}

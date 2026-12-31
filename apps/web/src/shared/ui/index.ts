@@ -3,6 +3,7 @@ export type { BreadcrumbItem } from "./breadcrumbs.comp";
 export { Breadcrumbs } from "./breadcrumbs.comp";
 export { BreadcrumbsSkeleton } from "./breadcrumbs.skeleton";
 export { CardPrice } from "./card-price.comp.client";
+export { CategoryTile } from "./category-tile.comp";
 export type { MediaLike } from "./cdn-image.comp.client";
 export { CdnImage } from "./cdn-image.comp.client";
 export { CLOSE_LABEL, CLOSE_MENU_LABEL } from "./close-labels.constants";

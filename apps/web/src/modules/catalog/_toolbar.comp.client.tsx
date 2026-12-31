@@ -1,20 +1,13 @@
 "use client";
 
-import { Button } from "@heroui/react";
-
 import { resultSummary } from "./_result-summary.util";
-import { catalogSortOptions } from "./_sort-options.constants";
-import {
-  useCatalogCommands,
-  useCatalogData,
-  useCatalogStatus,
-} from "./listing.feature.client";
+import { CatalogSortButtons } from "./_sort-buttons.comp.client";
+import { useCatalogData, useCatalogStatus } from "./listing.feature.client";
 
-/** The results head: the count, summarising the quantity and category steps above, on the start side; sort as chips on the end side. It shares its height with the filter column head; space, not a hairline, sets it off from the grid. */
+/** The head of the results: how many products there are, and from `lg` the order of the list. A phone has the order in its filter panel. */
 export function CatalogToolbar() {
   const { facets, quantityOptions, totalItems } = useCatalogData();
   const { filters } = useCatalogStatus();
-  const { commit } = useCatalogCommands();
   const summary = resultSummary({
     categoryTitle:
       facets.categories.find((category) => category.slug === filters.category)
@@ -25,32 +18,16 @@ export function CatalogToolbar() {
   });
 
   return (
-    <div className="min-h-control flex items-center justify-between gap-3 pb-3">
-      <h2 className="type-body min-w-0 tabular-nums outline-none" data-focus-key="results" tabIndex={-1}>
-        <span className="font-semibold">{summary.count}</span>
+    <div className="lg:bg-surface-secondary lg:rounded-card flex items-center justify-between gap-3 lg:flex-row-reverse lg:p-3">
+      <h2 className="type-label min-w-0 tabular-nums outline-none" data-focus-key="results" tabIndex={-1}>
+        <span className="text-accent">{summary.count}</span>
         {summary.detail ? (
           <span className="text-muted"> · {summary.detail}</span>
         ) : null}
       </h2>
-      <nav
-        aria-label="مرتب‌سازی محصولات"
-        className="hidden shrink-0 items-center gap-1 lg:flex xl:gap-2"
-      >
-        <span className="text-muted type-caption me-2 hidden xl:inline">مرتب‌سازی:</span>
-        {catalogSortOptions.map((option) => (
-          <Button
-            key={option.value}
-            aria-pressed={filters.sort === option.value}
-            // The focus finds the same button in the next page of the listing (_navigation.provider.client.tsx).
-            data-focus-key={`sort:${option.value}`}
-            className="text-muted aria-pressed:bg-accent-soft aria-pressed:text-accent rounded-soft type-caption px-3 font-semibold xl:px-4"
-            onPress={() => commit({ type: "sort", sort: option.value })}
-            size="sm"
-            variant="ghost"
-          >
-            {option.label}
-          </Button>
-        ))}
+      <nav aria-label="مرتب‌سازی محصولات" className="hidden shrink-0 items-center gap-2 lg:flex">
+        <span className="text-muted type-label me-1 hidden xl:inline">مرتب‌سازی:</span>
+        <CatalogSortButtons className="min-h-control-sm px-3.5" />
       </nav>
     </div>
   );

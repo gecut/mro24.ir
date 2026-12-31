@@ -8,7 +8,6 @@ test("a sheet that closed stays mounted, so its exit completion can apply the ch
 });
 
 test("a sheet still owns the screen while a catalog sheet overlay is active", () => {
-  assert.equal(sheetLostToOtherOverlay("sort-sheet"), false);
   assert.equal(sheetLostToOtherOverlay("filter-sheet"), false);
 });
 

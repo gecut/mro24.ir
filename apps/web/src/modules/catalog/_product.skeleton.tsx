@@ -13,33 +13,19 @@ export function ProductPageSkeleton() {
       <div aria-hidden="true" className="motion-safe:animate-pulse">
         <BreadcrumbsSkeleton className="mb-6" />
 
-        {/* The same 5/7 split and grey buy card as the page */}
-        <div className="gap-block grid items-start lg:grid-cols-12">
-          <div className="mx-auto w-full max-w-xl min-w-0 lg:col-span-5 lg:mx-0">
-            <div className="bg-surface-secondary rounded-surface aspect-square" />
-          </div>
-
-          <div className="bg-surface-secondary rounded-surface grid min-w-0 gap-6 p-5 lg:col-span-7 lg:p-8">
-            <div className="grid gap-2">
-              <div className="type-section-title lg:type-page-title bg-surface rounded-card h-lh w-3/4" />
-              <div className="type-caption bg-surface rounded-soft-sm h-lh w-32" />
-            </div>
+        <div className="bg-surface-secondary rounded-surface grid items-start gap-5 p-4 lg:grid-cols-12 lg:gap-8 lg:p-5">
+          <div className="bg-accent/5 rounded-card aspect-4/3 lg:col-span-5" />
+          <div className="grid min-w-0 gap-4 lg:col-span-7">
             <div className="flex gap-2">
-              <div className="bg-surface min-h-control-sm w-28 rounded-full" />
-              <div className="bg-surface min-h-control-sm w-28 rounded-full" />
+              <div className="bg-surface rounded-soft h-8 w-24" />
+              <div className="bg-surface rounded-soft h-8 w-28" />
             </div>
-            <div className="grid gap-4">
-              <div className="bg-surface rounded-card h-28" />
-              <div className="bg-surface rounded-soft min-h-control-lg" />
-            </div>
+            <div className="type-section-title lg:type-page-title bg-surface rounded-soft h-lh w-3/4" />
+            <div className="bg-surface rounded-card h-36" />
+            <div className="bg-surface rounded-card h-32 sm:h-20" />
           </div>
         </div>
-
-        {/* Description skeleton */}
-        <div className="mt-section grid gap-3 lg:w-1/2">
-          <div className="bg-surface-secondary rounded-soft h-7 w-32" />
-          <div className="bg-surface-secondary rounded-card h-32" />
-        </div>
+        <div className="bg-surface-secondary rounded-surface mt-6 h-40" />
       </div>
     </div>
   );

@@ -9,9 +9,5 @@ import type { OverlayId } from "@/shared/ui";
 export function sheetLostToOtherOverlay(
   activeOverlay: OverlayId | null,
 ): boolean {
-  return (
-    activeOverlay !== null &&
-    activeOverlay !== "sort-sheet" &&
-    activeOverlay !== "filter-sheet"
-  );
+  return activeOverlay !== null && activeOverlay !== "filter-sheet";
 }

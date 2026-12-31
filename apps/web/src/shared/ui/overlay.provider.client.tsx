@@ -21,7 +21,6 @@ export type OverlayId =
   | "cart-drawer"
   | "filter-sheet"
   | "search"
-  | "sort-sheet"
   | (string & {});
 
 export type CloseOverlayOptions = {

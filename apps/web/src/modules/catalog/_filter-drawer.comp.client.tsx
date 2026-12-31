@@ -1,30 +1,17 @@
 "use client";
 
 import { Button } from "@heroui/react";
-import { type ReactNode, useRef } from "react";
+import { useRef } from "react";
 
 import { DrawerSheet } from "@/shared/ui";
 
 import type { CatalogDrawerProps } from "./_drawer.types";
 
-import { CatalogAvailabilityFields } from "./_availability-fields.comp.client";
-import { CatalogBrandFields } from "./_brand-fields.comp.client";
-import { CatalogCategoryFields } from "./_category-fields.comp.client";
 import { useCatalogDraft } from "./_filter-draft.provider.client";
-import { CatalogPriceField } from "./_price-field.comp.client";
-import { CatalogTagFields } from "./_tag-fields.comp.client";
+import { CatalogFilterFields } from "./_filter-fields.comp.client";
 import { useCatalogData } from "./listing.feature.client";
 
-function SheetCard({ children, title }: { children: ReactNode; title: string }) {
-  return (
-    <section className="form-card bg-surface-secondary rounded-card grid gap-3 p-4">
-      <h3 className="text-muted type-label">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
-/** Category, brand, availability, price and features in one sheet (owner decision 2026-12-08: no category rail above the grid). */
+/** Every filter in one sheet; nothing counts before the visitor asks for the results. */
 export function CatalogFilterDrawer({ close, open, finish }: CatalogDrawerProps) {
   const { facets } = useCatalogData();
   const { draft, offersSale, update, clear, apply } = useCatalogDraft();
@@ -40,7 +27,7 @@ export function CatalogFilterDrawer({ close, open, finish }: CatalogDrawerProps)
   return (
     <DrawerSheet
       footer={
-        <div className="gap-inline flex">
+        <div className="flex flex-row-reverse gap-2">
           <Button
             className="flex-1"
             onPress={() => {
@@ -51,7 +38,7 @@ export function CatalogFilterDrawer({ close, open, finish }: CatalogDrawerProps)
           >
             نمایش نتایج
           </Button>
-          <Button onPress={clear} variant="tertiary">
+          <Button className="bg-ink text-ink-foreground" onPress={clear} variant="ghost">
             پاک کردن
           </Button>
         </div>
@@ -61,56 +48,17 @@ export function CatalogFilterDrawer({ close, open, finish }: CatalogDrawerProps)
       }}
       onOpenChangeComplete={complete}
       open={open}
-      title="فیلترها"
+      title="فیلترهای فروشگاه"
     >
-      {/* Owner decision 2026-12-09: a white sheet, each section on a grey card with no lines. */}
-      <div className="grid gap-3">
-        {facets.categories.length > 0 ? (
-          <SheetCard title="دسته‌بندی">
-            <CatalogCategoryFields
-              categories={facets.categories}
-              onChange={(category) => update({ category })}
-              value={draft.category}
-            />
-          </SheetCard>
-        ) : null}
-        {facets.brands.length > 0 ? (
-          <SheetCard title="برند">
-            <CatalogBrandFields
-              brands={facets.brands}
-              onChange={(brand) => update({ brand })}
-              selectedBrands={draft.brand}
-            />
-          </SheetCard>
-        ) : null}
-        <SheetCard title="نمایش">
-          <CatalogAvailabilityFields
-            inStock={draft.inStock}
-            offersSale={offersSale}
-            onCard
-            onChange={update}
-            onSale={draft.onSale}
-          />
-        </SheetCard>
-        <SheetCard title="قیمت هر عدد (تومان)">
-          <CatalogPriceField
-            hideHeader
-            maximumAvailablePrice={facets.priceRange?.maximumPrice}
-            maximumPrice={draft.max}
-            minimumAvailablePrice={facets.priceRange?.minimumPrice}
-            minimumPrice={draft.min}
-            onChange={update}
-          />
-        </SheetCard>
-        <SheetCard title="ویژگی‌ها">
-          <CatalogTagFields
-            onCard
-            onChange={(tag) => update({ tag })}
-            selectedTags={draft.tag}
-            tags={facets.tags}
-          />
-        </SheetCard>
-      </div>
+      <CatalogFilterFields
+        facets={facets}
+        ground="sheet"
+        offersSale={offersSale}
+        onChange={update}
+        onPriceChange={update}
+        price={draft}
+        values={draft}
+      />
     </DrawerSheet>
   );
 }

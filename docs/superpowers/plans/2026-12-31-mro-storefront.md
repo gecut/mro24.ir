@@ -160,13 +160,13 @@ Surfaces of DEMO and their counterpart here. "Closed" says that the row was comp
 
 | DEMO | Here | Work | Closed |
 | --- | --- | --- | --- |
-| `globals.css`: neutral greys, flat fills, 0.75rem corners, filled fields | `styles/globals.css` | Restyle the tokens; every page follows  yes |
-| Header desktop: logo, links, wide search, address, account, cart | `site-chrome/_header-bar`, `header` | Restyle; add the address  yes |
-| Header phone: logo row, then a sticky row with menu and search | the same | Restyle  yes |
-| Menu sheet of the phone | `_mobile-navigation-*` | Restyle; our categories stay  yes |
-| `FloatingBottomNav` with the cart row | new `_bottom-navigation` | Add. Home, products, cart and account instead of articles and contact, because the phone header has no cart and no account button  yes |
-| `FloatingCartBar` desktop | new `site-chrome/_cart-bar` | Add  yes |
-| Footer, black, four columns | `footer` | Restyle; real channels, legal links and trust badges only  yes |
+| `globals.css`: neutral greys, flat fills, 0.75rem corners, filled fields | `styles/globals.css` | Restyle the tokens; every page follows | yes |
+| Header desktop: logo, links, wide search, address, account, cart | `site-chrome/_header-bar`, `header` | Restyle; add the address | yes |
+| Header phone: logo row, then a sticky row with menu and search | the same | Restyle | yes |
+| Menu sheet of the phone | `_mobile-navigation-*` | Restyle; our categories stay | yes |
+| `FloatingBottomNav` with the cart row | new `_bottom-navigation` | Add. Home, products, cart and account instead of articles and contact, because the phone header has no cart and no account button | yes |
+| `FloatingCartBar` desktop | new `site-chrome/_cart-bar` | Add | yes |
+| Footer, black, four columns | `footer` | Restyle; real channels, legal links and trust badges only | yes |
 | `HeroShowcaseCarousel` | `landing/_hero-slider` | Restyle; the text hero stays for a shop without slides, on a rounded panel | |
 | `CategoryShowcase` grid and strip | `landing/_categories`, `catalog` | Restyle; add the strip to the shop page | |
 | `FlashOffersSection` | `landing/_offers` | Restyle | |
@@ -176,10 +176,10 @@ Surfaces of DEMO and their counterpart here. "Closed" says that the row was comp
 | `HomeArticlesSection`, `ArticleCard` | `landing/_articles`, `articles/card` | Restyle | |
 | Testimonials and their form | none | Drop, as decided | |
 | `FaqSection` | `landing/_faq` | Restyle | |
-| `ProductCard`: add button, counter, bell | `catalog/product-card` | Restyle; add quick shopping  yes |
-| `ProductDetailsSheet` | new `catalog/quick-view` | Add  yes |
-| Catalogue: panel of filters, row of orders, pages | `catalog/listing` and its parts | Restyle; no «محبوب‌ترین» | |
-| Product page: one panel, reviews, similar goods | `catalog/product.page` | Restyle | |
+| `ProductCard`: add button, counter, bell | `catalog/product-card` | Restyle; add quick shopping | yes |
+| `ProductDetailsSheet` | new `catalog/quick-view` | Add | yes |
+| Catalogue: panel of filters, row of orders, pages | `catalog/listing` and its parts | Restyle; no «محبوب‌ترین» | yes |
+| Product page: one panel, reviews, similar goods | `catalog/product.page` | Restyle | yes |
 | `LiveSearchBar` | `search` | Restyle | |
 | Cart | `carts/cart.page` | Restyle; add suggestions | |
 | Checkout: address with map, sending, payment, note | `checkout/panel` | Restyle; add note, new address, suggestions | |
@@ -200,6 +200,19 @@ Surfaces of DEMO and their counterpart here. "Closed" says that the row was comp
 - Update `docs/design/`, and the colour rules in `AGENTS.md` where they differ.
 
 **Done when:** every row of the table is closed, screenshots at 390, 768 and 1440 px beside DEMO show no unexplained difference, the unit and browser tests pass, and the rig shows no regression against phase 0 that this plan does not explain.
+
+### Handover to the cloud, after phase 4
+
+The owner decided on 2026-12-31: work stops after phase 4. The owner moves the session to the cloud, which pushes this branch to the public repository, and phases 5 to 8 run there after the owner says "continue". Before the stop:
+
+- [ ] Phase 4 is committed with green checks and its results stand here.
+- [ ] A section "Continue in the cloud" here: how to rebuild the environment on a clean Linux machine (PostgreSQL, migrations, seed, test stack), the names of the environment variables without values, and the remaining steps that need the owner's Mac, DEMO, PRODUCTS, or access to Zibal or Neshan.
+- [ ] The scripts that phases 5 to 8 need stand in the repository, without secrets and without paths of the owner's Mac.
+- [ ] What phases 5 to 8 still need from DEMO is written here.
+- [ ] Every commit that a push would publish is checked for secrets, purchase prices, extracts of PRODUCTS and the Peyda font files. A find is reported with file and commit; history is rewritten only after a yes of the owner.
+- [ ] The working tree is clean; the change of `.enola/hooks.json` is discarded. The local servers are stopped. Nothing is pushed.
+
+In the cloud: read this plan, rebuild the environment, run the checks once and compare them with the results here, then go on with phase 5. Commits and pushes go to `feat/mro-storefront` only. Every other hard stop still holds.
 
 ### Phase 5: features 7, 8, 9, 14, 15
 

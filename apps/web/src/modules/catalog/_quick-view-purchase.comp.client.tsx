@@ -1,15 +1,14 @@
 "use client";
 
-import { Shop } from "@solar-icons/react-perf/category/shopping/Linear";
-
 import { formatNumber } from "@/shared/lib";
-import { IntentLink, Money, QuantityStepper, StatusRegion, SubmitButton, useReturnedFocus } from "@/shared/ui";
+import { IntentLink, Money, StatusRegion, useReturnedFocus } from "@/shared/ui";
 
 import type { AwaitedProduct } from "./awaited.types";
 
+import { BuyRow } from "./_buy-row.comp.client";
 import { StockAlert } from "./_stock-alert.comp.client";
 import { VariantSelector } from "./_variant-selector.comp.client";
-import { useWish, WishButton } from "./_wish-button.comp.client";
+import { useWish } from "./_wish-button.comp.client";
 import { useProductPurchase } from "./product-purchase.feature.client";
 
 export type QuickViewPurchaseProps = {
@@ -26,7 +25,6 @@ export function QuickViewPurchase({ onLeave, onStockChange, product }: QuickView
   const { heart, message } = useWish(product.id);
   const place = useReturnedFocus<HTMLDivElement>((purchase?.add.isPending ?? false) || (purchase?.cart.isPending ?? false));
   const unit = purchase?.prices.unit;
-  const isSoldOut = purchase === null || purchase.isSoldOut;
 
   return (
     <div ref={place} className="grid gap-2.5 outline-none" tabIndex={-1}>
@@ -67,31 +65,7 @@ export function QuickViewPurchase({ onLeave, onStockChange, product }: QuickView
         <StockAlert key={String(purchase.variants.selected.id)} onInStock={onStockChange} variantId={purchase.variants.selected.id} />
       ) : null}
 
-      <div className="flex items-stretch gap-2">
-        {isSoldOut ? null : purchase.cart.quantity > 0 ? (
-          <QuantityStepper
-            className="flex-1"
-            isPending={purchase.cart.isPending}
-            label="تعداد در سبد خرید"
-            max={purchase.quantity.max}
-            onChange={(next) => void purchase.quantity.change(next)}
-            onRemove={() => void purchase.cart.remove()}
-            value={purchase.quantity.value}
-          />
-        ) : (
-          <SubmitButton
-            className="min-h-control flex-1"
-            isPending={purchase.add.isPending}
-            onPress={() => void purchase.add.run()}
-            pendingLabel="در حال افزودن…"
-            type="button"
-          >
-            <Shop aria-hidden="true" className="size-5 shrink-0" />
-            <span>افزودن به سبد خرید</span>
-          </SubmitButton>
-        )}
-        <WishButton hasLabel={isSoldOut} heart={heart} />
-      </div>
+      <BuyRow heart={heart} purchase={purchase} />
 
       {/* The counter says that it worked; only what went wrong needs words. */}
       <StatusRegion message={purchase?.notice?.tone === "danger" ? purchase.notice : null} />
