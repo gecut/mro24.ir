@@ -1,0 +1,63 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "ui": "tui",
+  "globalEnv": [
+    "CMS_SEED_ADMIN_PASSWORD",
+    "CMS_SEED_SERVICE_API_KEY",
+    "CMS_URL",
+    "BUILD_REV",
+    "HOSTNAME",
+    "LOG_LEVEL",
+    "NODE_ENV",
+    "PORT",
+    "SITE_URL",
+    "WEB_TESTING_API"
+  ],
+  "globalPassThroughEnv": [
+    "CHROME_PATH",
+    "CI",
+    "CMS_TEST_OTP_ENABLED",
+    "DATABASE_URL",
+    "MEILISEARCH_TEST_KEY",
+    "MEILISEARCH_TEST_URL",
+    "NEXT_MANUAL_SIG_HANDLE",
+    "NEXT_PHASE",
+    "NEXT_RUNTIME",
+    "NEXLOAD_SEAL_PUBLIC_KEY",
+    "PAYMENT_SERVICE_TOKEN",
+    "SMS_SERVICE_TOKEN",
+    "TEST_DATABASE_URL"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+    },
+    "check-types": {
+      "dependsOn": ["^check-types"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "preview": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
+    "start": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
+    "lint": {
+      "cache": false,
+      "dependsOn": ["^lint"]
+    },
+    "lint:fix": {
+      "cache": false,
+      "dependsOn": ["^lint:fix"]
+    }
+  }
+}

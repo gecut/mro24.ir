@@ -1,0 +1,337 @@
+# ==============================================================================
+# nexload-e-commerce: production stack for Dokploy (Compose type, not Stack)
+#
+# Dokploy rules this file follows:
+#   - No container_name, no host `ports:`. Dokploy and Traefik own routing.
+#   - Public services join the external `dokploy-network` and are exposed with
+#     Domains in the Dokploy UI (cms:3001, api:3002, web:3000, cdn:80).
+#   - Every secret and URL comes from the Dokploy Environment tab.
+#   - Postgres is a separate Dokploy Database service (not in this file).
+#
+# Resource plan: the host is shared (4 CPU, 8 GB, ~1.7 GB free, many projects).
+# Limits are hard caps sized from measured use (web ~130 MB, cms ~155 MB,
+# api ~60 MB). Swap is off for every service (memswap_limit == memory limit),
+# so one service cannot push the host into swap. Node heaps are capped below
+# the container limit so V8 collects before the kernel kills the process.
+# Steady state cap: ~2.0 GB (~2.5 GB with the optional Umami). Migration job
+# runs once, before the rest starts.
+# ==============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-node-hardening: &node-hardening
+  init: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  stop_grace_period: 30s
+  logging: *default-logging
+
+x-cms-env: &cms-env
+  NODE_ENV: production
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  # Only for a test server: every login code is 111111 and no login SMS is sent.
+  CMS_TEST_OTP_ENABLED: ${CMS_TEST_OTP_ENABLED:-false}
+  # Public storefront address, for the preview links of the panel. WEB_URL below is for the CMS itself.
+  SITE_URL: ${SITE_URL:?SITE_URL is required}
+  DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+  PAYLOAD_SECRET: ${PAYLOAD_SECRET:?PAYLOAD_SECRET is required}
+  CUSTOMER_ASSERTION_SECRET: ${CUSTOMER_ASSERTION_SECRET:?CUSTOMER_ASSERTION_SECRET is required}
+  WEB_REVALIDATION_SECRET: ${WEB_REVALIDATION_SECRET:?WEB_REVALIDATION_SECRET is required}
+  NEXLOAD_SEAL_PUBLIC_KEY: ${NEXLOAD_SEAL_PUBLIC_KEY:?NEXLOAD_SEAL_PUBLIC_KEY is required}
+  SMS_SERVICE_TOKEN: ${SMS_SERVICE_TOKEN:?SMS_SERVICE_TOKEN is required}
+  PAYMENT_SERVICE_TOKEN: ${PAYMENT_SERVICE_TOKEN:?PAYMENT_SERVICE_TOKEN is required}
+
+services:
+  # ----------------------------------------------------------------------------
+  # One-shot: apply Payload migrations with the same image as the CMS.
+  # cms, api and web wait for it to finish successfully.
+  # ----------------------------------------------------------------------------
+  cms-migration:
+    <<: *node-hardening
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX is required}/cms:${RELEASE_TAG:-latest}
+    restart: "no"
+    command: ["pnpm", "--filter", "cms", "payload", "migrate"]
+    environment:
+      <<: *cms-env
+      NODE_OPTIONS: --max-old-space-size=512
+    volumes:
+      - cms_media:/app/apps/cms/media
+    networks:
+      - nexload-internal
+    deploy:
+      resources:
+        limits: { cpus: "0.75", memory: 768M, pids: 256 }
+        reservations: { cpus: "0.10", memory: 128M }
+    memswap_limit: 768M
+
+  # ----------------------------------------------------------------------------
+  # CMS (Payload). Owns Postgres, uploads, SMS/payment state, search index.
+  # Dokploy domain: cms.example.com -> 3001
+  # ----------------------------------------------------------------------------
+  cms:
+    <<: *node-hardening
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX is required}/cms:${RELEASE_TAG:-latest}
+    restart: unless-stopped
+    expose: ["3001"]
+    labels:
+      - "traefik.docker.network=dokploy-network"
+    depends_on:
+      cms-migration:
+        condition: service_completed_successfully
+    environment:
+      <<: *cms-env
+      PORT: 3001
+      HOSTNAME: 0.0.0.0
+      NODE_OPTIONS: --max-old-space-size=576
+      CMS_HEALTHCHECK_TOKEN: ${CMS_HEALTHCHECK_TOKEN:-}
+      CDN_URL: ${CDN_URL:?CDN_URL is required}
+      WEB_URL: ${WEB_URL:-http://web:3000}
+      MEILISEARCH_URL: ${MEILISEARCH_URL:-http://meilisearch:7700}
+      MEILISEARCH_API_KEY: ${MEILISEARCH_API_KEY:-}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || '3001') + '/api/health/livez').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1));"]
+      interval: 30s
+      timeout: 5s
+      start_period: 45s
+      # Needs Docker Engine 25: a new container takes traffic after its first good answer, not after the next interval.
+      start_interval: 1s
+      retries: 3
+    volumes:
+      - cms_media:/app/apps/cms/media
+      - cms_private:/app/apps/cms/private
+    networks:
+      - dokploy-network
+      - nexload-internal
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 768M, pids: 256 }
+        reservations: { cpus: "0.15", memory: 256M }
+    memswap_limit: 768M
+
+  # ----------------------------------------------------------------------------
+  # Meilisearch: disposable derived index. Internal network only, never routed.
+  # Postgres stays the source of truth; without this service search falls back.
+  # ----------------------------------------------------------------------------
+  meilisearch:
+    image: getmeili/meilisearch:v1.37
+    restart: unless-stopped
+    expose: ["7700"]
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+    logging: *default-logging
+    environment:
+      MEILI_ENV: production
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?MEILI_MASTER_KEY is required}
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_MAX_INDEXING_MEMORY: 192Mb
+      MEILI_MAX_INDEXING_THREADS: "1"
+    volumes:
+      - meili_data:/meili_data
+    networks:
+      - nexload-internal
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:7700/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    deploy:
+      resources:
+        limits: { cpus: "0.75", memory: 384M, pids: 256 }
+        reservations: { cpus: "0.05", memory: 96M }
+    memswap_limit: 384M
+
+  # ----------------------------------------------------------------------------
+  # API BFF (Bun + oRPC). Sessions, customer mutations, OTP, payment callbacks.
+  # Dokploy domain: api.example.com -> 3002
+  # ----------------------------------------------------------------------------
+  api:
+    <<: *node-hardening
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX is required}/api:${RELEASE_TAG:-latest}
+    restart: unless-stopped
+    expose: ["3002"]
+    labels:
+      - "traefik.docker.network=dokploy-network"
+    depends_on:
+      cms:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PORT: 3002
+      HOSTNAME: 0.0.0.0
+      CMS_URL: ${INTERNAL_CMS_URL:-http://cms:3001}
+      CMS_SERVICE_AUTHORIZATION: ${CMS_SERVICE_AUTHORIZATION}
+      CUSTOMER_ASSERTION_SECRET: ${CUSTOMER_ASSERTION_SECRET:?CUSTOMER_ASSERTION_SECRET is required}
+      API_SESSION_SECRET: ${API_SESSION_SECRET:?API_SESSION_SECRET is required}
+      API_ALLOWED_ORIGINS: ${API_ALLOWED_ORIGINS:?API_ALLOWED_ORIGINS is required}
+      # Header set by the edge proxy. Empty means: use the socket address.
+      API_TRUSTED_PROXY_HEADER: ${API_TRUSTED_PROXY_HEADER:-cf-connecting-ip}
+      PUBLIC_WEB_URL: ${SITE_URL:?SITE_URL is required}
+      SESSION_COOKIE_DOMAIN: ${SESSION_COOKIE_DOMAIN:?SESSION_COOKIE_DOMAIN is required}
+      PAYMENT_CALLBACK_URL: ${PAYMENT_CALLBACK_URL:?PAYMENT_CALLBACK_URL is required}
+      PAYMENT_RESULT_URL: ${PAYMENT_RESULT_URL:?PAYMENT_RESULT_URL is required}
+      # X25519 private key (PKCS#8 PEM). Only the API gets it, never the CMS.
+      NEXLOAD_SEAL_PRIVATE_KEY: ${NEXLOAD_SEAL_PRIVATE_KEY:?NEXLOAD_SEAL_PRIVATE_KEY is required}
+      SMS_SERVICE_TOKEN: ${SMS_SERVICE_TOKEN:?SMS_SERVICE_TOKEN is required}
+      PAYMENT_SERVICE_TOKEN: ${PAYMENT_SERVICE_TOKEN:?PAYMENT_SERVICE_TOKEN is required}
+      API_HEALTHCHECK_TOKEN: ${API_HEALTHCHECK_TOKEN:-}
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || '3002') + '/health/liveness').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1));"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      # Needs Docker Engine 25: a new container takes traffic after its first good answer, not after the next interval.
+      start_interval: 1s
+      retries: 3
+    networks:
+      - dokploy-network
+      - nexload-internal
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M, pids: 256 }
+        reservations: { cpus: "0.05", memory: 64M }
+    memswap_limit: 256M
+
+  # ----------------------------------------------------------------------------
+  # Storefront (Next.js). Presentation, SSR, ISR cache.
+  # Dokploy domain: example.com -> 3000
+  # ----------------------------------------------------------------------------
+  web:
+    <<: *node-hardening
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX is required}/web:${RELEASE_TAG:-latest}
+    restart: unless-stopped
+    expose: ["3000"]
+    labels:
+      - "traefik.docker.network=dokploy-network"
+    depends_on:
+      api:
+        condition: service_healthy
+      cms:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      NODE_OPTIONS: --max-old-space-size=384
+      API_INTERNAL_URL: ${INTERNAL_API_URL:-http://api:3002/rpc}
+      CMS_URL: ${INTERNAL_CMS_URL:-http://cms:3001}
+      SITE_URL: ${SITE_URL:?SITE_URL is required}
+      WEB_REVALIDATION_SECRET: ${WEB_REVALIDATION_SECRET:?WEB_REVALIDATION_SECRET is required}
+      WEB_HEALTHCHECK_TOKEN: ${WEB_HEALTHCHECK_TOKEN:-}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || '3000') + '/api/health/livez').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1));"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      # Needs Docker Engine 25: a new container takes traffic after its first good answer, not after the next interval.
+      start_interval: 1s
+      retries: 3
+    networks:
+      - dokploy-network
+      - nexload-internal
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 512M, pids: 256 }
+        reservations: { cpus: "0.10", memory: 160M }
+    memswap_limit: 512M
+
+  # ----------------------------------------------------------------------------
+  # Static media CDN (Gecut NGINX). Read-only view of the CMS media volume.
+  # Dokploy domain: cdn.example.com -> 80
+  # ----------------------------------------------------------------------------
+  cdn:
+    image: ghcr.io/gecut/nginx/cdn:2.0.0
+    restart: unless-stopped
+    expose: ["80"]
+    init: true
+    labels:
+      - "traefik.docker.network=dokploy-network"
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    environment:
+      NGINX_DOCUMENT_ROOT: /data
+      NGINX_FORCE_DOMAIN: ""
+      NGINX_AUTO_WEBP: "off"
+      NGINX_CORS_ENABLE: "on"
+      NGINX_CORS_ORIGIN: "*"
+      NGINX_CDN_CACHE_IMAGE: "public, max-age=31536000, immutable"
+      NGINX_CDN_IMAGE_S_MAXAGE: "31536000"
+    volumes:
+      - cms_media:/data/media:ro
+    networks:
+      - dokploy-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/server-info >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 64M, pids: 256 }
+        reservations: { cpus: "0.02", memory: 16M }
+    memswap_limit: 64M
+
+  # ----------------------------------------------------------------------------
+  # Umami: visitor statistics. Optional: it runs only with COMPOSE_PROFILES=analytics
+  # (docs/operations/ANALYTICS.md). Its own Dokploy database, never the shop one.
+  # Without the profile Compose still reads this block, so no variable is required here.
+  # Dokploy domain: a subdomain of the shop, such as stats.<shop domain> -> 3000
+  # ----------------------------------------------------------------------------
+  umami:
+    <<: *node-hardening
+    image: ghcr.io/umami-software/umami:3.5.1
+    profiles: [analytics]
+    restart: unless-stopped
+    expose: ["3000"]
+    labels:
+      - "traefik.docker.network=dokploy-network"
+    environment:
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      NODE_OPTIONS: --max-old-space-size=320
+      DATABASE_URL: ${UMAMI_DATABASE_URL:-}
+      APP_SECRET: ${UMAMI_APP_SECRET:-}
+      # No call to outside services: no telemetry, no update check, no site icons.
+      PRIVATE_MODE: "1"
+      DISABLE_TELEMETRY: "1"
+      DISABLE_UPDATES: "1"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3000/api/heartbeat >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    networks:
+      - dokploy-network
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 512M, pids: 256 }
+        reservations: { cpus: "0.02", memory: 128M }
+    memswap_limit: 512M
+
+volumes:
+  cms_media:
+    name: nexload_cms_media
+  cms_private:
+    name: nexload_cms_private
+  meili_data:
+    name: nexload_meili_data
+
+networks:
+  dokploy-network:
+    name: dokploy-network
+    external: true
+  nexload-internal:
+    name: nexload-internal
+    driver: bridge

@@ -1,0 +1,15 @@
+{
+  "extends": "@nexload-sdk/typescript-config/base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "declaration": false,
+    "declarationMap": false,
+    "noEmit": true,
+    "outDir": "dist",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "contracts"],
+  "exclude": ["node_modules", "dist"]
+}

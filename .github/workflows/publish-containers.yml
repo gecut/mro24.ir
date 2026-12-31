@@ -1,0 +1,172 @@
+name: Build and Publish Containers
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - next
+      - release
+    tags:
+      - "v*.*.*"
+  pull_request:
+    # Changes that cannot affect an image skip the PR image build.
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "graphify-out/**"
+      - ".enola/**"
+      - ".claude/**"
+      - ".agents/**"
+      - ".github/workflows/build-lint.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: containers-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish:
+    name: Build & Publish (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: api
+            context: .
+            dockerfile: ./apps/api/Dockerfile
+          - service: cms
+            context: .
+            dockerfile: ./apps/cms/Dockerfile
+          - service: web
+            context: .
+            dockerfile: ./apps/web/Dockerfile
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      # Log in first: the builder image and the base images come from the ghcr.io mirrors, not Docker Hub.
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+        with:
+          driver-opts: image=ghcr.io/${{ github.repository }}/mirror-buildkit:buildx-stable-1
+
+      - name: Extract metadata (tags, labels)
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}/${{ matrix.service }}
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=ref,event=branch
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+          labels: |
+            org.opencontainers.image.title=nexload-${{ matrix.service }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      # The storefront keeps the API address in its browser code, so an image without it would call nobody. A shop must
+      # set it. The template has no address: there the image is built, as in a pull request, and not published.
+      - name: Decide whether to publish
+        id: publish
+        env:
+          API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+          IS_PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
+          IS_TEMPLATE: ${{ github.event.repository.is_template }}
+          SERVICE: ${{ matrix.service }}
+        run: |
+          if [ "$IS_PULL_REQUEST" = "true" ]; then
+            push=false
+          elif [ "$SERVICE" != "web" ] || [ -n "$API_URL" ]; then
+            push=true
+          elif [ "$IS_TEMPLATE" = "true" ]; then
+            echo "::notice::This template has no NEXT_PUBLIC_API_URL: the web image is built, but not published."
+            push=false
+          else
+            echo "::error::Set the repository variable NEXT_PUBLIC_API_URL, for example https://api.example.com/rpc"
+            exit 1
+          fi
+          echo "push=$push" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push container image
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: ${{ steps.publish.outputs.push }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          # Pull requests read the shared cache but do not write to it, so PR
+          # caches do not evict the main-branch layers from the repository's
+          # GitHub Actions cache quota.
+          cache-to: ${{ github.event_name != 'pull_request' && format('type=gha,mode=max,scope={0}', matrix.service) || '' }}
+          build-args: |
+            NODE_IMAGE=ghcr.io/${{ github.repository }}/mirror-node:24.24.0-alpine
+            BUN_IMAGE=ghcr.io/${{ github.repository }}/mirror-bun:1.4.5-slim
+            BUILD_DATE=${{ github.event.repository.updated_at }}
+            BUILD_REV=${{ github.sha }}
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
+            SITE_URL=${{ vars.SITE_URL || 'http://localhost:3000' }}
+            NEXT_PUBLIC_UMAMI_URL=${{ vars.NEXT_PUBLIC_UMAMI_URL }}
+            NEXT_PUBLIC_UMAMI_WEBSITE_ID=${{ vars.NEXT_PUBLIC_UMAMI_WEBSITE_ID }}
+
+      - name: Report build status
+        if: always()
+        run: |
+          echo "### Container: ${{ matrix.service }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Status**: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Published**: ${{ steps.publish.outputs.push || 'false' }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Tags**:" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo "${{ steps.meta.outputs.tags }}" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Trigger Dokploy Deployment
+    needs: [build-and-publish]
+    # Without the API address no web image was published, so there is no complete release to deploy.
+    if: vars.NEXT_PUBLIC_API_URL != '' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Trigger Dokploy Deploy Webhook
+        env:
+          DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_DEPLOY_WEBHOOK_URL }}
+        run: |
+          if [ -n "$DOKPLOY_WEBHOOK_URL" ]; then
+            echo "All release images have been built and pushed successfully."
+            echo "Calling Dokploy deployment webhook..."
+            response=$(curl -s -w "\n%{http_code}" -X POST "$DOKPLOY_WEBHOOK_URL")
+            http_code=$(echo "$response" | tail -n1)
+            body=$(echo "$response" | head -n -1)
+            if [ "$http_code" -ge 200 ] && [ "$http_code" -lt 300 ]; then
+              echo "Dokploy deployment triggered successfully (HTTP $http_code)."
+            else
+              echo "Error: Failed to trigger Dokploy webhook (HTTP $http_code): $body" >&2
+              exit 1
+            fi
+          else
+            echo "Notice: DOKPLOY_DEPLOY_WEBHOOK_URL secret is not configured in GitHub."
+            echo "Skipping automatic webhook call. All images are published and ready to pull in Dokploy."
+          fi

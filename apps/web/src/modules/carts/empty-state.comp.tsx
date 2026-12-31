@@ -1,0 +1,62 @@
+import { Chip } from "@heroui/react";
+import { ArrowLeft } from "@solar-icons/react-perf/category/arrows/Linear";
+import { Bag } from "@solar-icons/react-perf/category/shopping/Linear";
+import Link from "next/link";
+
+import { EmptyState, LinkButton } from "@/shared/ui";
+
+const MAX_CATEGORY_CHIPS = 6;
+
+export type CartEmptyStateProps = {
+  /** Site categories, in menu order; the first few become chips. */
+  categories: readonly { slug: string; title: string }[];
+};
+
+export function CartEmptyState({ categories }: CartEmptyStateProps) {
+  const chips = categories.slice(0, MAX_CATEGORY_CHIPS);
+
+  return (
+    <div className="page-loading-min-height pt-header-clear pb-section">
+      <div className="site-container flex flex-col items-center justify-center">
+        <EmptyState
+          action={
+            <>
+              <LinkButton href="/shop" size="lg">
+                <span>مشاهده محصولات فروشگاه</span>
+                <ArrowLeft className="size-4" />
+              </LinkButton>
+              {chips.length > 0 ? (
+                <div className="mt-6 w-full">
+                  <p className="type-caption text-muted mb-3">
+                    دسته‌بندی‌های محبوب
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    {chips.map((category) => (
+                      <Link
+                        key={category.slug}
+                        className="min-h-control-sm inline-flex items-center"
+                        href={`/shop/c/${category.slug}`}
+                      >
+                        <Chip
+                          className="type-label cursor-pointer px-3 py-1 transition-colors"
+                          variant="soft"
+                        >
+                          {category.title}
+                        </Chip>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </>
+          }
+          className="w-full max-w-xl sm:p-12"
+          description="هنوز محصولی به سبد اضافه نکرده‌اید. از فروشگاه شروع کنید، یا یکی از دسته‌ها را باز کنید."
+          icon={<Bag className="size-8" />}
+          title="سبد خرید خالی است"
+          titleAs="h1"
+        />
+      </div>
+    </div>
+  );
+}

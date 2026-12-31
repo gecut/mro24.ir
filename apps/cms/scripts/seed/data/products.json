@@ -1,0 +1,1381 @@
+{
+  "products": [
+    {
+      "basePrice": 689000,
+      "brand": "nakhvar",
+      "categories": [
+        "clothing",
+        "clothing-wear"
+      ],
+      "colors": [
+        "زرد",
+        "سرمه‌ای",
+        "طوسی"
+      ],
+      "description": [
+        "دورس پنبه‌ای با جیب جلو و زیپ محکم؛ گرم، بدون سنگینی.",
+        "آستین و پایین لباس کشباف دارد و بعد از شستن فرمش را نگه می‌دارد."
+      ],
+      "gallery": [
+        {
+          "alt": "هودی نخی آزاد",
+          "src": "/images/products/zip-hoodie-loose-front.webp"
+        },
+        {
+          "alt": "هودی نخی آزاد در دو رنگ",
+          "src": "/images/products/zip-hoodie-loose-pair.webp"
+        }
+      ],
+      "shortDescription": "دورس پنبه‌ای با جیب جلو و زیپ محکم؛ گرم، بدون سنگینی.",
+      "sizes": [
+        "متوسط",
+        "بزرگ",
+        "خیلی بزرگ"
+      ],
+      "sku": "SMP-101",
+      "slug": "zip-hoodie-loose",
+      "stock": 48,
+      "tags": [
+        "نخ پنبه",
+        "پاییز",
+        "یونی‌سکس"
+      ],
+      "title": "هودی نخی آزاد",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 620100
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 551200
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 482300
+        }
+      ]
+    },
+    {
+      "basePrice": 1290000,
+      "brand": "avaz",
+      "categories": [
+        "desk",
+        "desk-digital"
+      ],
+      "colors": [
+        "سبز",
+        "مشکی"
+      ],
+      "description": [
+        "با هر بار شارژ حدود سی ساعت پخش می‌کند و بالشتک‌های نرم دارد.",
+        "تا می‌شود و با کابل هم کار می‌کند؛ برای کار، سفر و مطالعه مناسب است."
+      ],
+      "gallery": [
+        {
+          "alt": "هدفون بی‌سیم روگوشی",
+          "src": "/images/products/wireless-headphones-front.webp"
+        },
+        {
+          "alt": "هدفون بی‌سیم روگوشی در دو رنگ",
+          "src": "/images/products/wireless-headphones-pair.webp"
+        }
+      ],
+      "shortDescription": "با هر بار شارژ حدود سی ساعت پخش می‌کند و بالشتک‌های نرم دارد.",
+      "sizes": [],
+      "sku": "SMP-102",
+      "slug": "wireless-headphones",
+      "stock": 36,
+      "tags": [
+        "بی‌سیم",
+        "پرفروش"
+      ],
+      "title": "هدفون بی‌سیم روگوشی",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 1161000
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 1032000
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 903000
+        }
+      ]
+    },
+    {
+      "basePrice": 749000,
+      "brand": "avaz",
+      "categories": [
+        "desk",
+        "desk-digital"
+      ],
+      "colors": [
+        "فیروزه‌ای",
+        "مشکی"
+      ],
+      "description": [
+        "یک گوشی معمولی را حدود دو بار کامل شارژ می‌کند و در جیب جا می‌شود.",
+        "چهار چراغ کوچک نشان می‌دهد چقدر شارژ مانده است."
+      ],
+      "gallery": [
+        {
+          "alt": "پاوربانک جیبی",
+          "src": "/images/products/pocket-power-bank-front.webp"
+        },
+        {
+          "alt": "پاوربانک جیبی در دو رنگ",
+          "src": "/images/products/pocket-power-bank-pair.webp"
+        }
+      ],
+      "shortDescription": "یک گوشی معمولی را حدود دو بار کامل شارژ می‌کند و در جیب جا می‌شود.",
+      "sizes": [],
+      "sku": "SMP-103",
+      "slug": "pocket-power-bank",
+      "stock": 64,
+      "tags": [
+        "بی‌سیم",
+        "سفر"
+      ],
+      "title": "پاوربانک جیبی",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 674100
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 599200
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 524300
+        }
+      ]
+    },
+    {
+      "basePrice": 345000,
+      "brand": "koohgam",
+      "categories": [
+        "bags",
+        "bags-travel"
+      ],
+      "colors": [
+        "سبز",
+        "سرمه‌ای",
+        "قرمز"
+      ],
+      "description": [
+        "هشت پره محکم دارد و در باد برنمی‌گردد.",
+        "بسته‌اش اندازه یک بطری کوچک است و در کیف جا می‌گیرد."
+      ],
+      "gallery": [
+        {
+          "alt": "چتر تاشو",
+          "src": "/images/products/folding-umbrella-front.webp"
+        },
+        {
+          "alt": "چتر تاشو در دو رنگ",
+          "src": "/images/products/folding-umbrella-pair.webp"
+        }
+      ],
+      "shortDescription": "هشت پره محکم دارد و در باد برنمی‌گردد.",
+      "sizes": [],
+      "sku": "SMP-104",
+      "slug": "folding-umbrella",
+      "stock": 100,
+      "tags": [
+        "ضدآب",
+        "سفر",
+        "پاییز"
+      ],
+      "title": "چتر تاشو",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 310500
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 276000
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 241500
+        }
+      ]
+    },
+    {
+      "basePrice": 169000,
+      "brand": "nakhvar",
+      "categories": [
+        "clothing",
+        "clothing-wear"
+      ],
+      "colors": [
+        "آبی",
+        "زرد",
+        "قرمز"
+      ],
+      "description": [
+        "پارچه پنبه‌ای نرم و سبک با یقه گرد که کش نمی‌آید.",
+        "برای هر روز، زیر پیراهن یا ورزش سبک مناسب است."
+      ],
+      "gallery": [
+        {
+          "alt": "تی‌شرت نخی ساده",
+          "src": "/images/products/plain-cotton-tshirt-front.webp"
+        },
+        {
+          "alt": "تی‌شرت نخی ساده در دو رنگ",
+          "src": "/images/products/plain-cotton-tshirt-pair.webp"
+        }
+      ],
+      "shortDescription": "پارچه پنبه‌ای نرم و سبک با یقه گرد که کش نمی‌آید.",
+      "sizes": [
+        "کوچک",
+        "متوسط",
+        "بزرگ"
+      ],
+      "sku": "SMP-105",
+      "slug": "plain-cotton-tshirt",
+      "stock": 55,
+      "tags": [
+        "نخ پنبه",
+        "تابستان",
+        "یونی‌سکس"
+      ],
+      "title": "تی‌شرت نخی ساده",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 152100
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 135200
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 118300
+        }
+      ]
+    },
+    {
+      "basePrice": 199000,
+      "brand": "chideman",
+      "categories": [
+        "home",
+        "home-decor"
+      ],
+      "colors": [
+        "فیروزه‌ای",
+        "طوسی",
+        "کرم"
+      ],
+      "description": [
+        "رویه کتان با زیپ پنهان؛ رویه جدا و شسته می‌شود.",
+        "الیاف داخل آن پس از نشستن زود به شکل اول برمی‌گردد."
+      ],
+      "gallery": [
+        {
+          "alt": "کوسن کتان",
+          "src": "/images/products/linen-cushion-front.webp"
+        },
+        {
+          "alt": "کوسن کتان در دو رنگ",
+          "src": "/images/products/linen-cushion-pair.webp"
+        }
+      ],
+      "shortDescription": "رویه کتان با زیپ پنهان؛ رویه جدا و شسته می‌شود.",
+      "sizes": [
+        "کوچک",
+        "بزرگ"
+      ],
+      "sku": "SMP-106",
+      "slug": "linen-cushion",
+      "stock": 60,
+      "tags": [
+        "کتان",
+        "چیدمان خانه"
+      ],
+      "title": "کوسن کتان",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 179100
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 159200
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 139300
+        }
+      ]
+    },
+    {
+      "basePrice": 229000,
+      "brand": "chideman",
+      "categories": [
+        "home",
+        "home-kitchen"
+      ],
+      "colors": [
+        "مشکی",
+        "طوسی",
+        "کرم"
+      ],
+      "description": [
+        "لعاب مات، دسته بزرگ و گنجایش یک لیوان پر چای یا قهوه.",
+        "در ماشین ظرف‌شویی و مایکروفر هم می‌شود استفاده کرد."
+      ],
+      "gallery": [
+        {
+          "alt": "ماگ سرامیکی",
+          "src": "/images/products/ceramic-mug-front.webp"
+        },
+        {
+          "alt": "ماگ سرامیکی در دو رنگ",
+          "src": "/images/products/ceramic-mug-pair.webp"
+        }
+      ],
+      "shortDescription": "لعاب مات، دسته بزرگ و گنجایش یک لیوان پر چای یا قهوه.",
+      "sizes": [],
+      "sku": "SMP-107",
+      "slug": "ceramic-mug",
+      "stock": 65,
+      "tags": [
+        "سرامیک",
+        "پرفروش",
+        "هدیه"
+      ],
+      "title": "ماگ سرامیکی",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 206100
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 183200
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 160300
+        }
+      ]
+    },
+    {
+      "basePrice": 219000,
+      "brand": "chideman",
+      "categories": [
+        "home",
+        "home-decor"
+      ],
+      "colors": [
+        "زرشکی",
+        "سرمه‌ای",
+        "مشکی"
+      ],
+      "description": [
+        "موتور بی‌صدا دارد و عددها از آن سوی اتاق هم خواناست.",
+        "با یک باتری قلمی کار می‌کند و پیچ نصب همراه آن است."
+      ],
+      "gallery": [
+        {
+          "alt": "ساعت دیواری گرد",
+          "src": "/images/products/round-wall-clock-front.webp"
+        },
+        {
+          "alt": "ساعت دیواری گرد در دو رنگ",
+          "src": "/images/products/round-wall-clock-pair.webp"
+        }
+      ],
+      "shortDescription": "موتور بی‌صدا دارد و عددها از آن سوی اتاق هم خواناست.",
+      "sizes": [],
+      "sku": "SMP-108",
+      "slug": "round-wall-clock",
+      "stock": 70,
+      "tags": [
+        "چیدمان خانه"
+      ],
+      "title": "ساعت دیواری گرد",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 197100
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 175200
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 153300
+        }
+      ]
+    },
+    {
+      "basePrice": 179000,
+      "brand": "daftarak",
+      "categories": [
+        "desk",
+        "desk-stationery"
+      ],
+      "colors": [
+        "آبی",
+        "سبز",
+        "مشکی"
+      ],
+      "description": [
+        "کاغذ کرم بدون خط با کش نگه‌دارنده و نشانک.",
+        "صفحه‌ها کامل باز می‌شوند و جوهر به پشت کاغذ نمی‌زند."
+      ],
+      "gallery": [
+        {
+          "alt": "دفتر یادداشت جلد سخت",
+          "src": "/images/products/hardcover-notebook-front.webp"
+        },
+        {
+          "alt": "دفتر یادداشت جلد سخت در دو رنگ",
+          "src": "/images/products/hardcover-notebook-pair.webp"
+        }
+      ],
+      "shortDescription": "کاغذ کرم بدون خط با کش نگه‌دارنده و نشانک.",
+      "sizes": [],
+      "sku": "SMP-109",
+      "slug": "hardcover-notebook",
+      "stock": 75,
+      "tags": [
+        "کاغذ",
+        "پرفروش"
+      ],
+      "title": "دفتر یادداشت جلد سخت",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 161100
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 143200
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 125300
+        }
+      ]
+    },
+    {
+      "basePrice": 199000,
+      "brand": "daftarak",
+      "categories": [
+        "desk",
+        "desk-stationery"
+      ],
+      "colors": [
+        "نارنجی",
+        "آبی",
+        "سبز"
+      ],
+      "description": [
+        "مدادهای نرم و پررنگ که زود نمی‌شکنند.",
+        "جامدادی رومیزی از پارچه ضخیم است و روی میز می‌ایستد."
+      ],
+      "gallery": [
+        {
+          "alt": "مداد رنگی با جامدادی رومیزی",
+          "src": "/images/products/desk-pencil-set-front.webp"
+        },
+        {
+          "alt": "مداد رنگی با جامدادی رومیزی در دو رنگ",
+          "src": "/images/products/desk-pencil-set-pair.webp"
+        }
+      ],
+      "shortDescription": "مدادهای نرم و پررنگ که زود نمی‌شکنند.",
+      "sizes": [],
+      "sku": "SMP-110",
+      "slug": "desk-pencil-set",
+      "stock": 80,
+      "tags": [
+        "چوب",
+        "کودک",
+        "هدیه"
+      ],
+      "title": "مداد رنگی با جامدادی رومیزی",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 179100
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 159200
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 139300
+        }
+      ]
+    },
+    {
+      "basePrice": 129000,
+      "brand": "nakhvar",
+      "categories": [
+        "clothing",
+        "clothing-accessories"
+      ],
+      "colors": [
+        "آبی"
+      ],
+      "description": [
+        "کف حوله‌ای دارد و لبه‌اش پا را فشار نمی‌دهد.",
+        "پاشنه و پنجه دولایه است و دیرتر نازک می‌شود."
+      ],
+      "gallery": [
+        {
+          "alt": "جوراب نخی راه‌راه",
+          "src": "/images/products/striped-socks-front.webp"
+        },
+        {
+          "alt": "جوراب نخی راه‌راه، دو عدد کنار هم",
+          "src": "/images/products/striped-socks-pair.webp"
+        }
+      ],
+      "shortDescription": "کف حوله‌ای دارد و لبه‌اش پا را فشار نمی‌دهد.",
+      "sizes": [],
+      "sku": "SMP-111",
+      "slug": "striped-socks",
+      "stock": 85,
+      "tags": [
+        "نخ پنبه",
+        "یونی‌سکس"
+      ],
+      "title": "جوراب نخی راه‌راه",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 116100
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 103200
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 90300
+        }
+      ]
+    },
+    {
+      "basePrice": 345000,
+      "brand": "koohgam",
+      "categories": [
+        "bags",
+        "bags-travel"
+      ],
+      "colors": [
+        "مشکی",
+        "آبی",
+        "صورتی"
+      ],
+      "description": [
+        "نوشیدنی را ساعت‌ها سرد یا گرم نگه می‌دارد و چکه نمی‌کند.",
+        "دهانه‌اش پهن است؛ یخ داخل آن جا می‌شود و راحت شسته می‌شود."
+      ],
+      "gallery": [
+        {
+          "alt": "قمقمه استیل",
+          "src": "/images/products/steel-water-bottle-front.webp"
+        },
+        {
+          "alt": "قمقمه استیل در دو رنگ",
+          "src": "/images/products/steel-water-bottle-pair.webp"
+        }
+      ],
+      "shortDescription": "نوشیدنی را ساعت‌ها سرد یا گرم نگه می‌دارد و چکه نمی‌کند.",
+      "sizes": [],
+      "sku": "SMP-112",
+      "slug": "steel-water-bottle",
+      "stock": 95,
+      "tags": [
+        "استیل",
+        "سفر",
+        "پرفروش"
+      ],
+      "title": "قمقمه استیل",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 310500
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 276000
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 241500
+        }
+      ]
+    },
+    {
+      "basePrice": 345000,
+      "brand": "chideman",
+      "categories": [
+        "home",
+        "home-decor"
+      ],
+      "colors": [
+        "زرد",
+        "طوسی",
+        "قرمز"
+      ],
+      "description": [
+        "بدنه دست‌ساز با لعاب براق؛ برای گل تازه و خشک مناسب است.",
+        "کف سنگینی دارد و با چند شاخه بلند هم نمی‌افتد."
+      ],
+      "gallery": [
+        {
+          "alt": "گلدان سرامیکی",
+          "src": "/images/products/flower-vase-front.webp"
+        },
+        {
+          "alt": "گلدان سرامیکی در دو رنگ",
+          "src": "/images/products/flower-vase-pair.webp"
+        }
+      ],
+      "shortDescription": "بدنه دست‌ساز با لعاب براق؛ برای گل تازه و خشک مناسب است.",
+      "sizes": [],
+      "sku": "SMP-113",
+      "slug": "flower-vase",
+      "stock": 125,
+      "tags": [
+        "سرامیک",
+        "هدیه",
+        "چیدمان خانه"
+      ],
+      "title": "گلدان سرامیکی",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 310500
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 276000
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 241500
+        }
+      ]
+    },
+    {
+      "basePrice": 88000,
+      "brand": null,
+      "categories": [
+        "desk",
+        "desk-digital"
+      ],
+      "colors": [
+        "زرد"
+      ],
+      "description": [
+        "روکش بافته دارد و گره نمی‌خورد.",
+        "هر دو سر آن یک‌شکل است و از هر طرف جا می‌رود."
+      ],
+      "gallery": [
+        {
+          "alt": "کابل شارژ بافته‌شده",
+          "src": "/images/products/usb-charging-cable-front.webp"
+        },
+        {
+          "alt": "کابل شارژ بافته‌شده، دو عدد کنار هم",
+          "src": "/images/products/usb-charging-cable-pair.webp"
+        }
+      ],
+      "shortDescription": "روکش بافته دارد و گره نمی‌خورد.",
+      "sizes": [],
+      "sku": "SMP-114",
+      "slug": "usb-charging-cable",
+      "stock": 155,
+      "tags": [
+        "سفر"
+      ],
+      "title": "کابل شارژ بافته‌شده",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 79200
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 70400
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 61600
+        }
+      ]
+    },
+    {
+      "basePrice": 380000,
+      "brand": "nakhvar",
+      "categories": [
+        "clothing",
+        "clothing-accessories"
+      ],
+      "colors": [
+        "نارنجی"
+      ],
+      "description": [
+        "بافت ریز و نرم دارد و پوست را نمی‌خاراند.",
+        "بلند است و به سه شکل بسته می‌شود."
+      ],
+      "gallery": [
+        {
+          "alt": "شال‌گردن نرم",
+          "src": "/images/products/soft-winter-scarf-front.webp"
+        },
+        {
+          "alt": "شال‌گردن نرم، دو عدد کنار هم",
+          "src": "/images/products/soft-winter-scarf-pair.webp"
+        }
+      ],
+      "shortDescription": "بافت ریز و نرم دارد و پوست را نمی‌خاراند.",
+      "sizes": [],
+      "sku": "SMP-115",
+      "slug": "soft-winter-scarf",
+      "stock": 165,
+      "tags": [
+        "پشم",
+        "زمستان",
+        "هدیه"
+      ],
+      "title": "شال‌گردن نرم",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 342000
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 304000
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 266000
+        }
+      ]
+    },
+    {
+      "basePrice": 210000,
+      "brand": null,
+      "categories": [
+        "clothing",
+        "clothing-accessories"
+      ],
+      "colors": [
+        "سبز"
+      ],
+      "description": [
+        "رویه پارچه‌ای سبک با زیره نرم و بند محکم.",
+        "برای پیاده‌روی روزانه مناسب است؛ کفی آن جدا می‌شود."
+      ],
+      "gallery": [
+        {
+          "alt": "کفش پارچه‌ای",
+          "src": "/images/products/canvas-sneakers-front.webp"
+        },
+        {
+          "alt": "کفش پارچه‌ای، دو عدد کنار هم",
+          "src": "/images/products/canvas-sneakers-pair.webp"
+        }
+      ],
+      "shortDescription": "رویه پارچه‌ای سبک با زیره نرم و بند محکم.",
+      "sizes": [],
+      "sku": "SMP-116",
+      "slug": "canvas-sneakers",
+      "stock": 170,
+      "tags": [
+        "کتان",
+        "تابستان",
+        "یونی‌سکس"
+      ],
+      "title": "کفش پارچه‌ای",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 189000
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 168000
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 147000
+        }
+      ]
+    },
+    {
+      "basePrice": 210000,
+      "brand": "chideman",
+      "categories": [
+        "home",
+        "home-kitchen"
+      ],
+      "colors": [
+        "کرم",
+        "طوسی",
+        "زرشکی"
+      ],
+      "description": [
+        "اندازه‌اش برای سوپ، سالاد و صبحانه مناسب است.",
+        "کاسه‌ها روی هم جا می‌گیرند و در ماشین ظرف‌شویی شسته می‌شوند."
+      ],
+      "gallery": [
+        {
+          "alt": "کاسه سرامیکی",
+          "src": "/images/products/ceramic-bowl-front.webp"
+        },
+        {
+          "alt": "کاسه سرامیکی در دو رنگ",
+          "src": "/images/products/ceramic-bowl-pair.webp"
+        }
+      ],
+      "shortDescription": "اندازه‌اش برای سوپ، سالاد و صبحانه مناسب است.",
+      "sizes": [],
+      "sku": "SMP-117",
+      "slug": "ceramic-bowl",
+      "stock": 175,
+      "tags": [
+        "سرامیک"
+      ],
+      "title": "کاسه سرامیکی",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 189000
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 168000
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 147000
+        }
+      ]
+    },
+    {
+      "basePrice": 179000,
+      "brand": null,
+      "categories": [
+        "clothing",
+        "clothing-accessories"
+      ],
+      "colors": [
+        "نارنجی",
+        "مشکی"
+      ],
+      "description": [
+        "شیشه تیره دارد و قابش سبک است.",
+        "از وسط تا می‌شود و با کیف کوچک خودش می‌آید."
+      ],
+      "gallery": [
+        {
+          "alt": "عینک آفتابی تاشو",
+          "src": "/images/products/folding-sunglasses-front.webp"
+        },
+        {
+          "alt": "عینک آفتابی تاشو در دو رنگ",
+          "src": "/images/products/folding-sunglasses-pair.webp"
+        }
+      ],
+      "shortDescription": "شیشه تیره دارد و قابش سبک است.",
+      "sizes": [],
+      "sku": "SMP-118",
+      "slug": "folding-sunglasses",
+      "stock": 180,
+      "tags": [
+        "تابستان",
+        "سفر",
+        "یونی‌سکس"
+      ],
+      "title": "عینک آفتابی تاشو",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 161100
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 143200
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 125300
+        }
+      ]
+    },
+    {
+      "basePrice": 149000,
+      "brand": "koohgam",
+      "categories": [
+        "bags",
+        "bags-carry"
+      ],
+      "colors": [
+        "آبی",
+        "کرم",
+        "مشکی"
+      ],
+      "description": [
+        "پارچه ضخیم با دسته‌های بلند که روی شانه می‌ماند.",
+        "خرید چند روز را نگه می‌دارد و تا شده‌اش در جیب جا می‌شود."
+      ],
+      "gallery": [
+        {
+          "alt": "کیف پارچه‌ای خرید",
+          "src": "/images/products/canvas-tote-bag-front.webp"
+        },
+        {
+          "alt": "کیف پارچه‌ای خرید در دو رنگ",
+          "src": "/images/products/canvas-tote-bag-pair.webp"
+        }
+      ],
+      "shortDescription": "پارچه ضخیم با دسته‌های بلند که روی شانه می‌ماند.",
+      "sizes": [],
+      "sku": "SMP-119",
+      "slug": "canvas-tote-bag",
+      "stock": 185,
+      "tags": [
+        "کتان",
+        "پرفروش"
+      ],
+      "title": "کیف پارچه‌ای خرید",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 134100
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 119200
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 104300
+        }
+      ]
+    },
+    {
+      "basePrice": 49000,
+      "brand": null,
+      "categories": [
+        "home",
+        "home-decor"
+      ],
+      "colors": [
+        "قرمز",
+        "سرمه‌ای",
+        "سبز"
+      ],
+      "description": [
+        "مقوای محکم با درِ جدا و روبان آماده.",
+        "تخت فرستاده می‌شود و در چند ثانیه سر هم می‌شود."
+      ],
+      "gallery": [
+        {
+          "alt": "جعبه هدیه با روبان",
+          "src": "/images/products/ribbon-gift-box-front.webp"
+        },
+        {
+          "alt": "جعبه هدیه با روبان در دو رنگ",
+          "src": "/images/products/ribbon-gift-box-pair.webp"
+        }
+      ],
+      "shortDescription": "مقوای محکم با درِ جدا و روبان آماده.",
+      "sizes": [],
+      "sku": "SMP-120",
+      "slug": "ribbon-gift-box",
+      "stock": 195,
+      "tags": [
+        "کاغذ",
+        "هدیه"
+      ],
+      "title": "جعبه هدیه با روبان",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 44100
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 39200
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 34300
+        }
+      ]
+    },
+    {
+      "basePrice": 189000,
+      "brand": null,
+      "categories": [
+        "desk",
+        "desk-stationery"
+      ],
+      "colors": [
+        "جلد سخت"
+      ],
+      "description": [
+        "شصت دستور ساده با مواد همیشگی خانه و عکس هر مرحله.",
+        "اول هر دستور زمان آماده‌شدن و تعداد نفرات آمده است."
+      ],
+      "gallery": [
+        {
+          "alt": "کتاب آشپزی خانگی",
+          "src": "/images/products/illustrated-cookbook-front.webp"
+        },
+        {
+          "alt": "کتاب آشپزی خانگی، دو عدد کنار هم",
+          "src": "/images/products/illustrated-cookbook-pair.webp"
+        }
+      ],
+      "shortDescription": "شصت دستور ساده با مواد همیشگی خانه و عکس هر مرحله.",
+      "sizes": [],
+      "sku": "SMP-121",
+      "slug": "illustrated-cookbook",
+      "stock": 75,
+      "tags": [
+        "کاغذ",
+        "هدیه"
+      ],
+      "title": "کتاب آشپزی خانگی",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 170100
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 151200
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 132300
+        }
+      ]
+    },
+    {
+      "basePrice": 150000,
+      "brand": null,
+      "categories": [
+        "home",
+        "home-decor"
+      ],
+      "colors": [
+        "گلدان سفالی"
+      ],
+      "description": [
+        "کم‌نور و کم‌آب هم می‌سازد؛ برای میز کار مناسب است.",
+        "با گلدان سفالی و زیرگلدانی فرستاده می‌شود."
+      ],
+      "gallery": [
+        {
+          "alt": "گیاه رومیزی",
+          "src": "/images/products/potted-green-plant-front.webp"
+        },
+        {
+          "alt": "گیاه رومیزی، دو عدد کنار هم",
+          "src": "/images/products/potted-green-plant-pair.webp"
+        }
+      ],
+      "shortDescription": "کم‌نور و کم‌آب هم می‌سازد؛ برای میز کار مناسب است.",
+      "sizes": [],
+      "sku": "SMP-122",
+      "slug": "potted-green-plant",
+      "stock": 90,
+      "tags": [
+        "چیدمان خانه"
+      ],
+      "title": "گیاه رومیزی",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 135000
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 120000
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 105000
+        }
+      ]
+    },
+    {
+      "basePrice": 135000,
+      "brand": null,
+      "categories": [
+        "home",
+        "home-decor"
+      ],
+      "colors": [
+        "نارنجی",
+        "زرشکی",
+        "طوسی"
+      ],
+      "description": [
+        "با هر بار روشن‌شدن آرام می‌سوزد و دود نمی‌کند.",
+        "بوی ملایمی دارد و ظرف شیشه‌ای‌اش بعداً به کار می‌آید."
+      ],
+      "gallery": [
+        {
+          "alt": "شمع معطر",
+          "src": "/images/products/scented-candle-front.webp"
+        },
+        {
+          "alt": "شمع معطر در دو رنگ",
+          "src": "/images/products/scented-candle-pair.webp"
+        }
+      ],
+      "shortDescription": "با هر بار روشن‌شدن آرام می‌سوزد و دود نمی‌کند.",
+      "sizes": [],
+      "sku": "SMP-123",
+      "slug": "scented-candle",
+      "stock": 115,
+      "tags": [
+        "هدیه",
+        "چیدمان خانه"
+      ],
+      "title": "شمع معطر",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 121500
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 108000
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 94500
+        }
+      ]
+    },
+    {
+      "basePrice": 659000,
+      "brand": "avaz",
+      "categories": [
+        "clothing",
+        "clothing-accessories"
+      ],
+      "colors": [
+        "مشکی",
+        "قهوه‌ای",
+        "کرم"
+      ],
+      "description": [
+        "صفحه خلوت، بدنه استیل و بند نرم که زود عوض می‌شود.",
+        "در برابر باران و شستن دست مقاوم است."
+      ],
+      "gallery": [
+        {
+          "alt": "ساعت مچی کلاسیک",
+          "src": "/images/products/classic-wrist-watch-front.webp"
+        },
+        {
+          "alt": "ساعت مچی کلاسیک در دو رنگ",
+          "src": "/images/products/classic-wrist-watch-pair.webp"
+        }
+      ],
+      "shortDescription": "صفحه خلوت، بدنه استیل و بند نرم که زود عوض می‌شود.",
+      "sizes": [],
+      "sku": "SMP-124",
+      "slug": "classic-wrist-watch",
+      "stock": 145,
+      "tags": [
+        "استیل",
+        "هدیه"
+      ],
+      "title": "ساعت مچی کلاسیک",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 593100
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 527200
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 461300
+        }
+      ]
+    },
+    {
+      "basePrice": 239000,
+      "brand": "daftarak",
+      "categories": [
+        "desk",
+        "desk-stationery"
+      ],
+      "colors": [
+        "نارنجی",
+        "آبی"
+      ],
+      "description": [
+        "نور گرم و یکنواخت دارد و چشم را خسته نمی‌کند.",
+        "با زنجیر کوچک کنار حباب روشن و خاموش می‌شود."
+      ],
+      "gallery": [
+        {
+          "alt": "چراغ مطالعه",
+          "src": "/images/products/reading-desk-lamp-front.webp"
+        },
+        {
+          "alt": "چراغ مطالعه در دو رنگ",
+          "src": "/images/products/reading-desk-lamp-pair.webp"
+        }
+      ],
+      "shortDescription": "نور گرم و یکنواخت دارد و چشم را خسته نمی‌کند.",
+      "sizes": [],
+      "sku": "SMP-125",
+      "slug": "reading-desk-lamp",
+      "stock": 180,
+      "tags": [
+        "چیدمان خانه"
+      ],
+      "title": "چراغ مطالعه",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 215100
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 191200
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 167300
+        }
+      ]
+    },
+    {
+      "basePrice": 329000,
+      "brand": "koohgam",
+      "categories": [
+        "bags",
+        "bags-carry"
+      ],
+      "colors": [
+        "سرمه‌ای",
+        "قهوه‌ای",
+        "طوسی"
+      ],
+      "description": [
+        "جای لپ‌تاپ، دو جیب کناری و بندهای پهن دارد.",
+        "پارچه‌اش باران سبک را رد نمی‌کند و زیپ‌ها روان است."
+      ],
+      "gallery": [
+        {
+          "alt": "کوله‌پشتی روزانه",
+          "src": "/images/products/daily-backpack-front.webp"
+        },
+        {
+          "alt": "کوله‌پشتی روزانه در دو رنگ",
+          "src": "/images/products/daily-backpack-pair.webp"
+        }
+      ],
+      "shortDescription": "جای لپ‌تاپ، دو جیب کناری و بندهای پهن دارد.",
+      "sizes": [],
+      "sku": "SMP-126",
+      "slug": "daily-backpack",
+      "stock": 185,
+      "tags": [
+        "ضدآب",
+        "سفر",
+        "پرفروش"
+      ],
+      "title": "کوله‌پشتی روزانه",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 296100
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 263200
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 230300
+        }
+      ]
+    },
+    {
+      "basePrice": 890000,
+      "brand": "avaz",
+      "categories": [
+        "desk",
+        "desk-digital"
+      ],
+      "colors": [
+        "قرمز",
+        "مشکی",
+        "آبی"
+      ],
+      "description": [
+        "صدای پر و واضح برای یک اتاق یا دورهمی کوچک.",
+        "پاشیدن آب به آن آسیبی نمی‌زند."
+      ],
+      "gallery": [
+        {
+          "alt": "بلندگوی قابل‌حمل",
+          "src": "/images/products/portable-speaker-front.webp"
+        },
+        {
+          "alt": "بلندگوی قابل‌حمل در دو رنگ",
+          "src": "/images/products/portable-speaker-pair.webp"
+        }
+      ],
+      "shortDescription": "صدای پر و واضح برای یک اتاق یا دورهمی کوچک.",
+      "sizes": [],
+      "sku": "SMP-127",
+      "slug": "portable-speaker",
+      "stock": 60,
+      "tags": [
+        "بی‌سیم"
+      ],
+      "title": "بلندگوی قابل‌حمل",
+      "wholesaleTiers": [
+        {
+          "minQuantity": 6,
+          "unitPrice": 801000
+        },
+        {
+          "minQuantity": 12,
+          "unitPrice": 712000
+        },
+        {
+          "minQuantity": 24,
+          "unitPrice": 623000
+        }
+      ]
+    }
+  ]
+}

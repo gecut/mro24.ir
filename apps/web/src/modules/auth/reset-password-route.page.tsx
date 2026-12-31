@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+
+import { FreshVisit } from "@/shared/ui";
+
+import { PasswordResetForm } from "./password-reset-form.comp.client";
+import { AuthShell } from "./shell.layout";
+
+export const resetPasswordRouteMetadata: Metadata = {
+  robots: { follow: false, index: false },
+  title: "ساختن رمز عبور",
+};
+
+export function ResetPasswordRoutePage() {
+  return (
+    <AuthShell
+      heading={{
+        description:
+          "کد تأیید به شماره‌تان پیامک می‌شود؛ بعد رمز جدید را می‌سازید.",
+        title: "ساختن رمز عبور",
+      }}
+    >
+      <FreshVisit>
+        <PasswordResetForm />
+      </FreshVisit>
+    </AuthShell>
+  );
+}

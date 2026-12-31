@@ -1,0 +1,352 @@
+name: Build, Lint, and Policy Checks
+
+on:
+  push:
+    # Feature branches are covered by the pull_request trigger; running on
+    # every branch push as well made each PR commit run twice.
+    branches:
+      - main
+      - master
+      - next
+      - release
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Weekly full-history secret scan (Monday 03:17 UTC).
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-lint-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secret-scan:
+    name: Gitleaks Secret Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          # History is needed to resolve the commit range below. The clone is
+          # cheap; scanning all of it is what is slow, so only the scheduled
+          # and manual runs (and fallbacks) scan the full history.
+          fetch-depth: 0
+
+      - name: Resolve scan range
+        id: range
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_SHA: ${{ github.sha }}
+        run: |
+          range=""
+          case "$EVENT_NAME" in
+            pull_request)
+              range="${PR_BASE_SHA}..${PR_HEAD_SHA}"
+              ;;
+            push)
+              # A new branch has an all-zero "before"; a force push can leave
+              # "before" unreachable. Both fall back to a full scan.
+              if [ -n "$PUSH_BEFORE" ] \
+                && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ] \
+                && git cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null; then
+                range="${PUSH_BEFORE}..${PUSH_SHA}"
+              fi
+              ;;
+          esac
+          if [ -n "$range" ]; then
+            echo "Scanning commit range: $range"
+          else
+            echo "Scanning full history."
+          fi
+          echo "range=$range" >> "$GITHUB_OUTPUT"
+
+      - name: Run Gitleaks secret scan
+        env:
+          SCAN_RANGE: ${{ steps.range.outputs.range }}
+        run: |
+          # --source stays the repository root so .gitleaksignore is applied.
+          set -- detect --redact --source /repo --verbose
+          if [ -n "$SCAN_RANGE" ]; then
+            set -- "$@" --log-opts="$SCAN_RANGE"
+          fi
+          docker run --rm \
+            -v "${{ github.workspace }}:/repo" \
+            ghcr.io/gitleaks/gitleaks:v8.28.0@sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854 \
+            "$@"
+
+  build-and-lint:
+    name: Build and Lint
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v5
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24.24.0
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.4.5
+
+      - name: Restore Turborepo cache
+        uses: actions/cache@v5
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run env metadata check
+        run: pnpm env:check
+
+      - name: Run env audit
+        run: pnpm env:audit
+
+      # The lint task has "cache": false in turbo.json, so it always runs.
+      - name: Run ESLint
+        run: pnpm lint
+
+      - name: Run TypeScript checks
+        run: pnpm check-types
+
+      - name: Run boundary checks
+        run: pnpm check-boundaries
+
+      - name: Run structure checks
+        run: |
+          pnpm check-cycles
+          pnpm check-payload-schema-coverage
+          pnpm check-nexload-adoption
+          pnpm check-doctrine-names
+          pnpm check-design-tokens
+          pnpm brand:check
+
+      # Builds use the Turborepo cache: a task is replayed only when its input
+      # hash (sources, dependencies, lockfile, env) is unchanged. A manual run
+      # does a fresh, uncached build through build:ci.
+      # Build-only placeholders: the CMS SMS and payment plugins validate their options while Next.js
+      # collects page data. Not secrets; the same values sit in apps/cms/Dockerfile.
+      - name: Build all projects
+        env:
+          SMS_SERVICE_TOKEN: build-only-placeholder-not-a-secret-0000
+          PAYMENT_SERVICE_TOKEN: build-only-placeholder-not-a-secret-0000
+          NEXLOAD_SEAL_PUBLIC_KEY: '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VuAyEAHk5fuHxeq6z4gupVzVrdl32c4qxkixb8HNhqV84yxSg=\n-----END PUBLIC KEY-----'
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            pnpm build:ci
+          else
+            pnpm exec turbo run build --ui stream
+          fi
+
+      - name: Prune stale Turborepo cache entries
+        run: |
+          if [ -d .turbo/cache ]; then
+            find .turbo/cache -type f -mtime +7 -delete
+            du -sh .turbo/cache
+          fi
+
+      - name: Job summary
+        run: echo "Build, lint, type, boundary, and env checks completed." >> "$GITHUB_STEP_SUMMARY"
+
+  test:
+    name: Tests
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      # The CMS integration tests migrate and fill this database. It lives as long as the job.
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: ci_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ci_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    # Placeholders for the env checks of the apps. Not secrets: no test calls an outside service.
+    env:
+      PAYLOAD_SECRET: test-only-placeholder-not-a-secret-0000
+      PAYMENT_SERVICE_TOKEN: test-only-placeholder-not-a-secret-0000
+      SMS_SERVICE_TOKEN: test-only-placeholder-not-a-secret-0000
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v5
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24.24.0
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.4.5
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # A key pair of this run alone, so no private key stands in the repository.
+      - name: Create a throw-away seal key pair
+        run: |
+          openssl genpkey -algorithm X25519 -out "$RUNNER_TEMP/seal.pem"
+          {
+            echo "NEXLOAD_SEAL_PRIVATE_KEY<<SEAL_KEY_END"
+            cat "$RUNNER_TEMP/seal.pem"
+            echo "SEAL_KEY_END"
+            echo "NEXLOAD_SEAL_PUBLIC_KEY<<SEAL_KEY_END"
+            openssl pkey -in "$RUNNER_TEMP/seal.pem" -pubout
+            echo "SEAL_KEY_END"
+          } >> "$GITHUB_ENV"
+
+      # Every suite runs, also after one of them failed, so one run shows all failures.
+      - name: Test packages/schema
+        if: ${{ !cancelled() }}
+        working-directory: packages/schema
+        run: bun test
+
+      - name: Test packages/contracts
+        if: ${{ !cancelled() }}
+        working-directory: packages/contracts
+        run: bun test
+
+      - name: Test packages/observability
+        if: ${{ !cancelled() }}
+        working-directory: packages/observability
+        run: bun test
+
+      - name: Test apps/api
+        if: ${{ !cancelled() }}
+        working-directory: apps/api
+        run: bun test
+
+      - name: Test apps/web
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: bun test
+
+      # Both addresses: modules that read the env at import must see the test database too.
+      - name: Test apps/cms with its database
+        if: ${{ !cancelled() }}
+        working-directory: apps/cms
+        env:
+          DATABASE_URL: postgres://postgres@127.0.0.1:5432/ci_test
+          TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/ci_test
+        run: bun test
+
+  # The whole shop in production mode: what a visitor gets, not what the modules say (docs/architecture/STOREFRONT-PERFORMANCE.md).
+  storefront:
+    name: Storefront regression
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      # The rig drops and creates its own database on this server.
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    env:
+      RIG_DATABASE_URL: postgres://postgres@127.0.0.1:5432/storefront_rig
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v5
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24.24.0
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.4.5
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the browser
+        run: pnpm --filter web exec playwright install --with-deps --only-shell chromium
+
+      - name: Build and seed the shop
+        run: pnpm --filter web rig prepare
+
+      - name: Build the storefront without a CMS
+        run: pnpm --filter web rig build testing
+
+      - name: Start the shop
+        run: pnpm --filter web rig up testing
+
+      - name: Test the storefront
+        run: pnpm --filter web e2e
+
+      - name: Keep the logs of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: storefront-regression
+          path: |
+            apps/web/.rig/logs
+            apps/web/.rig/test-results
+          include-hidden-files: true
+          retention-days: 7

@@ -1,0 +1,83 @@
+"use client";
+
+import { Button, Kbd, SearchField, Spinner } from "@heroui/react";
+
+import { useCatalogStatus } from "./listing.feature.client";
+import { useCatalogSearch } from "./search.feature.client";
+
+type CatalogSearchProps = {
+  className?: string;
+  placeholder: string;
+};
+
+function SearchForm({ className, placeholder }: CatalogSearchProps) {
+  const { clear, isPending, query, setQuery, submit } = useCatalogSearch();
+
+  return (
+    <form
+      aria-label="جست‌وجوی محصولات"
+      className={`w-full lg:ms-auto lg:max-w-md ${className ?? ""}`.trim()}
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit(query);
+      }}
+      role="search"
+    >
+      <SearchField
+        aria-label="جست‌وجوی محصول"
+        className="w-full"
+        onChange={setQuery}
+        onClear={clear}
+        onSubmit={submit}
+        value={query}
+      >
+        {/* flat-exception: form field. HeroUI's search field draws the --field-border edge itself (3:1 on white). */}
+        <SearchField.Group className="bg-field focus-within:border-accent focus-within:ring-accent/20 min-h-control-sm rounded-soft h-10 shadow-none transition-colors focus-within:ring-2">
+          <Button
+            aria-label="جست‌وجو"
+            className="text-muted hover:text-foreground focus-visible:ring-focus size-control-sm min-w-control-sm ms-1 inline-flex shrink-0 items-center justify-center rounded-xs transition-colors hover:bg-transparent focus-visible:ring-1 focus-visible:outline-none"
+            type="submit"
+            isIconOnly
+            slot={null}
+            variant="ghost"
+          >
+            <SearchField.SearchIcon className="pointer-events-auto ms-0 size-4" />
+          </Button>
+
+          <SearchField.Input
+            className="placeholder:text-muted type-body"
+            data-focus-key="category-search"
+            placeholder={placeholder}
+          />
+
+          {isPending ? (
+            <Spinner
+              aria-label="در حال جست‌وجو"
+              className="text-muted me-2.5 size-4 shrink-0"
+              size="sm"
+            />
+          ) : (
+            <>
+              <SearchField.ClearButton
+                aria-label="پاک کردن جست‌وجو"
+                className="size-control-sm rounded-soft me-1.5 sm:me-0"
+              />
+              <Kbd
+                className="bg-surface-tertiary text-muted rounded-card type-label me-3 hidden size-6 select-none sm:inline-flex"
+                title="کلید اینتر برای جست‌وجو"
+              >
+                <Kbd.Abbr keyValue="enter" />
+              </Kbd>
+            </>
+          )}
+        </SearchField.Group>
+      </SearchField>
+    </form>
+  );
+}
+
+export function CatalogSearch(props: CatalogSearchProps) {
+  const { identity } = useCatalogStatus();
+
+  return <SearchForm key={identity} {...props} />;
+}

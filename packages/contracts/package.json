@@ -1,0 +1,86 @@
+{
+  "name": "@repo/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.js"
+    },
+    "./cms": {
+      "types": "./src/modules/cms/index.ts",
+      "import": "./src/modules/cms/index.ts",
+      "default": "./src/modules/cms/index.js"
+    },
+    "./cache-tags": {
+      "types": "./src/modules/cache/tags.constants.ts",
+      "import": "./src/modules/cache/tags.constants.ts",
+      "default": "./src/modules/cache/tags.constants.js"
+    },
+    "./api": {
+      "types": "./src/modules/api/index.ts",
+      "import": "./src/modules/api/index.ts",
+      "default": "./src/modules/api/index.js"
+    },
+    "./api/client": {
+      "types": "./src/modules/api/browser.contract.ts",
+      "import": "./src/modules/api/browser.contract.ts",
+      "default": "./src/modules/api/browser.contract.js"
+    },
+    "./refund-destination": {
+      "types": "./src/modules/refunds/destination.schema.ts",
+      "import": "./src/modules/refunds/destination.schema.ts",
+      "default": "./src/modules/refunds/destination.schema.js"
+    },
+    "./address-bounds": {
+      "types": "./src/modules/customers/address-bounds.constants.ts",
+      "import": "./src/modules/customers/address-bounds.constants.ts",
+      "default": "./src/modules/customers/address-bounds.constants.js"
+    },
+    "./product-pricing": {
+      "types": "./src/modules/catalog/pricing.service.ts",
+      "import": "./src/modules/catalog/pricing.service.ts",
+      "default": "./src/modules/catalog/pricing.service.js"
+    },
+    "./return-labels": {
+      "types": "./src/modules/returns/labels.constants.ts",
+      "import": "./src/modules/returns/labels.constants.ts",
+      "default": "./src/modules/returns/labels.constants.js"
+    },
+    "./shop-identity": {
+      "types": "./src/modules/content/shop-identity.constants.ts",
+      "import": "./src/modules/content/shop-identity.constants.ts",
+      "default": "./src/modules/content/shop-identity.constants.js"
+    },
+    "./sms-templates": {
+      "types": "./src/modules/sms/templates.constants.ts",
+      "import": "./src/modules/sms/templates.constants.ts",
+      "default": "./src/modules/sms/templates.constants.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "check-types": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "pnpm lint --fix"
+  },
+  "devDependencies": {
+    "@nexload-sdk/eslint-config": "10.0.0",
+    "@nexload-sdk/typescript-config": "6.0.0",
+    "@types/node": "^25.9.12",
+    "eslint": "^10.17.0",
+    "typescript": "6.0.3"
+  },
+  "dependencies": {
+    "@nexload-sdk/payload-operations": "3.0.0",
+    "@nexload-sdk/payment": "0.2.0",
+    "@nexload-sdk/persian": "2.0.0",
+    "@nexload-sdk/sms": "0.2.0",
+    "@orpc/contract": "^1.17.3",
+    "@repo/schema": "workspace:*",
+    "ts-pattern": "5.9.2",
+    "zod": "^4.6.7"
+  }
+}

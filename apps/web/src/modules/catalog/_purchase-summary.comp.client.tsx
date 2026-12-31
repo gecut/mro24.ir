@@ -1,0 +1,113 @@
+"use client";
+
+import type { ReactNode } from "react";
+
+import { ArrowLeft } from "@solar-icons/react-perf/category/arrows/Linear";
+
+import { formatNumber } from "@/shared/lib";
+import { QuantityStepper, TextButton, TomanIcon } from "@/shared/ui";
+
+import type { ProductPurchase } from "./product-purchase.feature.client";
+
+import { SaleEnd } from "./_sale-end.comp";
+import { UnitPrice } from "./_unit-price.comp";
+
+export type PurchaseSummaryProps = {
+  /** The command row, set beside the stepper from the small breakpoint on. */
+  children: ReactNode;
+  currentQuantity: number;
+  inCartQuantity: number;
+  isItemPending: boolean;
+  isLowStock: boolean;
+  lineTotal: number;
+  /** The stock of the variant: the most that can be bought. */
+  max: number;
+  onOpenCart: () => void;
+  onQuantityChange: (next: number) => void;
+  onRemove: () => void;
+  /** The price of one unit at the current quantity. */
+  price: ProductPurchase["prices"]["unit"];
+  saleEnd: ProductPurchase["prices"]["saleEnd"];
+};
+
+/**
+ * The last step of the product page (owner decision 2026-12-08): the unit price and the total read
+ * together in one block, with the end of a running sale under them, then the quantity stepper with the
+ * command row beside it. The sale line depends on the variant only, so a step of the quantity moves nothing.
+ */
+export function PurchaseSummary({
+  children,
+  currentQuantity,
+  inCartQuantity,
+  isItemPending,
+  isLowStock,
+  lineTotal,
+  max,
+  onOpenCart,
+  onQuantityChange,
+  onRemove,
+  price,
+  saleEnd,
+}: PurchaseSummaryProps) {
+  const isInCart = inCartQuantity > 0;
+
+  return (
+    <div className="grid gap-4">
+      {/* One white block with two figures: what one costs, and what the chosen count costs. Each column is as wide as
+          its number, and under 360 px the total goes below, so a total of millions never leaves the block. */}
+      <div className="bg-surface rounded-card grid gap-3 p-4">
+        <dl className="grid gap-4 min-[22.5rem]:grid-cols-[auto_auto] min-[22.5rem]:justify-between">
+          <UnitPrice {...price} />
+          <div className="grid content-start gap-1 min-[22.5rem]:text-end">
+            <dt className="text-muted type-caption">
+              جمع {formatNumber(currentQuantity)} عدد
+            </dt>
+            <dd className="text-accent flex items-baseline gap-1 min-[22.5rem]:justify-end">
+              <span key={lineTotal} className="price-swap type-section-title font-semibold tabular-nums">
+                {formatNumber(lineTotal)}
+              </span>
+              <TomanIcon aria-label="تومان" className="size-4 self-center" />
+            </dd>
+            {/* The event colour marks the one moment that asks for a quick decision: little stock left. */}
+            <dd
+              className={`type-caption ${isLowStock ? "text-event-soft-foreground font-semibold" : "text-muted"}`}
+            >
+              {isLowStock
+                ? `فقط ${formatNumber(max)} عدد باقی مانده`
+                : `${formatNumber(max)} عدد موجود`}
+            </dd>
+          </div>
+        </dl>
+        {saleEnd === null ? null : <SaleEnd {...saleEnd} />}
+      </div>
+
+      {isInCart ? (
+        <p className="bg-accent/10 type-caption text-foreground rounded-soft flex items-center justify-between gap-3 px-3 py-2">
+          <span>
+            {formatNumber(inCartQuantity)} عدد از این مدل در سبد شماست
+          </span>
+          <TextButton
+            className="text-accent inline-flex shrink-0 cursor-pointer items-center gap-1 font-semibold"
+            onPress={onOpenCart}
+            type="button"
+          >
+            مشاهده سبد
+            <ArrowLeft aria-hidden="true" className="size-4" />
+          </TextButton>
+        </p>
+      ) : null}
+
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:gap-2">
+        <QuantityStepper
+          isPending={isInCart && isItemPending}
+          label={isInCart ? "تعداد در سبد خرید" : "تعداد"}
+          max={max}
+          onChange={onQuantityChange}
+          onRemove={isInCart ? onRemove : undefined}
+          value={currentQuantity}
+        />
+        <div className="w-full min-w-0 sm:flex-1">{children}</div>
+      </div>
+    </div>
+  );
+}

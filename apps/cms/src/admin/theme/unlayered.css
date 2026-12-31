@@ -1,0 +1,52 @@
+/* Rules without a layer. Only for styles that stand outside any layer themselves, because those beat every layer. */
+
+/* react-select writes its style at run time, outside any layer: 38px high, and in lines. */
+.react-select .rs__control {
+  flex-wrap: nowrap;
+  min-height: var(--spacing-control);
+}
+
+/* The code editor brings its own white ground. A box that nobody may change has none. */
+.code-editor .monaco-editor,
+.code-editor .monaco-editor .monaco-editor-background,
+.code-editor .monaco-editor .margin {
+  background: var(--box-fill, var(--field-background));
+}
+
+/* The code editor draws a frame around the line with the cursor. */
+.code-editor .monaco-editor .view-overlays .current-line {
+  border: 0;
+}
+
+/* The toast library names system fonts. */
+.payload-toast-container {
+  font-family: var(--font-body);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .react-select .rs__control {
+    transition: none;
+  }
+}
+
+/* The cross of a list drawer. Payload loads its own style after this one, also without a layer, so `button` counts. */
+@media (pointer: coarse) {
+  button.close-modal-button {
+    display: grid;
+    place-content: center;
+    width: var(--spacing-control);
+    height: var(--spacing-control);
+    margin: calc((20px - var(--spacing-control)) / 2);
+  }
+
+  button.close-modal-button svg {
+    inset: auto;
+  }
+}
+
+/* Fields to choose from: react-select writes its styles without a layer. The long name of a filter takes a second line. */
+.where-builder .rs__single-value {
+  padding-block: var(--space-8);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

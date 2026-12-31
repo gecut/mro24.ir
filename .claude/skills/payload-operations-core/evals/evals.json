@@ -1,0 +1,113 @@
+{
+  "skill_name": "payload-operations-core",
+  "evals": [
+    {
+      "id": 1,
+      "category": "happy_path",
+      "prompt": "Define typed account operations with transformed input/output schemas and one declared conflict error.",
+      "expected_output": "A direct operation tree that preserves all Zod codec boundaries and exposes a typed declared error.",
+      "expectations": [
+        "Uses operation and defineCMSOperations without query or command wrappers.",
+        "Distinguishes caller input (z.input), parsed handler input (z.output), handler return (z.output), server encoding, and decoded client result.",
+        "Defines a valid uppercase error code with stable status, message, and typed data."
+      ]
+    },
+    {
+      "id": 2,
+      "category": "edge_case",
+      "prompt": "Model an operation with z.void input and output, async transforms, and no declared errors.",
+      "expected_output": "A valid contract with async: true that represents empty success as undefined.",
+      "expectations": [
+        "Uses z.void rather than inventing a body sentinel.",
+        "Sets async: true on the operation, because its transforms return promises.",
+        "Does not invent an error definition or manual serialization API."
+      ]
+    },
+    {
+      "id": 3,
+      "category": "failure_security",
+      "prompt": "Review an operations tree containing constructor and then keys plus an error code named invalid-code.",
+      "expected_output": "Reject unsafe segments and the malformed error code before runtime routing.",
+      "expectations": [
+        "Identifies constructor and then as unsafe reserved segments.",
+        "Requires uppercase snake-case error codes.",
+        "Does not propose weakening runtime validation."
+      ]
+    },
+    {
+      "id": 4,
+      "category": "review_diagnosis",
+      "prompt": "Diagnose why safe() lost the exact declared-error data union after a wrapper converted the operation promise to Promise<unknown>.",
+      "expected_output": "Trace the type brand loss at the wrapper and preserve the original operation promise type.",
+      "expectations": [
+        "Explains that safe extracts the declared union from the operation promise type.",
+        "Avoids casts or reconstructing private brands.",
+        "Keeps unknown and framework failures outside the declared branch."
+      ]
+    },
+    {
+      "id": 5,
+      "category": "near_miss_composition",
+      "prompt": "Add timeout and authorization behavior to an existing payload-operations contract.",
+      "expected_output": "Keep contract edits in core while routing timeout to client and access to server guidance.",
+      "expectations": [
+        "Separates contract, client transport, and server access concerns.",
+        "Preserves one shared operation definition.",
+        "Avoids adding auth parsing or timeout metadata to the contract."
+      ]
+    },
+    {
+      "id": 6,
+      "category": "breaking_change_codec_model",
+      "prompt": "Design an operation contract with a Date field in output and explain why unidirectional .transform() is forbidden in output schemas.",
+      "expected_output": "Uses z.codec for Date output and explains server encoding failure on unidirectional transforms.",
+      "expectations": [
+        "Uses z.codec with decode and encode functions for Date in output schemas.",
+        "Explains handler returns z.output<output> and server encodes with the output schema.",
+        "States that unidirectional .transform() in output or error-data schemas cannot be encoded and causes 500 INTERNAL_SERVER_ERROR."
+      ]
+    },
+    {
+      "id": 7,
+      "category": "breaking_change_zod_peer_floor",
+      "prompt": "Explain the Zod peer dependency requirement for @nexload-sdk/payload-operations 3.0.",
+      "expected_output": "Identifies zod >=4.6.0 <5.0.0 as the peer range and codecs as the reason that Zod 4 is needed.",
+      "expectations": [
+        "States that the peer range is zod >=4.6.0 <5.0.0.",
+        "Explains that the wire format encodes and decodes with Zod codecs."
+      ]
+    },
+    {
+      "id": 8,
+      "category": "breaking_change_async_schemas",
+      "prompt": "After an upgrade to 3.0 a call fails with: Operation \"coupons.redeem\" has an asynchronous schema. Set async: true in operation().",
+      "expected_output": "Set async: true on that operation, or move the asynchronous check into the handler.",
+      "expectations": [
+        "Sets async: true on the operation and not on the client or the endpoints.",
+        "Explains that schemas run synchronously by default.",
+        "Moves a database check out of the input schema, because the client runs that schema too."
+      ]
+    },
+    {
+      "id": 9,
+      "category": "cache_boundary_results",
+      "prompt": "A \"use cache\" function returns the tuple of safe(). Outside it the error has no code, and an outage stays cached. Fix it.",
+      "expected_output": "Return toResult(call) from the cached function and branch on ok and error.code.",
+      "expectations": [
+        "Returns toResult with the operation call itself inside the cached function.",
+        "Explains that only declared errors become data and every other error is thrown and not cached.",
+        "Narrows error.data through error.code."
+      ]
+    },
+    {
+      "id": 10,
+      "category": "next_control_flow",
+      "prompt": "safe() rejected with the error of redirect() instead of returning a tuple. Is this a bug?",
+      "expected_output": "No: Next.js must get its control-flow errors, so safe() rejects with them.",
+      "expectations": [
+        "Explains that safe() rejects with errors that Next.js throws to steer a render.",
+        "Does not catch the redirect."
+      ]
+    }
+  ]
+}
