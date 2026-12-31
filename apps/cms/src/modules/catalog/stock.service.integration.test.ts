@@ -3,7 +3,10 @@ import type { Payload, PayloadRequest } from "payload";
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
+import { sql } from "@payloadcms/db-postgres/drizzle";
 import { commitTransaction, createLocalReq, initTransaction, killTransaction } from "payload";
+
+import type { Order } from "@/generated/payload-types";
 
 import {
   createFixtureCustomer,
@@ -308,5 +311,79 @@ if (!payload) {
 
     await assert.rejects(inTransaction(payload, release), { message: "STOCK_ALREADY_RELEASED", });
     assert.equal(await storedStock(payload, variant.id), 1);
+  });
+
+  const countedAt = new Date("2026-06-01T12:00:00.000Z");
+  const before = "2026-06-01T08:00:00.000Z";
+  const after = "2026-06-01T16:00:00.000Z";
+
+  /** The stock after a count of 10, with one order of 3 that `state` describes. */
+  async function stockAfterCount(
+    state: { deliveredAt?: string; shippedAt?: string; status?: Order["status"]; stockReleasedAt?: string },
+  ): Promise<number | null | undefined> {
+    const { applyStockCounts } = await import("./stock.service");
+    const { postgresTransaction } = await import("@/shared/lib");
+    const variant = await createFixtureVariant(database, { stockQuantity: 1, });
+    const order = await createFixtureOrder(database, { customer: await createFixtureCustomer(database), items: [{ quantity: 3, variant, }], status: state.status, });
+
+    await inTransaction(database, async (req) => {
+      await postgresTransaction(req).execute(sql`
+        UPDATE orders SET shipped_at = ${state.shippedAt ?? null}::timestamptz, delivered_at = ${state.deliveredAt ?? null}::timestamptz,
+          stock_released_at = ${state.stockReleasedAt ?? null}::timestamptz
+        WHERE id = ${order.id}
+      `);
+      await applyStockCounts(req, { countedAt, counts: [{ quantity: 10, variantId: variant.id, }], });
+    });
+
+    return storedStock(database, variant.id);
+  }
+
+  test("a count of the warehouse loses the units of orders that left after it", async () => {
+    assert.equal(await stockAfterCount({}), 7, "an order that waits for its payment holds its units");
+    assert.equal(await stockAfterCount({ status: "processing", }), 7, "a paid order that is still here holds them too");
+    assert.equal(await stockAfterCount({ shippedAt: after, status: "shipped", }), 7, "the warehouse still had these units");
+    assert.equal(await stockAfterCount({ shippedAt: before, status: "shipped", }), 10, "the warehouse took these units off itself");
+    assert.equal(await stockAfterCount({ deliveredAt: before, status: "delivered", }), 10, "a pickup leaves without a shipment");
+    assert.equal(await stockAfterCount({ status: "cancelled", stockReleasedAt: after, }), 10, "a cancelled order holds nothing");
+  });
+
+  test("a count below the units of open orders gives 0, and a count that changes nothing writes nothing", async () => {
+    const { applyStockCounts } = await import("./stock.service");
+    const { relationId } = await import("@/shared/lib");
+    const [oversold, same] = [await createFixtureVariant(database, { stockQuantity: 4, }), await createFixtureVariant(database, { stockQuantity: 6, })];
+
+    await createFixtureOrder(database, { customer: await createFixtureCustomer(database), items: [{ quantity: 3, variant: oversold, }], });
+    await inTransaction(database, async (req) => {
+      const changes = await applyStockCounts(req, {
+        countedAt,
+        counts: [{ quantity: -2, variantId: oversold.id, }, { quantity: 6, variantId: same.id, }],
+      });
+
+      assert.deepEqual(changes, [{ after: 0, before: 4, productId: relationId(oversold.product), variantId: oversold.id, }]);
+    });
+    assert.equal(await storedStock(database, oversold.id), 0);
+  });
+
+  test("a count waits for an order that is being placed, and takes its units off too", async () => {
+    const { adjustStock, applyStockCounts } = await import("./stock.service");
+    const variant = await createFixtureVariant(database, { stockQuantity: 5, });
+    const customer = await createFixtureCustomer(database);
+    const buyer = await openTransaction(database);
+
+    try {
+      await adjustStock(buyer, { actor: systemActor, delta: -2, reason: "order-placed", variantId: variant.id, });
+      const counting = inTransaction(database, async (req) => {
+        await applyStockCounts(req, { countedAt, counts: [{ quantity: 10, variantId: variant.id, }], });
+      });
+
+      await untilLockWait(database, "product_variants");
+      // An order stores its items after its stock, in the same transaction.
+      await createFixtureOrder(database, { customer, items: [{ quantity: 2, variant, }], req: buyer, });
+      await commitTransaction(buyer);
+      await counting;
+      assert.equal(await storedStock(database, variant.id), 8);
+    } finally {
+      await killTransaction(buyer);
+    }
   });
 }

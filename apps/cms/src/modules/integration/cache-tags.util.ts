@@ -131,15 +131,23 @@ export function stockChangeTags(
 }
 
 /**
- * Up to this many products, a sale that starts or ends clears them one by one: 201 tags, five messages of the SDK. A sale
- * of more is a change of the whole shop. The tags of the lists alone would then not do: a product page carries none.
+ * Up to this many products, a sale or an import clears them one by one: 201 tags, five messages of the SDK. More of them
+ * are a change of the whole shop. The tags of the lists alone would then not do: a product page carries none.
  */
-const MAXIMUM_SALE_PRODUCTS = 100;
+const MAXIMUM_NAMED_PRODUCTS = 100;
 
 export function saleBoundaryTags(productIds: number[],): string[] {
-  if (productIds.length > MAXIMUM_SALE_PRODUCTS) return [CACHE_TAGS.storefront,];
+  if (productIds.length > MAXIMUM_NAMED_PRODUCTS) return [CACHE_TAGS.storefront,];
 
   return [CACHE_TAGS.productPrices, ...productIds.flatMap(shownProductTags,),];
+}
+
+/** The published products that an import from the warehouse changed. A new category stands in the menu, also when it is empty. */
+export function importTags({ hasNewCategories, productIds, }: { hasNewCategories: boolean; productIds: number[] },): string[] {
+  if (productIds.length > MAXIMUM_NAMED_PRODUCTS) return [CACHE_TAGS.storefront,];
+  const lists = productIds.length === 0 ? [] : [CACHE_TAGS.products, CACHE_TAGS.productPrices, CACHE_TAGS.productStock,];
+
+  return [...(hasNewCategories ? [CACHE_TAGS.categories,] : []), ...lists, ...productIds.flatMap(shownProductTags,),];
 }
 
 export function salesScoreTags(): string[] {

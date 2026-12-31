@@ -88,6 +88,58 @@ export async function adjustStock(
   revalidator.enqueue(req, { tags: stockChangeTags({ before: quantity - delta, productId: row.product_id, quantity, }), });
 }
 
+/**
+ * Brings models to what the warehouse counted at `countedAt`. The shop had already sold the units of the orders that
+ * still hold stock and left later than that, and the warehouse enters an order only when it ships it, so those units are
+ * taken off the count. Returns the models whose stock changed; the caller tells the search and the storefront, once for
+ * all its batches. Runs in the caller's transaction: an order that is placed meanwhile waits for the lock and then sells
+ * from the new number.
+ */
+export async function applyStockCounts(
+  req: PayloadRequest,
+  { countedAt, counts, }: { countedAt: Date; counts: readonly { quantity: number; variantId: number }[] },
+): Promise<{ after: number; before: number; productId: number; variantId: number }[]> {
+  if (counts.length === 0) return [];
+  const database = postgresTransaction(req);
+  const ids = sql.join(counts.map(({ variantId, }) => sql`${variantId}`), sql`, `);
+  const models = await database.execute<{ id: number; product_id: number; stock_quantity: number | string }>(sql`
+    SELECT id, product_id, stock_quantity
+    FROM product_variants
+    WHERE id IN (${ids})
+    ORDER BY id
+    FOR NO KEY UPDATE
+  `);
+  // After the lock, so an order that was placed until then counts.
+  const held = await database.execute<{ quantity: number | string; variant_id: number }>(sql`
+    SELECT item.variant_id, SUM(item.quantity) AS quantity
+    FROM order_items AS item
+    JOIN orders ON orders.id = item.order_id
+    WHERE item.variant_id IN (${ids})
+      AND orders.stock_released_at IS NULL
+      AND COALESCE(orders.shipped_at, orders.delivered_at, 'infinity') > ${countedAt.toISOString()}::timestamptz
+    GROUP BY item.variant_id
+  `);
+  const heldBy = new Map(held.rows.map(({ quantity, variant_id, }) => [variant_id, Number(quantity)]));
+  const countOf = new Map(counts.map(({ quantity, variantId, }) => [variantId, quantity]));
+  const changes = models.rows.flatMap(({ id, product_id, stock_quantity, }) => {
+    const after = Math.max(0, (countOf.get(id) ?? 0) - (heldBy.get(id) ?? 0));
+    const before = Number(stock_quantity);
+
+    return after === before ? [] : [{ after, before, productId: product_id, variantId: id, }];
+  });
+
+  if (changes.length > 0) {
+    await database.execute(sql`
+      UPDATE product_variants AS model
+      SET stock_quantity = change.quantity, updated_at = now()
+      FROM (VALUES ${sql.join(changes.map(({ after, variantId, }) => sql`(${variantId}::int, ${after}::int)`), sql`, `)}) AS change (id, quantity)
+      WHERE model.id = change.id
+    `);
+  }
+
+  return changes;
+}
+
 /** Adds every order item quantity back and sets orders.stock_released_at. Throws StockError("STOCK_ALREADY_RELEASED") when it is already set. */
 export async function releaseOrderStock(
   req: PayloadRequest,
