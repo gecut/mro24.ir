@@ -169,7 +169,7 @@ mock.module("server-only", () => ({}));
 const realNextServer = await import("next/server");
 mock.module("next/server", () => ({ ...realNextServer, connection: () => Promise.resolve() }));
 // The robots and sitemap mounts load the site-chrome server door, whose root layout calls the Next.js font loader.
-mock.module("next/font/local", () => ({ default: () => ({ variable: "" }) }));
+mock.module("next/font/google", () => ({ Vazirmatn: () => ({ variable: "" }) }));
 mock.module("./env.constants.server", () => ({
   webEnv: {
     cmsUrl: "https://cms.shop.example",

@@ -7,7 +7,7 @@
 /* Tailwind CSS v4 Theme Tokens & Animations                                 */
 /* -------------------------------------------------------------------------- */
 @theme inline {
-  --font-sans: var(--font-peyda), Tahoma, sans-serif;
+  --font-sans: var(--font-shop), Tahoma, sans-serif;
 
   --animate-marquee: marquee var(--duration) infinite linear;
   --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
@@ -219,7 +219,7 @@
     --duration-slow: 320ms;
 
     /* Font Family */
-    --font-sans: var(--font-peyda), Tahoma, sans-serif;
+    --font-sans: var(--font-shop), Tahoma, sans-serif;
   }
 
   @media (width >= 48rem) {

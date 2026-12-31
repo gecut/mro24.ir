@@ -13,7 +13,8 @@
     "paths": {
       "@/*": ["./src/*"],
       "#/*": ["./public/*"],
-      "@test/*": ["./test/*"]
+      "@test/*": ["./test/*"],
+      "@shop-font": ["./src/styles/fonts/vazirmatn.constants.ts"]
     },
     "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,

@@ -108,7 +108,7 @@ Chip `color` conveys category or status; Chip `variant` controls visual strength
 
 ## Type
 
-The one font is Peyda (`next/font/local`, in `apps/web/src/modules/site-chrome/root.layout.server.tsx`; the files stand in `apps/web/src/styles/fonts`). Only the four weights of the type steps are there: 400, 600, 700 and 800, about 28 KB each, all preloaded. Do not add a weight: each one competes with what the first paint waits for. The admin panel keeps Vazirmatn.
+The one font is Peyda, in the four weights of the type steps: 400, 700, 800 and 900, about 28 KB each, all preloaded. Do not add a weight: each one competes with what the first paint waits for. The licence keeps its files out of this repository, and a build without them uses Vazirmatn ([how](../../apps/web/src/styles/fonts/README.md)). Markup and CSS name neither: they use `--font-sans`. The admin panel keeps Vazirmatn.
 
 The six steps are value variables in `@theme static` (`--text-<step>`, `--text-<step>--line-height`, `--text-<step>--font-weight`). Markup uses only the `type-<step>` utilities. Never write `text-display`, `text-page-title`, `text-section-title`, `text-body`, `text-caption` or `text-label` in markup: tailwind-merge (in `cn` and in every HeroUI slot `className`) reads `text-<custom>` as a colour and drops it next to `text-muted`. The `type-` prefix is never merged.
 
