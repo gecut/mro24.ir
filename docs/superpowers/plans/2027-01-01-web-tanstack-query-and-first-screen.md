@@ -128,11 +128,11 @@ The code knows Peyda already (`next.config.ts`, `_peyda-font.constants.ts`), but
 - Modify: `apps/web/src/modules/site-chrome/_bottom-navigation.comp.client.tsx`
 - Test: `apps/web/e2e/first-screen.e2e.ts`
 
-- [ ] **Step 1: Failing test** at 390×844: of all elements of the page that are `fixed` or `sticky`, have a background that is not transparent and are at least 80 % as wide as the screen, none reaches `innerHeight - 4` while no sheet is open. And `nav[aria-label="ناوبری پایین موبایل"]` ends 16 px above the edge, because the safe area is 0 there.
-- [ ] **Step 2: Run it.** The strip fails it.
-- [ ] **Step 3: Implement.** Delete the strip and its comment. Keep `viewportFit: "cover"` and `bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]`. Say in a comment on the `nav` that nothing `fixed` may reach the bottom edge, and why.
-- [ ] **Step 4: Check.** Test green. At the end of `/` the last line of the footer can be read above the black bar. On `/cart` and `/checkout` the last button is free: they have `pb-28`.
-- [ ] **Step 5: Commit.** `feat(web): let the page show below the bar of Safari`
+- [x] **Step 1: Failing test** at 390×844: of all elements of the page that are `fixed` or `sticky`, have a background that is not transparent and are at least 80 % as wide as the screen, none reaches `innerHeight - 4` while no sheet is open. And `nav[aria-label="ناوبری پایین موبایل"]` ends 16 px above the edge, because the safe area is 0 there.
+- [x] **Step 2: Run it.** The strip fails it.
+- [x] **Step 3: Implement.** Delete the strip and its comment. Keep `viewportFit: "cover"` and `bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]`. Say in a comment on the `nav` that nothing `fixed` may reach the bottom edge, and why.
+- [x] **Step 4: Check.** Test green. At the end of `/` the last line of the footer can be read above the black bar. On `/cart` and `/checkout` the last button is free: they have `pb-28`.
+- [x] **Step 5: Commit.** `feat(web): let the page show below the bar of Safari`
 - [ ] **Step 6: Real iPhone (owner).** Chromium proves nothing about Safari. Ask for these five looks on iOS 26 or newer and write the answers into this file:
   1. `/` at scroll 0: white below the bar of Safari, no footer.
   2. Scrolled: the page is seen through the bar.
