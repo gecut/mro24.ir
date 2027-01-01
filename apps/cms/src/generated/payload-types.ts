@@ -91,11 +91,13 @@ export interface Config {
     reviews: Review;
     inquiries: Inquiry;
     'outbox-events': OutboxEvent;
+    exports: Export;
     media: Media;
     categories: Category;
     brands: Brand;
     'product-variants': ProductVariant;
     discounts: Discount;
+    imports: Import;
     'article-categories': ArticleCategory;
     articles: Article;
     faqs: Faq;
@@ -178,11 +180,13 @@ export interface Config {
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
     'outbox-events': OutboxEventsSelect<false> | OutboxEventsSelect<true>;
+    exports: ExportsSelect<false> | ExportsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     brands: BrandsSelect<false> | BrandsSelect<true>;
     'product-variants': ProductVariantsSelect<false> | ProductVariantsSelect<true>;
     discounts: DiscountsSelect<false> | DiscountsSelect<true>;
+    imports: ImportsSelect<false> | ImportsSelect<true>;
     'article-categories': ArticleCategoriesSelect<false> | ArticleCategoriesSelect<true>;
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
     faqs: FaqsSelect<false> | FaqsSelect<true>;
@@ -1490,6 +1494,60 @@ export interface OutboxEvent {
   createdAt: string;
 }
 /**
+ * فایل‌های خروجی اینجا نگه داشته نمی‌شوند.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exports".
+ */
+export interface Export {
+  id: number;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * فایل‌هایی که وارد شده‌اند، با مقدار قبل و بعد هر خانه.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "imports".
+ */
+export interface Import {
+  id: number;
+  collectionSlug: 'brands' | 'categories' | 'product-variants' | 'products';
+  importedBy?: string | null;
+  updatedCount?: number | null;
+  createdCount?: number | null;
+  changes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  confirmation?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
  * دسته‌بندی مقاله‌ها. اگر یکی غیرفعال شود، مقاله‌های آن در سایت دیده نمی‌شوند.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2741,6 +2799,23 @@ export interface OutboxEventsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exports_select".
+ */
+export interface ExportsSelect<T extends boolean = true> {
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
@@ -2872,6 +2947,29 @@ export interface DiscountsSelect<T extends boolean = true> {
   targetCategories?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "imports_select".
+ */
+export interface ImportsSelect<T extends boolean = true> {
+  collectionSlug?: T;
+  importedBy?: T;
+  updatedCount?: T;
+  createdCount?: T;
+  changes?: T;
+  confirmation?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -180,6 +180,9 @@ export const adminTranslations: { fa: Record<string, Record<string, string>> } =
       isNotIn: "هیچ‌کدام از",
       isNotLike: "شبیه نیست به",
     },
+    "plugin-import-export": {
+      importDocumentLabel: "ورود {{label}} از فایل",
+    },
     upload: {
       bulkUpload: "بارگذاری چند فایل",
       dragAndDrop: "فایل را بکشید و اینجا رها کنید",

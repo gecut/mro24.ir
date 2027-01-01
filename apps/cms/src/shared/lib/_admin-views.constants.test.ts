@@ -21,6 +21,7 @@ test("every screen of the menu has an entry and every visible field is placed on
 
   assert.deepEqual(collectionsWithoutForm, [
     "auth-challenges",
+    "exports",
     "outbox-events",
     "payload-jobs",
     "payload-kv",

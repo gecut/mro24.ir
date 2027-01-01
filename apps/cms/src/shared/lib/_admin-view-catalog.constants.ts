@@ -72,6 +72,14 @@ export const catalogViews: Record<string, AdminView> = {
     form: ["product", "media", "sortOrder", "isPrimary"],
     list: { columns: ["media", "isPrimary", "sortOrder"] },
   },
+  imports: {
+    form: [
+      "collectionSlug",
+      "preview",
+      { offForm: ["importedBy", "updatedCount", "createdCount"] },
+    ],
+    list: { columns: ["filename", "collectionSlug", "importedBy", "updatedCount", "createdCount", "createdAt"] },
+  },
   "product-variants": {
     form: [
       { sidebar: ["active"] },

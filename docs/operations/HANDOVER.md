@@ -8,6 +8,7 @@ What `feat/mro-storefront-n773de` holds, what was proven by running it, and what
 2. **Courier areas.** The courier has either rings around the shop, each with a radius and one flat fee, or a list of provinces and cities with one price. The older carriers stay in the types for old orders.
 3. **The storefront of the demo.** Every page was built again from the approved demo: fewer pages, more modals, nothing that the demo lacks except [a short list](../design/DESIGN-SYSTEM.md#the-demo-is-the-source).
 4. **The panel for it.** One collection of customer reviews, the slides, the questions and the promotional texts each have their own place ([ADMIN-PANEL.md](../architecture/ADMIN-PANEL.md)). Collections without a use are gone, and the migration `20261231_230519_demo_parity` keeps the old reviews. Going back is only safe on a database without new addresses and reviews: restore the backup otherwise.
+5. **Lists as files.** Staff download products, models, categories and brands as CSV, change them and bring them back after a preview; an admin also downloads orders and customers: [DATA-EXCHANGE.md](DATA-EXCHANGE.md).
 
 ## Proven by running
 
@@ -31,6 +32,7 @@ The speed row is from before the storefront was built again and was not measured
 | After the demo parity: 13 overlays and member pages beside the demo at 390 and 1280 px | The same places, sizes and colours; only the content differs |
 | After the demo parity: cancelling, a return request, a review of the home page, the contact form | Sent in the browser at 1280 px and found in the database. The review waits for staff |
 | After the demo parity: all checks, 3,003 unit and integration tests, 52 browser tests | All pass, 3 skipped. They found four faults, all repaired: the first visit of the listing after a deploy wrote an error, the product page jumped 4 px, the counter had English names for a screen reader, and closing the filters lost the focus |
+| Lists as files, browser at 1440 and 390 px on a production build | Models downloaded, two prices changed, preview, saved, found in the record of the import. A word in place of a price stopped the file at its row. An employee gets 403 for orders and customers. 1,000 new models took 4 s, 1,000 changed prices 7 s |
 
 The stock alert appears only while SMS and its event «موجود شد» are on in the panel. That is by design: without SMS nobody would be told.
 

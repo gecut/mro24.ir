@@ -42,6 +42,7 @@ Paths are relative to `apps/cms/src`.
 | Printed papers                                                         | `shared/ui/print-sheet.comp.tsx`; what stands on them beside the panel that prints them                     |
 | Sections, variants and defaults of the home page                       | `packages/schema/src/modules/content/home-sections.constants.ts`; the editor in `admin/home-page`           |
 | Customers who wait for a sold-out model                                | `admin/stock-alerts` (column and page of a model), `admin/widgets/awaited-variants.comp.tsx`                |
+| Lists as CSV files: which columns, who may have them, which come back  | `modules/data-exchange/_datasets.constants.ts`; the entries of the menu and the preview in `admin/data-exchange` |
 | The whole logo in the list of brands                                   | `admin/lists/logo-cell.comp.client.tsx`                                                                     |
 
 One plugin, `shared/lib/admin-presentation-plugin.config.ts`, applies all of it. Its order 500 is chosen: after the SDK plugins (0), so their collections exist, and before the field and audit plugins of the preset (900 and 1000).
@@ -137,6 +138,14 @@ Red when wrong: `pnpm check-design-tokens`; `apps/cms/test/theme-layers.test.ts`
 
 Red when wrong: the tests of the panels (`panel.comp.test.tsx`; for returns `_panel-view.comp.test.tsx`).
 
+### Add a column or a list to the CSV files
+
+1. Add it to `modules/data-exchange/_datasets.constants.ts`. Nothing outside that file ever leaves the panel. Personal data takes `access: "admin"`.
+2. A list without `import` only goes out. One with `import` needs a `key`: a unique field that a file never changes.
+3. A new list that comes in changes the options of `imports.collectionSlug`: create a migration.
+
+Red when wrong: `_datasets.constants.test.ts`, `check.endpoint.integration.test.ts`. For staff: [DATA-EXCHANGE.md](../operations/DATA-EXCHANGE.md).
+
 ### Change a printed paper
 
 An order has two papers: «چاپ فاکتور» and «چاپ برگه بسته‌بندی».
@@ -222,6 +231,7 @@ Leave these as they are, or ask the owner.
 | The transfer date of a refund must lie between the day of the order and today | A wrong date would be stored for good. For a return it starts at the day it was asked |
 | Headings outside level 2 and 3 become level 3 when an article is saved        | The editor does the same after any edit; otherwise an old article cannot be published |
 | Raw provider codes on payment and SMS records                                 | Admins only, open text of the SDK                                                     |
+| The import does not use the writer of `@payloadcms/plugin-import-export`      | In 3.97.0 it stores each row in a transaction of its own, so a wrong file would stay half written. Ours writes all rows or none |
 | A product or an article refuses the link `results`, `page` or (product) `c`   | An address of the storefront owns it, so nobody could open the page                   |
 
 ## 6. Before you say it is done

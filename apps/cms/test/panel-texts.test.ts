@@ -3,6 +3,7 @@ import type { Block, CollectionConfig, Field, GlobalConfig } from "payload";
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { faTranslations as exchangeWords } from "@payloadcms/plugin-import-export/translations/languages/fa";
 import { type I18n, initI18n } from "@payloadcms/translations";
 import { fa } from "@payloadcms/translations/languages/fa";
 
@@ -527,7 +528,7 @@ const repeatedHelpAllowed = [
 ];
 
 test("the walk sees the whole panel", () => {
-  assert.equal(screens.length, 48);
+  assert.equal(screens.length, 50);
   assert.ok(screens.flatMap(visibleFields).length > 600);
 });
 
@@ -576,7 +577,7 @@ test("no later layer writes over a text of the shop", () => {
 });
 
 test("Payload can use every word that the shop gives it", () => {
-  assert.deepEqual(brokenOverrides(flatTexts(adminTranslations.fa), flatTexts(fa.translations)), []);
+  assert.deepEqual(brokenOverrides(flatTexts(adminTranslations.fa), flatTexts({ ...fa.translations, ...exchangeWords })), []);
   assert.deepEqual(brokenOverrides(flatTexts({ lexical: editorTranslations }), flatTexts(editorKnown)), []);
 });
 

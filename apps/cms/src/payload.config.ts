@@ -42,6 +42,7 @@ import {
   StoreSettingsGlobal,
 } from "@/modules/content";
 import { Addresses, customerHandlers } from "@/modules/customers";
+import { createDataExchangePlugin } from "@/modules/data-exchange";
 import { Inquiries, inquiryHandlers } from "@/modules/inquiries";
 import { OutboxEvents } from "@/modules/integration";
 import { notificationProjectorJob } from "@/modules/notifications";
@@ -223,6 +224,7 @@ export default buildConfig({
     }),
     createShopSmsPlugin(),
     createShopPaymentPlugin({ events: paymentEventHandlers, }),
+    createDataExchangePlugin(),
     adminPresentationPlugin,
   ],
   secret: cmsEnv.payloadSecret,

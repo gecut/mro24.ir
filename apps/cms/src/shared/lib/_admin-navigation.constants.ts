@@ -32,6 +32,7 @@ export const adminCollectionGroups: Record<string, AdminNavGroup | false> = {
   brands: "محصولات و تخفیف",
   media: "محصولات و تخفیف",
   discounts: "محصولات و تخفیف",
+  imports: "محصولات و تخفیف",
 
   articles: "محتوای سایت",
   "article-categories": "محتوای سایت",

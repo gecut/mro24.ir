@@ -6,7 +6,7 @@ What the shop cannot make again stands in three places. The search index (`nexlo
 | --- | --- | --- |
 | Database | the PostgreSQL service | orders, customers, products, settings, sealed credentials |
 | Pictures | volume `nexload_cms_media` | photos of products, slides, articles |
-| Private files | volume `nexload_cms_private` | photos that customers sent with a return |
+| Private files | volume `nexload_cms_private` | photos that customers sent with a return, and the files that staff [brought in](DATA-EXCHANGE.md) |
 
 Keep three more things in a password manager, never beside the backup: the environment variables, the private seal key (`NEXLOAD_SEAL_PRIVATE_KEY`) and `PAYLOAD_SECRET`. Without the seal key the stored credentials of SMS and payment cannot be opened again and have to be entered anew.
 

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
+import { faTranslations as exchangeWords } from "@payloadcms/plugin-import-export/translations/languages/fa";
 import { initI18n } from "@payloadcms/translations";
 import { fa } from "@payloadcms/translations/languages/fa";
 import * as z from "zod";
@@ -21,7 +22,7 @@ test("payload config installs nexload preset plugins with Tehran timezone and fa
   const config = await configPromise;
 
   assert.ok(Array.isArray(config.plugins));
-  assert.equal(config.plugins.length, 8);
+  assert.equal(config.plugins.length, 9);
   assert.equal(config.admin.timezones.defaultTimezone, "Asia/Tehran");
   assert.equal(config.i18n.fallbackLanguage, "fa");
 });
@@ -127,7 +128,7 @@ test("the panel and its editor speak plain Persian, and English keeps its words"
 const partsOf = (text = "") => new Set(text.match(/\{\{.*?\}\}|<\/?\d+>/gu));
 
 test("every text of the bundle answers a text of Payload and asks for no value that Payload does not give", () => {
-  const known = fa.translations as unknown as Record<string, Record<string, string>>;
+  const known = { ...fa.translations, ...exchangeWords } as unknown as Record<string, Record<string, string>>;
 
   for (const [group, texts] of Object.entries(adminTranslations.fa)) {
     for (const [key, text] of Object.entries(texts)) {
@@ -206,7 +207,7 @@ test("payload config mounts the SDK payment and SMS operations side by side unde
 
 // The table of design section 2.2, written out here so that the test can disagree with the code.
 const menuGroups = {
-  "محصولات و تخفیف": ["product-variants", "categories", "brands", "media", "discounts"],
+  "محصولات و تخفیف": ["product-variants", "categories", "brands", "media", "discounts", "imports"],
   "محتوای سایت": ["articles", "article-categories", "faqs", "home-page", "contact-info", "legal-pages"],
   "پرداخت و بازگشت وجه": [
     "order-refunds",
