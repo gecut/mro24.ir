@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { NextRequest } from "next/server";
 
-import { proxy } from "./proxy";
+import { proxy } from "@/proxy";
 
 const visit = (headers: Record<string, string>) => proxy(new NextRequest("https://shop.example/profile?tab=orders", { headers }));
 
