@@ -1,36 +1,59 @@
-# Web: Peyda, first screen and TanStack Query. Implementation plan
+# Web: Peyda, first screen, smooth sheets, TanStack Query and a shop that feels right. Implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans or superpowers:subagent-driven-development, task by task. Steps use checkboxes (`- [ ]`). Load `tdd` before code and `verification-before-completion` before you call a task done.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to run this plan task by task: a fresh agent builds each task, a fresh reviewer checks it. Steps use checkboxes (`- [ ]`). Run "Start" first. Load `tdd` before code and `verification-before-completion` before you call a task done.
 
-**Goal:** `apps/web` runs on Peyda, its first screen is white down to the edge of the phone, and the data that the browser asks the API for lives in TanStack Query instead of hand-written stores.
+**Goal:** `apps/web` runs on Peyda, its first screen is white down to the edge of the phone, sheets and drawers open without a jolt, the data that the browser asks the API for lives in TanStack Query, and at the end nothing is left that makes a visitor feel lag, wrong motion or a jump.
 
-**Architecture:** Three small visual tasks come first, each on its own. Then one `QueryClient` per browser window takes over the server data, one owner at a time; the public return shape of every feature hook stays, so the look does not change. Cart and checkout are spikes with a go or no-go: "stays as it is" is a valid result.
+**Architecture:** Small visual tasks come first, each on its own, then the sheets. After that one `QueryClient` per browser window takes over the server data, one owner at a time; the public return shape of every feature hook stays, so the look does not change. Cart and checkout are spikes with a go or no-go. The last goal walks the finished shop, collects everything that feels bad and removes it.
 
-**Tech stack:** Next.js 16.5.3 (Cache Components, partial prefetching), React 19.3.1, oRPC 1.17.3, `@tanstack/react-query` 5.109.x, `@orpc/tanstack-query` 1.17.x, Bun tests, Playwright 1.63.
+**Tech stack:** Next.js 16.5.3 (Cache Components, partial prefetching), React 19.3.1, HeroUI 3.2.8 on React Aria, Tailwind CSS 4, oRPC 1.17.3, `@tanstack/react-query` 5.109.x, `@orpc/tanstack-query` 1.17.x, Bun tests, Playwright 1.63.
 
-**Spec:** the request of the owner on 2027-01-01, in this file: this goal, the constraints and the decision of each task. There is no separate spec.
+**Spec:** the requests of the owner on 2027-01-01, in this file: this goal, the constraints and the decision of each task. There is no separate spec.
+
+## Start: a new branch and a draft pull request
+
+Before any other work:
+
+- [ ] **Step 1: Branch.** `git fetch origin main`, then a new branch `feat/web-query-and-feel` from `origin/main`. When your session names its own branch, use that name. Do not branch from `main-ypeimd`: it carries `e21c5a6`, a WIP commit with four `.enola/hooks.json` files that does not belong here.
+- [ ] **Step 2: Plan file.** Put this plan at `docs/superpowers/plans/2027-01-01-web-tanstack-query-and-first-screen.md`, from the text you were given. Commit `docs(web): plan Peyda, smooth sheets and TanStack Query` and push with `git push -u origin <branch>`.
+- [ ] **Step 3: Draft pull request** against `main`: title `feat(web): Peyda, smooth sheets and TanStack Query`, the body lists the 24 tasks as checkboxes. Where `gh pr` is refused, as in a cloud session: `gh api repos/gecut/mro24.ir/pulls -f title=… -f head=<branch> -f base=main -f body=… -F draft=true`. Done when the pull request is open and says "Draft".
+
+**Commit and push after every finished task.** Finished means: built, checks green, review passed. Then tick its boxes in this file, commit, push, tick it in the pull request. A step that says "commit" means commit **and push**. Never start the next task with unpushed work. When a check of the pull request turns red, repair it before you go on. The pull request stays a draft until task 24, and only the owner merges: the merge publishes images and deploys.
+
+## Who does the work
+
+**Every subagent runs on Sonnet 5.6 with effort medium:** builders, reviewers of a task, every round of repairs, and the final reviewer. Set it in each dispatch: `model: "sonnet"`, `effort: "medium"`. This rule of the owner replaces the part "Model Selection" of superpowers:subagent-driven-development, also its stronger model for the final review and for late repair rounds.
+
+The tasks are cut for that model: one result, few files, the decisions made. So you, the controller, do this:
+
+- One task, one agent. Give it the task, "Global constraints", "After every task" and the names that earlier tasks produced.
+- Where a task says **Controller decides**, decide it yourself from the report, write the decision into this file, and send the next agent with it. An agent never chooses between ways.
+- An agent that meets something this plan does not answer stops and reports it. It does not guess, widen its task or change a test to make it pass.
+- When an agent is stuck twice, cut the task smaller or give it the missing fact. Do not change the model.
+- Tasks run one after the other. They share files and one rig.
 
 ## Global constraints
 
-- Read first: `AGENTS.md`, `apps/web/AGENTS.md`, `docs/architecture/STOREFRONT-FEATURES.md`, `docs/architecture/STOREFRONT-PERFORMANCE.md`. Skills: `nexload-way`, `orpc-guide`, `logger` (the API client), `ts-pattern`, `mobile-native` (tasks 2 and 3).
-- Visual changes are tasks 1 to 3 and nothing else. The demo decides the rest of the look. Persian texts, pages, filters, API contracts, CMS and the cached server reads (`"use cache"` and tags) stay.
+- Read first: `AGENTS.md`, `apps/web/AGENTS.md`, `docs/architecture/STOREFRONT-FEATURES.md`, `docs/architecture/STOREFRONT-PERFORMANCE.md`, and for tasks 2 to 6 and 21 to 23 `docs/design/DESIGN-SKILLS.md` and `docs/design/DESIGN-SYSTEM.md`. Skills: `nexload-way`, `orpc-guide`, `logger` (the API client), `ts-pattern`, `mobile-native` (tasks 2 to 6).
+- The demo decides the look. Tasks 1 to 6 and 22 may leave it only in what they name: font, first screen, place under the bar of Safari, motion, loading states and the answer to a press. Each difference from the demo goes into the report.
+- Persian texts, pages, sections, filters, colours, API contracts, CMS and the cached server reads (`"use cache"` and tags) stay.
 - Queries stand in functionality files (`.feature`, `.service`, `.hook` in `shared/lib`), never in `.page`, `.comp`, `.layout`, `.skeleton` or CSS.
 - Outside TanStack Query: forms, open and closed parts, countdowns, the checkout draft, state in the address, data that only the server draws.
 - A visitor without cookies causes no API call on load. `cart.get` without a cookie creates a guest.
 - oRPC stays on 1.17.x. Version 2 is a migration of its own.
+- Motion moves `transform` and `opacity` only, every motion diff passes `review-animations`, and `prefers-reduced-motion` stops movement. Price, product photo and the buy button never wait for an animation.
 - Everything written into a file is English, apart from texts of the shop. No `console.*`.
-- Work on `main`, as the owner asked, unless your session names another branch. One commit for each green task. **Do not push to `main` without the go-ahead of the owner:** the push publishes images and deploys.
-- `e21c5a6` is a WIP commit with four `.enola/hooks.json` files. Ask the owner whether they stay before anything goes to `main`.
 - The Peyda files never enter Git: this repository is public, and the licence allows no public copy.
+- What waits for the owner (secret, iPhone) does not stop the work: write it into the pull request and go on.
 - Report to the owner in short Persian. After each task say in one line how many tasks remain and about how many minutes.
 
 ## Review focus
 
-1. **Late hydration.** A heart in a streamed part hydrates after the cache is full: the HTML says "not wished", the client says "wished". Expected: no hydration error, then the right heart (task 4).
-2. **The person before.** A sign-in, a sign-out or another tab while an answer is on its way: that answer never shows (tasks 4 to 6).
-3. **A press without a line.** TanStack Query pauses a mutation while offline and sends it later. Expected here: it fails at once and is never sent later (task 4).
-4. **An aborted request.** Query passes an `AbortSignal`, and the API client logs every failed fetch. Expected: an abort writes no log line (task 4).
-5. **A build without the font secret** still builds, with Vazirmatn and a visible warning (task 1).
+1. **Late hydration.** A heart in a streamed part hydrates after the cache is full: the HTML says "not wished", the client says "wished". Expected: no hydration error, then the right heart (tasks 8 and 10).
+2. **The person before.** A sign-in, a sign-out or another tab while an answer is on its way: that answer never shows (tasks 8 to 14).
+3. **A press without a line.** TanStack Query pauses a mutation while offline and sends it later. Expected here: it fails at once and is never sent later (tasks 8 and 10).
+4. **A sheet that is interrupted.** Closed while it still opens, or another sheet opened from it: the dim and the blur follow from where they are, and the second sheet has both (task 5).
+5. **An aborted request.** Query passes an `AbortSignal`, and the API client logs every failed fetch. Expected: an abort writes no log line (task 8).
 
 ## Before task 1
 
@@ -120,128 +143,406 @@ The code knows Peyda already (`next.config.ts`, `_peyda-font.constants.ts`). Onl
 
 ---
 
-### Task 4: Foundation, and the signed-in person
+### Task 4: Measure the sheets and drawers
+
+**The complaint of the owner, for tasks 4 to 6:** opening a drawer or a bottom sheet lags badly. The blur behind it hits at once instead of coming gradually.
 
 **Files:**
-- Create in `apps/web/src/shared/lib`: `query-client.service.client.ts`, `api-queries.adapter.client.ts`, `visitor-query.hook.client.ts`, `_public-query.util.ts`, `_query-policy.constants.ts`, each with behaviour also with a test
-- Modify: `apps/web/package.json`, `site-chrome/storefront.provider.client.tsx`, `shared/lib/api.adapter.client.ts`, `shared/lib/current-user.service.client.ts`, `site-chrome/account.feature.client.ts`, `auth/auth-page.feature.client.ts`, `shared/lib/client.ts`, `test/run-feature.tsx`
+- Modify: `apps/web/scripts/rig/measure.mjs`, `docs/architecture/STOREFRONT-PERFORMANCE.md` (one line that names the new part)
 
-**Interfaces that later tasks use:**
+**Produces:** `pnpm --filter web measure overlays --build=<name> --out=<name>`. Tasks 6, 21 and 24 use it.
+
+- [ ] **Step 1: New part `overlays`** beside `measureNavigation`, with the `phone` profile and its slowed processor. Openers: product sheet (a card on `/shop`), menu (header on `/`), filter sheet (`/shop`), sign-in sheet (menu, as a guest). For each: first opening, closing, second opening. Record in `requestAnimationFrame` from the press on, until the panel `[data-slot="sheet-content"]` keeps its place for five frames:
+  - `start`: ms from the press to the first frame in which the panel has moved
+  - `travel`: ms from there until it stands
+  - `longest`: the longest frame in ms, and `slow`: the number of frames over 32 ms
+- [ ] **Step 2: Run it** on the build `before`. Done when all four openers give numbers in three runs. Write the table into this file, below this step.
+- [ ] **Step 3: Say what it cannot prove** in the document: the rig has no graphics chip of a phone, so it shows script work and steps, not the cost of the blur.
+- [ ] **Step 4: Commit.** `test(web): measure how sheets open`
+
+---
+
+### Task 5: The blur and the dim come gradually
+
+**The cause, read in the code:** the last rule about sheets in `globals.css`, `@media (hover: none) and (pointer: coarse)`, sets `backdrop-filter: none` while a sheet or a dialog moves. On a phone the blur of 8 px is switched on in one frame when the sheet stands, and off in one frame when it closes. That is the hit. `eabf87e` added the rule against dropped frames; the demo does not have it. Besides, the dim is done after 200 ms while the sheet still moves: React Aria scrolls it in, and the browser chooses the length.
+
+**Decisions:**
+- The filter has the same value in every frame. Only the `opacity` of the backdrop changes, so dim and blur come and go together.
+- 300 ms in, 200 ms out, `ease-out`, for sheet and dialog.
+- Keep `@starting-style` and `animation: none` on the sheet: the view timeline of HeroUI sticks at `opacity: 0` when one sheet gives way to another.
+- Never set `transform` or `position` on the panel of a sheet: React Aria owns its movement.
+
+**Files:**
+- Modify: `apps/web/src/styles/globals.css`
+- Test: create `apps/web/e2e/overlays.e2e.ts`
+
+- [ ] **Step 1: Failing tests** with `phone` from `_storefront`. Assert first that `matchMedia("(hover: none) and (pointer: coarse)")` matches, or the tests prove nothing. Record `backdropFilter` and `opacity` of `[data-slot="sheet-backdrop"]` in every animation frame, from the press until 400 ms after the sheet stands, and again while it closes:
+
+  ```ts
+  expect(new Set(frames.map((frame) => frame.filter)).size, "the blur never switches").toBe(1);
+  expect(new Set(frames.map((frame) => frame.opacity)).size, "the dim comes gradually").toBeGreaterThan(4);
+  expect(frames.at(-1)?.opacity).toBe("1"); // after closing: "0", or the element is gone
+  ```
+
+  - `the blur and the dim of a sheet come and go gradually`, for the product sheet, the menu, the filter sheet and the sign-in sheet
+  - `a sheet that is closed while it opens goes back from where it is`: close after 100 ms; no later frame has a higher opacity than the one before it
+  - `a sheet that gives way to another one keeps its dim and its blur`: menu, then sign-in; at the end opacity 1 and `blur(8px)`
+  - `a dialog on a computer does the same`, at 1280 px with `[data-slot="modal-backdrop"]`
+  - `with reduced motion the backdrop is there in the first frame`, with `reducedMotion: "reduce"`
+- [ ] **Step 2: Run** `e2e overlays`. The first test fails with two values of the filter.
+- [ ] **Step 3: Implement.** Delete the media rule with its comment; nothing replaces it, because the rule above it with `!important` already wins over the same rule in HeroUI. Then:
+
+  ```css
+  :root { --overlay-in: 300ms; --overlay-out: 200ms; }
+  /* backdrop of a sheet, open:   transition: opacity var(--overlay-in) ease-out; */
+  /* backdrop of a sheet, closed: transition-duration: var(--overlay-out); */
+  .modal__backdrop.modal__backdrop--blur[data-entering="true"] { animation-duration: var(--overlay-in); }
+  .modal__backdrop.modal__backdrop--blur[data-exiting="true"] { animation-duration: var(--overlay-out); }
+  ```
+
+  Keep the rule for reduced motion. Say in one comment why the filter never changes.
+- [ ] **Step 4: Check.** `e2e overlays` and `e2e navigation` are green. The reviewer runs `review-animations` on the diff.
+- [ ] **Step 5: Commit.** `fix(web): let the blur behind a sheet come gradually`
+- [ ] **Step 6: Real phones (owner).** An iPhone and a mid-range Android, product sheet and menu, five times each: smooth, and the blur comes with the sheet? If a phone cannot hold it, **controller decides** by this ladder and stops at the first step that holds: 8 px, then 4 px on touch devices, then only the dim on touch devices. Each step has one value during the whole movement. A blur that switches on after the movement is not on the ladder.
+
+---
+
+### Task 6: Nothing else works while a sheet moves
+
+**Files:**
+- Modify: `apps/web/src/shared/ui/overlay.provider.client.tsx`, `apps/web/src/shared/ui/late-part.comp.client.tsx`, `apps/web/package.json`; the openers that step 3 names
+- Test: `apps/web/e2e/overlays.e2e.ts`
+
+- [ ] **Step 1: Trace.** With the slowed processor, record a performance trace of the first opening of the product sheet and of the menu. List every task over 50 ms between the press and the end of the travel: length, function, file. Three suspects: the page behind becomes `inert` right after the travel, the content mounts during it, the code of the part (`LatePart`) is not there yet.
+- [ ] **Step 2: Dead weight.** `registerDrawerProperties` prepares a drawer of Base UI, but no source file imports `@base-ui/react` or `vaul`. Delete the function, `drawerProperties`, the effect that calls it and both packages. `pnpm check-types`, the build and `e2e overlays` stay green, and `measure overlays` shows no longer `start`.
+- [ ] **Step 3: Controller decides** one repair for each row of step 1, or writes the reason for none. Decided already: when the trace shows that the visitor waits for the code of a part, `LatePart` gets a function that starts `load()` and the opener calls it on `pointerdown`; a second call shares the first.
+- [ ] **Step 4: Implement** these repairs, each with a test that fails before.
+- [ ] **Step 5: Walk every opener** at 390 px: product card, menu, filters, sign-in, address with map, delivery address, profile, cancel, return, refund, review. For each: nothing in the sheet jumps while it moves, a swipe closes it, focus returns to the opener. Report one line for each.
+- [ ] **Step 6: Check and commit.** `measure overlays` against task 4: no `start`, `longest` or `slow` is worse. `perf(web): keep the frames of a moving sheet free`
+
+---
+
+### Task 7: The packages and the skill of TanStack Query
+
+**Files:** `apps/web/package.json`, `pnpm-lock.yaml`, `skills-lock.json`, `.claude/skills`, `.agents/skills`, `AGENTS.md` §2, `apps/web/AGENTS.md`
+
+- [ ] **Step 1: Packages.** Move `@tanstack/react-query` (to `^5.109.0`) and `@orpc/tanstack-query` (1.17.x) from `devDependencies` to `dependencies` of `apps/web`.
+- [ ] **Step 2: Skill.** From the root: `npx -y skills@1.5.0 add DeckardGer/tanstack-agent-skills --skill tanstack-query-best-practices --agent claude-code universal --copy -y`. Keep that version: newer ones rewrite the whole `skills-lock.json`. The diff of that file must be one entry.
+- [ ] **Step 3: Read the skill** before you commit it: it must hold only advice about TanStack Query. Add its row to `AGENTS.md` §2 and to the registry in `apps/web/AGENTS.md`, with the note: for server rendering the Next.js guide in `node_modules/next/dist/docs` wins, because the skill knows no Cache Components.
+- [ ] **Step 4: Check and commit.** `pnpm install --frozen-lockfile`, all checks. `chore(web): add TanStack Query and its skill`
+
+---
+
+### Task 8: One query client for each browser window
+
+**Files:**
+- Create in `apps/web/src/shared/lib`: `query-client.service.client.ts`, `_public-query.util.ts`, `api-queries.adapter.client.ts`, `visitor-query.hook.client.ts`, each with a test beside it except the adapter
+- Modify: `shared/lib/api.adapter.client.ts`, `shared/lib/client.ts`, `modules/site-chrome/storefront.provider.client.tsx`, `test/run-feature.tsx`
+
+**Produces:**
 
 ```ts
-/** One client for each browser window, a new one for each render on the server. */
 export function shopQueryClient(): QueryClient;
-/** The typed options and keys of every call: `apiQueries.wishlist.list.queryKey({ input: {} })`. */
 export const apiQueries = createTanstackQueryUtils(browserApi);
-/** `useQuery` for data of the visitor: no data and no call before hydration, and none for a known guest. */
-export function useVisitorQuery(options): UseQueryResult;
-/** Anything that is not `catalog` or `content` belongs to a person. */
+/** `data` is undefined and nothing is asked before hydration and for a known guest. */
+export function useVisitorQuery(options): { data; isError: boolean; refetch };
+/** True for `catalog` and `content`. Everything else belongs to a person. Keys look like `[["wishlist", "list"], { input, type }]`. */
 export function isPublicQueryKey(key: QueryKey): boolean;
 ```
 
-**Decisions:**
-- The browser client hangs on `window` through a `WeakMap<Window, QueryClient>`: code outside React reaches it, and each `runFeature`, which opens a window of its own, gets a fresh one. Nothing of a visitor is ever stored on the server.
-- Defaults for queries: `retry: false`, `networkMode: "always"`, `refetchOnWindowFocus: false`, `refetchOnReconnect: false`, `gcTime: 5 * 60_000`. For mutations: `retry: false`, `networkMode: "always"`. That is how the shop behaves today. What differs stands as a named row in `_query-policy.constants.ts`.
-- On `signedInEvent` and `signedOutEvent` the client of that window cancels every query that is not public, then resets those that are looked at and removes the others. `tabs.service` and `session-change` stay the only transport between tabs. Register this when the client is made, so it runs before the listeners of the features.
-- `fetchCurrentUser()` stays a function that asks every time and shares a call on its way: `fetchQuery` with `staleTime: 0`. **Checked with 5.109.0:** `cancelQueries` makes a waiting `fetchQuery` reject with `CancelledError`. Catch that one error and ask again, or `checkSession` says `unknown` after every sign-in.
-- `dehydrate()`, and `initialData` without `initialDataUpdatedAt`, read `Date.now()`: on a stored page that is a build error. Use neither there.
+**The client.** This code was run against 5.109.0. A `WeakMap` by window, because code outside React needs the client and each `runFeature` opens a window of its own. The server gets a new client each time, so it never keeps anything of a visitor.
 
-- [ ] **Step 1: Packages and skill.** Move `@tanstack/react-query` (to `^5.109.0`) and `@orpc/tanstack-query` from `devDependencies` to `dependencies`. From the root run `npx -y skills@1.5.0 add DeckardGer/tanstack-agent-skills --skill tanstack-query-best-practices --agent claude-code universal --copy -y`. Newer versions of this CLI rewrite the whole `skills-lock.json`: the diff must be one entry. Read the skill before you commit it, and add its row to `AGENTS.md` §2 and to the registry in `apps/web/AGENTS.md`, with this note: for server rendering the Next.js guide in `node_modules/next/dist/docs` wins, because the skill knows no Cache Components.
-- [ ] **Step 2: Failing tests**, by name:
-  - `each browser window has a client of its own, and the server keeps none`
+```ts
+const clients = new WeakMap<Window, QueryClient>();
+const create = () => new QueryClient({ defaultOptions: {
+  mutations: { networkMode: "always", retry: false },
+  queries: { gcTime: 5 * 60_000, networkMode: "always", refetchOnReconnect: false, refetchOnWindowFocus: false, retry: false },
+} });
+
+export function shopQueryClient(): QueryClient {
+  if (typeof window === "undefined") return create();
+  const known = clients.get(window);
+  if (known) return known;
+  const client = create();
+  const personal = { predicate: ({ queryKey }: { queryKey: QueryKey }) => !isPublicQueryKey(queryKey) };
+  const forgetPerson = () => {
+    void client.cancelQueries(personal);
+    client.removeQueries({ ...personal, type: "inactive" });
+    void client.resetQueries(personal);
+  };
+  clients.set(window, client);
+  window.addEventListener(signedInEvent, forgetPerson);
+  window.addEventListener(signedOutEvent, forgetPerson);
+
+  return client;
+}
+```
+
+**The hook.** The snapshot of the server says "guest". So a part that hydrates late draws what the server drew, and then the data.
+
+```ts
+const isGuest = () => !visitorHint(document.cookie).session;
+// `subscribe` listens for signedInEvent and signedOutEvent.
+const isUnknown = useSyncExternalStore(subscribe, isGuest, () => true);
+const query = useQuery({ ...options, enabled: !isUnknown && options.enabled !== false });
+return { data: isUnknown ? undefined : query.data, isError: !isUnknown && query.isError, refetch: query.refetch };
+```
+
+- [ ] **Step 1: Failing tests:**
+  - `each browser window has a client of its own, and the server keeps none`: two windows, two clients; without `window` two calls give two clients
   - `a sign-out drops what belongs to a person, also an answer on its way, and keeps the catalog`
-  - `a part that hydrates late draws what the server drew, then the data` (`hydrateRoot` with a full cache, no `onRecoverableError`)
+  - `a part that hydrates late draws what the server drew, then the data`: `hydrateRoot` with a full cache; `onRecoverableError` is never called
   - `a known guest causes no call`
-  - `a change without a line fails at once and is not sent later`
+  - `a change without a line fails at once and is not sent later`: `onlineManager.setOnline(false)`, the mutation runs and rejects; after `setOnline(true)` no second call
   - `an aborted request writes no log line, and a lost connection still does`
-  - `a question about the person that a sign-in interrupts is asked again`
-- [ ] **Step 3: Implement** the files above. In `api.adapter.client.ts` an abort is rethrown before the log when `request.signal.aborted`. Mount `QueryClientProvider` as the outermost provider in `StorefrontProviders`, and add it to `runFeature`. `/auth` has no `StorefrontProviders`: when a hook there needs the provider, give it to its layout, otherwise only use `fetchCurrentUser`.
-- [ ] **Step 4: Move the person.** `useSiteChromeAccount` becomes `useVisitorQuery` on `auth.me` with `isMember = data !== undefined`; its listeners and `revision` go. `useAuthPage` keeps its one question at the start.
-- [ ] **Step 5: Measure the weight.** `pnpm --filter web rig build testing`, `rig up testing`, `e2e weight`. Expected about +11 KB (measured alone: 11.0 KB Brotli for the core, 14.2 KB with hydration and the oRPC utilities). Raise a budget only by what you measured, at most 15 KB, with the reason in the commit. More than 15 KB: stop, find the import, and ask the owner.
-- [ ] **Step 6: Check and commit.** All checks of "After every task", and `e2e tabs`. `feat(web): keep the signed-in person in TanStack Query`
+- [ ] **Step 2: Implement.** In the `catch` of `api.adapter.client.ts`, first line: `if (request.signal.aborted) throw error;`. `QueryClientProvider` with `shopQueryClient()` is the outermost provider of `StorefrontProviders` and of `runFeature`.
+- [ ] **Step 3: Traps.** Use neither `dehydrate()` nor `initialData` here: both read `Date.now()`, which is a build error on a stored page. Nothing reads a query yet: no behaviour changes in this task.
+- [ ] **Step 4: Check and commit.** `feat(web): give each browser window a query client`
 
 ---
 
-### Task 5: Wishlist and stock alerts
+### Task 9: The signed-in person
 
-**Files:** `shared/lib/wishlist.hook.client.ts`, `catalog/stock-alert.feature.client.ts`; delete `shared/lib/_wishlist-store.service.ts` and `catalog/_stock-alert-store.service.ts` with their tests in the commit that replaces them.
+**Files:** modify `shared/lib/current-user.service.client.ts`, `modules/site-chrome/account.feature.client.ts`; `auth/auth-page.feature.client.ts` and `session-check.service.client.ts` only when a test needs it.
 
-**Keep:** `changeWishlist(productId, wished): Promise<"added" | "removed" | "signed-out">`, `useWishlist(productId): boolean`, `useWishedProducts(): null | ReadonlySet<…>`, and the return shape of `useStockAlert`.
+**Keep:** `fetchCurrentUser(): Promise<SessionUser>` asks every time, shares a call on its way, and rejects with `UNAUTHORIZED` for a known guest without a call. `useSiteChromeAccount(): { isMember: boolean }`.
+
+**Trap, checked:** a sign-in cancels the query on its way, and a waiting `fetchQuery` then rejects with `CancelledError`. Ask again, or `checkSession` says `unknown` after every sign-in:
+
+```ts
+try {
+  return await shopQueryClient().fetchQuery({ ...apiQueries.auth.me.queryOptions({ input: {} }), staleTime: 0 });
+} catch (error) {
+  if (error instanceof CancelledError) return fetchCurrentUser();
+  throw error;
+}
+```
+
+- [ ] **Step 1: Failing test** `a question about the person that a sign-in interrupts is asked again`: two callers, a sign-in in between; both get the second person, and there are two calls.
+- [ ] **Step 2: Implement** `fetchCurrentUser` as above. `singleFlight` and the two listeners in that file go.
+- [ ] **Step 3:** `useSiteChromeAccount` becomes `useVisitorQuery` on `auth.me` with `staleTime: 60_000` and `isMember: data !== undefined`. Its effect, listeners and `revision` go. Its tests keep their expectations.
+- [ ] **Step 4: Weight.** `e2e weight`. Measured alone: 11.0 KB Brotli for the core, 14.2 KB with the oRPC utilities and hydration. Raise a budget only by what you measured and say why in the commit. More than 15 KB: stop and report which import it is.
+- [ ] **Step 5: Check and commit.** `e2e tabs` green. `feat(web): keep the signed-in person in TanStack Query`
+
+---
+
+### Task 10: Wishlist
+
+**Files:** modify `shared/lib/wishlist.hook.client.ts`; create `shared/lib/wishlist.hook.client.test.ts`; delete `shared/lib/_wishlist-store.service.ts` and its test in the same commit.
+
+**Keep:** `changeWishlist(productId, wished): Promise<"added" | "removed" | "signed-out">`, `useWishlist(productId): boolean`, `useWishedProducts(): null | ReadonlySet<number | string>`, the type `WishlistResult`.
 
 **Decisions:**
-- The query reads the person first, then the list, as now. A heart uses `select`, so a change redraws only its own heart.
-- `changeWishlist` is called outside React: use a `MutationObserver` on `shopQueryClient()`. `scope: { id: "wishlist" }` runs presses one after the other, and a failed one does not hold the next (checked with 5.109.0).
-- Before a change: `cancelQueries`. After it: `setQueryData` with the whole list that the shop answered, then `tellOtherTabs("wishlist")`. After a failure: invalidate. No optimistic value: there is none today.
-- A list that cannot be read again leaves the hearts as they are. `not-offered` and `failed` of the stock alert stay different answers.
-- A message of another tab invalidates with `refetchType: "none"` while the page is hidden; `onPageShown` reads it.
+- One query, key `apiQueries.wishlist.list.queryKey({ input: {} })`. Its `queryFn` calls `fetchCurrentUser()` first, then the list, and returns the ids as an array. `staleTime: Infinity`; what makes it old is an event below.
+- `useWishlist` reads it with `useVisitorQuery` and `select: (ids) => ids.includes(productId)`, so a change draws only its own heart. `useWishedProducts` invalidates when the page opens, and gives the same `Set` until the ids change.
+- A change runs outside React, one after the other. Checked: a failed one does not hold the next.
 
-- [ ] **Step 1:** Write the 13 cases of `_wishlist-store.service.test.ts` again as `wishlist.hook.client.test.ts` with `runFeature`, under the same names. They must pass **before** you change the code. The seven tests of `stock-alert.feature.client.test.ts` stay as they are.
-- [ ] **Step 2:** Replace the wishlist store, run the tests and `e2e tabs`, commit: `refactor(web): keep the wishlist in TanStack Query`.
-- [ ] **Step 3:** Do the same for the stock alerts: `refactor(web): keep the stock alerts in TanStack Query`.
+  ```ts
+  new MutationObserver(client, {
+    mutationFn: () => (wished ? browserApi.wishlist.add({ productId }) : browserApi.wishlist.remove({ productId })),
+    onMutate: () => client.cancelQueries({ queryKey }),
+    onSuccess: ({ productIds }) => { client.setQueryData(queryKey, productIds); tellOtherTabs("wishlist"); },
+    onError: () => { void client.invalidateQueries({ queryKey }); },
+    scope: { id: "wishlist" },
+  }).mutate();
+  ```
+- A known guest gets `"signed-out"` without a call. A signed-out error also gives `"signed-out"`; every other error is thrown.
+- There is no optimistic value, as today. A list that cannot be read again leaves the hearts as they are: TanStack keeps the old data.
+- A message of another tab: invalidate, with `refetchType: "none"` while the page is hidden. `onPageShown` then calls `refetchQueries({ queryKey, stale: true, type: "active" })`.
+
+- [ ] **Step 1: Tests first.** Write the 13 cases of `_wishlist-store.service.test.ts` again with `runFeature`, under the same names. They must pass on the **old** code. A case that cannot be written from outside: stop and report it.
+- [ ] **Step 2: Add** `a heart that hydrates late shows no error and then the right state`.
+- [ ] **Step 3: Replace the store.** The same tests pass, no expectation changed.
+- [ ] **Step 4: Check and commit.** `e2e tabs` green. `refactor(web): keep the wishlist in TanStack Query`
 
 ---
 
-### Task 6: Addresses and orders, with hydration on `/profile`
+### Task 11: Stock alerts
 
-**Files:** `account/delivery-address.feature.client.ts`, `account/_address-store.service.client.ts` (delete), `orders/card.feature.client.ts`, `orders/returns.feature.client.ts`, `orders/_return-submit.feature.client.ts`, `checkout/purchase-event.feature.client.ts`, `account/dashboard-route.page.server.tsx`.
+**Files:** modify `catalog/stock-alert.feature.client.ts`; delete `catalog/_stock-alert-store.service.ts` and its test.
+
+**Keep:** `useStockAlert(variantId, { tell }): { isOn: boolean; press: () => void }`, `_stock-alert.util.ts` with its five views, all texts.
+
+**Decisions:** the same pattern as task 10 with the key `apiQueries.stockAlerts.list` and `scope: { id: "stock-alerts" }`. The states map like this: no data yet is `loading`, a known guest or a signed-out error is `guest`, any other error without data is `failed`, data is `ready`. `not-offered` is an answer of a change, not of the list: keep it as a query value `{ kind: "not-offered" }` with `setQueryData`. After every other failure invalidate, because the shop may have saved the request. `press` on `failed` calls `refetch`. No message to other tabs: there is none today.
+
+- [ ] **Step 1:** The seven tests of `stock-alert.feature.client.test.ts` pass before and after, unchanged. Move each case of the store test that they do not cover into that file first, and see it pass on the old code.
+- [ ] **Step 2:** Replace the store. Check and commit: `refactor(web): keep the stock alerts in TanStack Query`
+
+---
+
+### Task 12: Addresses
+
+**Files:** modify `account/delivery-address.feature.client.ts` and its test; delete `account/_address-store.service.client.ts`.
+
+**Keep:** the whole return shape of `useDeliveryAddress`, its option `initial` (task 14 decides about it), all texts.
 
 **Decisions:**
-- Addresses: optimistic, as today. `onMutate` cancels and writes, `onError` writes the list of before only when nobody wrote after it. `take(saved)` is `setQueryData`.
-- Order detail: key `apiQueries.orders.detail` with the order id, `staleTime: 0`, `enabled` while the card is open. `onChanged` is called for each new answer. A payment and a cancellation invalidate that order. They never retry, and the payment key stays one per card.
-- `returns.options` is asked again on every opening: a return may have become impossible.
-- **Hydration, go or no-go.** `/profile` reads the addresses on the server and hands them on as `initial`. Try `HydrationBoundary` below `requireSession` and inside `FreshVisit`; `dehydrate()` is allowed there, because the page is drawn for each request. The dashboard must draw the addresses in its HTML, and `useVisitorQuery` hides data until hydration: give the dashboard a plain `useQuery` and leave the header on `useVisitorQuery`. Keep it only when all of this holds: `initial` of `useDeliveryAddress` is gone, the header and the dashboard share one list without an API call on load, the next member never sees it (`e2e tabs`), and no public page got heavier. Otherwise keep `initial` and write it into the cache when the page opens. Nothing is hydrated on a stored public page: its HTML and its tags do that job.
+- Key `apiQueries.customers.listAddresses.queryKey({ input: {} })`, `staleTime: Infinity`; `open()` invalidates it.
+- `initial` is written into the cache by the effect that starts the feature, as today, and is what shows until then.
+- A change shows at once. `onMutate`: cancel, keep `before = getQueryData`, write the new list. `onError`: write `before` back only when `getQueryData(key)` is still the list of this change; otherwise invalidate. Then `tell`.
+- `take(saved)` is `setQueryData`. A failed reading leaves the list as it is.
 
-- [ ] **Step 1:** Add the failing tests `two refused changes in a row bring back the last list the shop knew` and `an order that is opened again is read again`. The seven address tests stay.
-- [ ] **Step 2:** Move the addresses, run the tests, commit.
-- [ ] **Step 3:** Move the order detail and the return options, run the tests, commit.
-- [ ] **Step 4:** Try the hydration, write the numbers and the decision into this file, commit or take it back.
-
----
-
-### Task 7: Public reads
-
-**Files:** `search/_suggestions.feature.client.ts` and `_suggestions.util.ts`, `articles/list.feature.client.ts`, `landing/shelves.feature.client.ts`, `catalog/quick-view.feature.client.ts`, `carts/suggestions.feature.client.ts`.
-
-| Read | `staleTime` | What must stay |
-| --- | --- | --- |
-| Search suggestions | 5 min (`SUGGESTION_LIFETIME_MS`) | 180 ms pause, "loading" after 300 ms, the old list stays meanwhile, `SuggestionState` |
-| Articles | 5 min | 250 ms only for typing, the last list stays (`placeholderData: keepPreviousData`), a failure is told once |
-| Shelves | 5 min | the first shelf comes with the page, a failed one is asked again with the next press |
-| Quick view | 0 | the price of now on each opening, `gone` is not `failed`, a closing sheet keeps its product |
-| Cart suggestions | 5 min | a new question only when the products change, a failure is silent |
-
-- [ ] **Step 1:** One commit for each row: run its tests, move the read, run them again. Use `signal` where a newer question makes the old one useless (search, articles). Delete `createSuggestionCache` and its two tests, and the `Map`, `asked` and `lastRead` of the others.
-- [ ] **Step 2:** New test for the quick view: `a product that is opened again shows the new price, never the old one first`.
-- [ ] **Step 3:** Prefetch only on intent (`prefetchQuery` on `pointerdown` of a product card), and only when `measure navigation` shows a gain outside the spread. Otherwise leave it out and write that down.
+- [ ] **Step 1: Failing test** `two refused changes in a row bring back the last list the shop knew`.
+- [ ] **Step 2: Replace the store.** The seven tests of the file pass unchanged.
+- [ ] **Step 3: Check and commit.** `e2e tabs` green. `refactor(web): keep the addresses in TanStack Query`
 
 ---
 
-### Task 8: Spikes: cart, then checkout preview
+### Task 13: Orders and returns
 
-Each in a worktree of its own, at most half a day. The cart works, and a mistake here costs money.
+**Files:** modify `orders/card.feature.client.ts`, `orders/returns.feature.client.ts` and their tests.
 
-**Cart.** Candidates: `carts/_loader.service.ts`, `_sync.service.ts`, `_server-sync.feature.client.ts` and the server part of `_state.service.ts`. Facts to respect: the queue drops a waiting quantity when a newer one comes, and a mutation `scope` does not, it sends all of them. So `_sync.service.ts` probably stays and only the read moves.
+**Stay as they are:** `orders/_return-submit.feature.client.ts` and `checkout/purchase-event.feature.client.ts`. Both look whether something has really arrived, so they must never read a cache.
 
-**Checkout.** Candidate: the reads of `checkout/panel.feature.client.ts`. An order is made for the amounts that the customer saw: never show an amount from the cache as if it were new, and never read again in the background while a payment is on its way.
+**Decisions:**
+- Order detail: `apiQueries.orders.detail` with the order id, `staleTime: 0`, `enabled: isOpen`. `onChanged` is called once for each new answer. The error text is the one of today.
+- After a payment visit, a cancellation or a return: invalidate that order. None of them is a mutation with a retry, and the payment key stays one per card.
+- `returns.options`: `staleTime: 0` and `gcTime: 0`. It is asked on every opening, and the old options never show first: a return may have become impossible.
 
-**Go** only when all of this holds; otherwise throw the worktree away and write the reason into this file:
-- every test of the module passes without a changed expectation, and `e2e tabs` and `e2e navigation` are green;
-- the files that were touched lose at least a quarter of their lines without tests (the cart files have 631 today);
-- no extra API call for an add, a change of quantity or an opened checkout (`callsOf("browserToApi")`);
-- the weight budgets hold.
-
-- [ ] **Step 1:** Cart spike, decision, commit or note.
-- [ ] **Step 2:** Checkout spike, decision, commit or note.
+- [ ] **Step 1: Failing test** `an order that is opened again is read again`: the old invoice stays until the new one is there, and there are two calls.
+- [ ] **Step 2: Move the detail,** then the options. All tests of both files pass.
+- [ ] **Step 3: Check and commit.** `refactor(web): read orders and return options with TanStack Query`
 
 ---
 
-### Task 9: Clean up, document, prove
+### Task 14: Hydration on `/profile`, go or no-go
 
-- [ ] **Step 1:** Delete what nobody reads any more (`singleFlight`, `_latest-request.util.ts`, listeners). One owner for each kind of data.
-- [ ] **Step 2:** `STOREFRONT-PERFORMANCE.md`, "State of the visitor": the sentence "There is no state library", the table and rules 1 to 6 say what is true now. `STOREFRONT-FEATURES.md`: where a query stands, and a recipe for a new one. `LAUNCH-CHECKLIST.md`: the five looks on an iPhone.
-- [ ] **Step 3:** `rig build after`, `measure --build=after --out=after`, `report.mjs` against `before`. Peyda loads four files where Vazirmatn loaded one, so look at the largest paint of a phone by itself. Slower in two runs: report the numbers and ask the owner; do not drop a weight by yourself.
-- [ ] **Step 4:** Full `e2e`, all checks, and a review by a fresh agent of the whole range with "Review focus" in hand.
-- [ ] **Step 5:** Report: what moved, what stayed and why, the weight before and after, the exception of task 3, and what waits for the owner: the secret, the iPhone, the push.
+**Files:** `account/dashboard-route.page.server.tsx`, `account/delivery-address.feature.client.ts`, the dashboard that passes `initial`.
+
+`/profile` reads the addresses on the server and passes them as `initial`. Nothing is hydrated on a stored public page: its HTML and its tags do that job.
+
+- [ ] **Step 1: Build it.** Below `requireSession` and inside `FreshVisit`: a new `QueryClient`, `setQueryData` with the addresses, `<HydrationBoundary state={dehydrate(client)}>`. `dehydrate()` is allowed here because the page is drawn for each request. The dashboard reads with a plain `useQuery`, so the addresses stand in its HTML; the header stays on `useVisitorQuery`. Remove `initial`.
+- [ ] **Step 2: Measure** these five and report yes or no with the number:
+  1. the addresses are in the HTML of `/profile`
+  2. opening `/profile` makes no call for addresses
+  3. a change in the header shows in the dashboard
+  4. after a sign-out and the sign-in of another member nothing of the first one shows (`e2e tabs`)
+  5. no public page got heavier (`e2e weight`)
+- [ ] **Step 3: Controller decides.** Five times yes: commit `feat(web): hydrate the addresses of the dashboard`. Otherwise take it back and keep `initial`. Write the decision and the numbers below this step.
+
+---
+
+### Task 15: Search suggestions and articles
+
+**Files:** modify `search/_suggestions.feature.client.ts`, `search/_suggestions.util.ts`, `articles/list.feature.client.ts` and their tests.
+
+- [ ] **Step 1: Search.** `useQuery` on the same call, `staleTime: SUGGESTION_LIFETIME_MS`, `placeholderData: keepPreviousData`, `signal` handed on. Keep the pause of 180 ms, "loading" only after 300 ms, and the type `SuggestionState`. Delete `createSuggestionCache` with its two tests. Commit `refactor(web): read search suggestions with TanStack Query`.
+- [ ] **Step 2: Articles.** `apiQueries.content.listArticles`, `staleTime: 5 * 60_000`, `placeholderData: keepPreviousData`, `signal` handed on. `enabled` is false for the first view, which comes with the page. Only typing waits 250 ms: keep the typed words in the state, and a second state for the words that are asked. A failure is told once for each view. `answers`, `answer` and `tellRef` go. Commit `refactor(web): read articles with TanStack Query`.
+- [ ] **Step 3:** All tests of both files pass without a changed expectation, apart from the two that were deleted.
+
+---
+
+### Task 16: Shelves and cart suggestions
+
+**Files:** modify `landing/shelves.feature.client.ts`, `carts/suggestions.feature.client.ts` and their tests.
+
+- [ ] **Step 1: Shelves.** `apiQueries.catalog.listing` for the chosen category, `staleTime: 5 * 60_000`, `enabled` only after a press and not for the first shelf. A press on a failed category calls `refetch`. `asked` and `read` go; `Shelf` keeps its three kinds. Commit `refactor(web): read the shelves with TanStack Query`.
+- [ ] **Step 2: Cart suggestions.** `apiQueries.catalog.suggestions` with the sorted ids, `staleTime: 5 * 60_000`, `enabled: !isEmpty`, `placeholderData: keepPreviousData`. A count that changes asks nothing. A failure stays silent. The lines after the effect, which choose what is shown, stay. Commit `refactor(web): read cart suggestions with TanStack Query`.
+- [ ] **Step 3:** All tests of both files pass without a changed expectation.
+
+---
+
+### Task 17: The product sheet
+
+**Files:** modify `catalog/quick-view.feature.client.ts` and its test.
+
+**Decisions:** `apiQueries.catalog.detail` with the slug, `staleTime: 0`, `gcTime: 0`, `enabled: slug !== null`, `signal` handed on. The sheet shows the price of now: while a product is read again it shows `loading`, never the old answer. `gone` and `failed` stay different. While the sheet closes (`slug` is null) the last view stays. `retry` is `refetch`.
+
+- [ ] **Step 1: Failing test** `a product that is opened again shows the new price, never the old one first`.
+- [ ] **Step 2: Implement.** All tests of the file and `e2e overlays` pass.
+- [ ] **Step 3: No prefetch of the product.** It would be a second call for the same price. Task 22 may come back to it with a number.
+- [ ] **Step 4: Commit.** `refactor(web): read the product sheet with TanStack Query`
+
+---
+
+### Task 18: Spike: the cart
+
+A try in a worktree of its own. The cart works, and a mistake here costs money, so "stays as it is" is a good result.
+
+**Move only the read of the cart:** `carts/_loader.service.ts` and the part of `carts/_state.service.ts` that keeps the answer of the server. **Do not touch** `carts/_sync.service.ts`: its queue drops a waiting quantity when a newer one comes, and a mutation `scope` sends all of them. `cart.get` without a cookie creates a guest: no cookie, no call.
+
+- [ ] **Step 1: Build the try,** without changing an expectation in a test.
+- [ ] **Step 2: Report** yes or no with the number:
+  1. every test of `modules/carts`, `e2e tabs` and `e2e navigation` are green
+  2. the files that were touched lost at least a quarter of their lines without tests
+  3. an add and a change of quantity make no extra call (`callsOf("browserToApi")`)
+  4. the weight budgets hold
+- [ ] **Step 3: Controller decides.** Four times yes: bring it over, `refactor(web): read the cart with TanStack Query`. Otherwise throw the worktree away and write the numbers and the reason below this step.
+
+---
+
+### Task 19: Spike: the preview of the checkout
+
+The same way as task 18, with the same four questions for `modules/checkout` (3: an opened checkout makes no extra call). Move only the reads in `checkout/panel.feature.client.ts`.
+
+**Two rules decide before the numbers:** an amount from the cache never looks like a new one, because the order is made for the amount that the customer saw (`staleTime: 0`, `gcTime: 0`). And nothing is read again in the background while a payment is on its way.
+
+- [ ] **Step 1: Build the try** with a test for each of the two rules.
+- [ ] **Step 2: Report** the four answers.
+- [ ] **Step 3: Controller decides,** as in task 18. `refactor(web): read the checkout preview with TanStack Query`, or the reason below this step.
+
+---
+
+### Task 20: Clean up and document the data
+
+- [ ] **Step 1:** Delete what nobody imports any more: look at `single-flight.util.ts`, `_latest-request.util.ts` and the listeners of the sign-in events. Something that is still used stays.
+- [ ] **Step 2:** `STOREFRONT-PERFORMANCE.md`, "State of the visitor": the sentence "There is no state library", the table and rules 1 to 6 say what is true now. `STOREFRONT-FEATURES.md`: where a query stands, and a recipe for a new one. `LAUNCH-CHECKLIST.md`: the five looks on an iPhone (task 3) and the two sheets on real phones (task 5).
+- [ ] **Step 3: Commit.** `docs(web): describe the data of the visitor in TanStack Query`
+
+---
+
+### Task 21: The last goal: find everything that feels bad
+
+**The goal of tasks 21 to 23:** nothing is left that makes a visitor feel lag, wrong motion, a jump or carelessness, from the skeletons on. You may use every suggestion of the design skills: `impeccable`, `emil-design-eng`, `animate`, `choreograph`, `review-animations`, `fix-layout-shift`, `mobile-native`, `break-ui`, `vercel-react-view-transitions`, `next-cache-components-optimizer`, `next-partial-prefetching-adoption`, `core-web-vitals`. `DESIGN-SKILLS.md` §1 and §5 win over a skill, and the global constraints hold. Better motion is often less motion: what a visitor sees many times a day is short or does not move. No new dependency for motion.
+
+**Files:** modify `apps/web/scripts/rig/measure.mjs`; create `docs/superpowers/plans/2027-01-01-web-feel-findings.md`.
+
+- [ ] **Step 1: New part `feel`** in `measure.mjs`. For every route of `apps/web/src/app`, as guest and as member, at 390 and 1280 px, with the slowed processor, it writes: layout shift of the load and after each press, tasks over 50 ms, ms from a press to the first change on the screen, place and height of the skeleton against the content, and a strip of pictures every 100 ms of the load. Commit `test(web): measure how the shop feels`.
+- [ ] **Step 2: Walk, one agent for each group of routes:** home and magazine, listing and product, cart and checkout, profile, sign-in and the small pages. Each looks at the strips and presses everything: first load, change of page, Back, scroll, every control, every sheet, empty, long and failed data. It repairs nothing. Each finding is one row: number, route and size, what the visitor feels, cause as `file:line`, number that proves it.
+- [ ] **Step 3: Start the list with these,** found in the code already:
+
+  | Found | Repair, decided |
+  | --- | --- |
+  | `route-loading.comp.tsx` draws a banner and six cards for every route without a skeleton of its own | Each such route gets its own, with the frame, columns, radius and height of its content |
+  | A skeleton flashes for a short wait | It stays invisible for the first 150 ms, by CSS. The content replaces it at once, without a fade: price and photo never wait |
+  | `transition-all` in `_category-item`, `articles/carousel`, `landing/_hero`, `_overview-tab`, `_addresses-tab` | Name the properties: colours, `opacity`, `transform` |
+  | The dots of both carousels change their `width` with a transition | The colour has a transition, the width changes at once |
+  | `.unfold` moves `grid-template-rows` | Keep it when `feel` shows no frame over 32 ms, otherwise height at once and a fade with 8 px of `translate` |
+  | `hover:scale` in `articles/card` and `_rating-input` | Must stand behind `(hover: hover)` in the built CSS |
+  | `active:scale-95` in two places only | Every button and card answers a press with 0.97 in 160 ms |
+
+- [ ] **Step 4: Controller decides** for each row: the repair with its exact values, or the reason for none. Order: the way to a purchase first (home, listing, product, cart, checkout); there lag, then jumps, then motion, then polish. Write the repairs into the findings file as `### Task 22.1`, `### Task 22.2` and so on. Each has at most three files, a test, a command that proves it, and fits one agent.
+- [ ] **Step 5: Commit.** `docs(web): list what feels bad in the shop`
+
+---
+
+### Task 22: Repair what feels bad
+
+- [ ] **For each task 22.x of the findings file,** one agent: the failing test where it can be measured, the repair with the values written there, checks, commit, push, state in the file. The reviewer runs `review-animations` on every diff with motion.
+- [ ] **Skeletons:** extend the test of `[data-page-frame]` in `e2e/navigation.e2e.ts` to every route with a skeleton of its own. Skeleton and content have the same frame, to 1 px, at both sizes.
+
+---
+
+### Task 23: Walk again until nothing is found
+
+- [ ] **Step 1:** Run `measure feel`, and send fresh agents over the same groups of routes. They have repaired nothing and do not get the list. **Controller decides** about what they find, as in task 21, and goes back to task 22.
+- [ ] **Step 2: The goal is reached** when one whole walk finds nothing new and all of this holds. Write the numbers into the findings file:
+  - every row is repaired, or has a reason that the owner can judge
+  - layout shift stays below 0.02 on every route, and after every press that opens or loads something
+  - every press changes something on the screen within 100 ms with the slowed processor
+  - no task over 50 ms during a movement
+  - with reduced motion nothing moves, and everything still works
+  - no weight budget was raised for motion
+- [ ] **Step 3: Document.** The rules that came out of this go into `DESIGN-SYSTEM.md`, "Loading states" and a new part "Motion". `docs(web): record how the shop moves and loads`
+
+---
+
+### Task 24: Prove and hand over
+
+- [ ] **Step 1:** `rig build after`, `measure --build=after --out=after`, `report.mjs` against `before`. Peyda loads four files where Vazirmatn loaded one, so look at the largest paint of a phone by itself. Slower in two runs: report the numbers and ask the owner; do not drop a weight by yourself.
+- [ ] **Step 2:** Full `e2e`, all checks, and the final review of the whole branch with "Review focus" in hand. Give the reviewer one part of the branch at a time: visual (1 to 6), data (7 to 20), feel (21 to 23).
+- [ ] **Step 3:** Last push, every check of the pull request green, its body up to date, then mark it ready for review. In a cloud session: `gh api -X POST repos/gecut/mro24.ir/pulls/<number>/ccr/ready_for_review`. Do not merge.
+- [ ] **Step 4:** Report: what moved, what stayed and why, the weight and the frames of a sheet before and after, every difference from the demo, findings without a repair, and what waits for the owner.
 
 ## After every task
 
@@ -251,7 +552,7 @@ pnpm check-types && pnpm lint && pnpm check-workspace-boundaries && pnpm check-c
 pnpm --filter web build
 ```
 
-Browser tests run on the rig build `testing`: after tasks 2 to 6, after a "go" in task 8, and at the end.
+Then commit and push. Browser tests run on the rig build `testing` (`pnpm --filter web rig build testing`, `rig up testing`, `pnpm --filter web e2e <name>`): where a task names them, and the full suite in task 24.
 
 ## Open for the owner
 
@@ -259,4 +560,5 @@ Browser tests run on the rig build `testing`: after tasks 2 to 6, after a "go" i
 | --- | --- |
 | Secret `SHOP_FONT_TOKEN` | published images keep Vazirmatn |
 | Five looks on an iPhone with iOS 26 or newer | task 3 is built, not proven |
-| Go-ahead for the push to `main` | nothing is published |
+| Product sheet and menu on an iPhone and a mid-range Android | tasks 4 to 6 are measured without the graphics chip of a phone |
+| Merge of the pull request | nothing is published |
