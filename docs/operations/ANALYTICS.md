@@ -1,18 +1,17 @@
 # Statistics (Umami)
 
-Visitor statistics run on a self-hosted [Umami](https://docs.umami.is). They are optional: without the two variables of section 1 the storefront loads no script and sends nothing.
+Visitor statistics run on a self-hosted [Umami](https://docs.umami.is). They are optional: without the two variables of section 1 the storefront loads no script and sends nothing. This shop runs none (owner decision, 2027-01-01): `docker-compose.prod.yml` holds no Umami, and this page says how to add one later as a service of its own.
 
 Umami answers "how many people looked, and how many went on to buy". It is not the source for sales. Sales figures come from the panel, which reads the orders and payments. Umami always shows less, because some browsers block it.
 
 ## 1. Configuration
 
-| Variable                       | Where                   | Meaning                                                                        |
-| ------------------------------ | ----------------------- | ------------------------------------------------------------------------------ |
-| `NEXT_PUBLIC_UMAMI_URL`        | Build of the web image  | Public address of Umami, such as `https://stats.example.com`. No `/script.js`. |
-| `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Build of the web image  | The website id (UUID) from the Umami panel.                                    |
-| `COMPOSE_PROFILES`             | Dokploy Environment tab | `analytics` runs the Umami container of `docker-compose.prod.yml`.             |
-| `UMAMI_DATABASE_URL`           | Dokploy Environment tab | PostgreSQL address of the database of Umami. Secret.                           |
-| `UMAMI_APP_SECRET`             | Dokploy Environment tab | Signs the Umami sessions. Generate it with `openssl rand -hex 32`. Secret.     |
+| Variable                       | Where                  | Meaning                                                                        |
+| ------------------------------ | ---------------------- | ------------------------------------------------------------------------------ |
+| `NEXT_PUBLIC_UMAMI_URL`        | Build of the web image | Public address of Umami, such as `https://stats.example.com`. No `/script.js`. |
+| `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Build of the web image | The website id (UUID) from the Umami panel.                                    |
+| `DATABASE_URL`                 | Umami application      | PostgreSQL address of the database of Umami. Secret.                           |
+| `APP_SECRET`                   | Umami application      | Signs the Umami sessions. Generate it with `openssl rand -hex 32`. Secret.     |
 
 The two `NEXT_PUBLIC_` values are written into the browser code when the web image is built. A change in Dokploy alone has no effect: build the image again. A value that is not an http(s) address or not a UUID stops the build.
 
@@ -23,8 +22,8 @@ One website id belongs to one shop. Two shops with the same id would show up as 
 The Umami container may use up to 512 MB of memory. Check first that the server has it free.
 
 1. In Dokploy, create a new PostgreSQL database for Umami (version 12.14 or later). Do not use the database of the shop.
-2. In the Environment tab of the shop stack, set `COMPOSE_PROFILES=analytics`, `UMAMI_DATABASE_URL` and `UMAMI_APP_SECRET`. Deploy. Umami creates its tables when it starts.
-3. In Dokploy, add a domain for the service `umami`, port `3000`, with HTTPS. Use a subdomain of the shop, such as `stats.example.com`.
+2. Create an Application with the image `ghcr.io/umami-software/umami:3.5.1` and a memory limit of 512 MB. Set `DATABASE_URL`, `APP_SECRET`, `NODE_OPTIONS=--max-old-space-size=320`, and against calls to outside services `PRIVATE_MODE=1`, `DISABLE_TELEMETRY=1` and `DISABLE_UPDATES=1`. Deploy. Umami creates its tables when it starts.
+3. Add a domain to it, port `3000`, with HTTPS. Use a subdomain of the shop, such as `stats.example.com`.
 4. Open the domain at once and sign in with the user `admin` and the password `umami`. **Change this password before anything else.** Everyone knows it.
 5. In Umami, add a website. Enter the name and the domain of the shop. Copy the website id.
 6. In GitHub, open Settings, Secrets and variables, Actions, Variables. Add `NEXT_PUBLIC_UMAMI_URL` and `NEXT_PUBLIC_UMAMI_WEBSITE_ID`.
@@ -33,9 +32,9 @@ The Umami container may use up to 512 MB of memory. Check first that the server 
 
 Leave `TRACKER_SCRIPT_NAME` and `COLLECT_API_ENDPOINT` of Umami unset. The storefront loads `/script.js`.
 
-An Umami that already runs elsewhere works too: skip steps 1 to 4 and leave `COMPOSE_PROFILES` empty.
+An Umami that already runs elsewhere works too: skip steps 1 to 4.
 
-To turn statistics off, delete the two GitHub variables and build the web image again. Then empty `COMPOSE_PROFILES`.
+To turn statistics off, delete the two GitHub variables and build the web image again. Then stop the application.
 
 ## 3. What is sent
 
@@ -76,16 +75,16 @@ As with every web server, a request also shows the IP address and the browser na
 ## 5. Backup and update
 
 - **Backup:** everything is in the database of Umami. Turn on the scheduled backup of that database in Dokploy. The shop does not depend on it: losing it loses statistics only.
-- **Keep `UMAMI_APP_SECRET`.** A new value signs everyone out and starts the counting of sessions again.
+- **Keep `APP_SECRET`.** A new value signs everyone out and starts the counting of sessions again.
 - **Growth:** Umami keeps its data until someone deletes it. Look at the size of the database from time to time.
-- **Update:** make a backup, read the [release notes](https://github.com/umami-software/umami/releases), change the image tag of the `umami` service in `docker-compose.prod.yml`, and deploy. Umami updates its tables when it starts. To go back, restore the backup together with the old tag.
+- **Update:** make a backup, read the [release notes](https://github.com/umami-software/umami/releases), change the image tag of the application, and deploy. Umami updates its tables when it starts. To go back, restore the backup together with the old tag.
 
 ## 6. When something is wrong
 
 | What you see                      | Look at                                                                                                                             |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | No visits at all                  | The page source must name `/script.js` of Umami. If not, the image was built without the two variables. Test without an ad blocker. |
-| The Umami container restarts      | `UMAMI_DATABASE_URL` or `UMAMI_APP_SECRET` is empty or wrong. Read the container log.                                               |
+| The Umami container restarts      | `DATABASE_URL`                                                                                                                      | Umami application | PostgreSQL address of the database of Umami. Secret. |
 | All visitors come from one place  | Umami sees the address of the proxy. Set `CLIENT_IP_HEADER` or `TRUSTED_PROXIES` as the Umami documentation says.                   |
 | Fewer purchases than in the panel | Expected: blocked scripts and customers who close the page at the bank. The panel is right.                                         |
 

@@ -10,9 +10,9 @@ The Postgres search of `listStorefrontProducts` runs `ILIKE '%token%'` on the pr
 
 ## Decision
 
-Serve text search from Meilisearch (`getmeili/meilisearch:v1.37`, Community Edition, MIT). Postgres stays the source of truth and the fallback.
+Serve text search from Meilisearch (`getmeili/meilisearch`, Community Edition, MIT). Postgres stays the source of truth and the fallback.
 
-- **Ownership.** Only `apps/cms` talks to Meilisearch. `apps/api` and `apps/web` change only through contracts. The service has no public port and sits on `nexload-internal`. The CMS uses a scoped API key (`MEILISEARCH_API_KEY`), never the master key.
+- **Ownership.** Only `apps/cms` talks to Meilisearch. `apps/api` and `apps/web` change only through contracts. The service has no public port and sits on `dokploy-network`. The CMS uses a scoped API key (`MEILISEARCH_API_KEY`), never the master key.
 - **Index.** Uid `products`, temporary rebuild uid `products_rebuild`, primary key `id`. Only published products are indexed. Unpublished and deleted products are removed. All indexed text and every query go through `toSearchIndexText` from `@nexload-sdk/persian/text`.
 - **Sync.** A catalog write adds an `outbox-events` row in the same transaction. A Payload job claims the rows and writes state-based documents: it re-reads the product from Postgres and never applies deltas. The target lag is about 10 seconds. The job sends no cache tag: the storefront caches no text search, and only text searches read the index.
 - **Schedule and serialization.** The job `syncSearchIndex` runs on queue `search` with the six-field cron `*/10 * * * * *`; Payload 3.94 parses schedules with croner 10, which accepts a seconds field. Payload evaluates schedules only on autoRun ticks, so the `search` autoRun entry uses the same cron (the default tick is one minute). Runs never overlap: each run takes a Postgres advisory lock (`pg_try_advisory_lock`) and a run that finds it held returns without claiming. This keeps an upsert from landing in `products` while a rebuild fills `products_rebuild`, where the swap would lose it. If the settings still differ right after a drift rebuild, the job logs `search.sync.settings_drift_persistent` once and stops drift rebuilds until the process restarts; `search.catalog.rebuild` events still rebuild.
@@ -22,7 +22,7 @@ Serve text search from Meilisearch (`getmeili/meilisearch:v1.37`, Community Edit
 
 ## Reason
 
-Meilisearch needs the least change: it brings typo tolerance, ranking and facets out of the box, with little tuning for Persian text once the input is normalized. Its cost is more RAM and disk than the alternatives. `MEILI_MAX_INDEXING_MEMORY` and the limits of the container in `docker-compose.prod.yml` bound that cost.
+Meilisearch needs the least change: it brings typo tolerance, ranking and facets out of the box, with little tuning for Persian text once the input is normalized. Its cost is more RAM and disk than the alternatives. `MEILI_MAX_INDEXING_MEMORY` and the limits of the container ([DOKPLOY.md](../../operations/DOKPLOY.md#2-meilisearch)) bound that cost.
 
 Rejected alternatives:
 
@@ -31,7 +31,7 @@ Rejected alternatives:
 
 ## Consequences
 
-- A `meilisearch` service and a `meili_data` volume in `docker-compose.prod.yml`. `MEILI_MASTER_KEY` is required there. The CMS has no `depends_on` on it and boots without it.
+- A Meilisearch application of its own in Dokploy with a volume on `/meili_data`, since 2027-01-01; before that a service of `docker-compose.prod.yml`. `MEILI_MASTER_KEY` is required there. The CMS has no `depends_on` on it and boots without it.
 - The CMS env vars `MEILISEARCH_URL` and `MEILISEARCH_API_KEY`, both default `""`. An empty URL disables search.
 - In Postgres only the job slug `syncSearchIndex` belongs to the search: the outbox `type` column is text and the index lives outside Postgres.
 - Runbook: `docs/operations/meilisearch.md`.

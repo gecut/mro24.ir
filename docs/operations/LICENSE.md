@@ -25,12 +25,15 @@ deployment of a shop pulls it: `pnpm env:audit` fails when the service or one of
 
    ```bash
    openssl rand -hex 32                                                   # LICENSE_ADMIN_TOKEN
-   openssl genpkey -algorithm ed25519 | awk '{printf "%s\\n", $0}'        # LICENSE_SIGNING_PRIVATE_KEY, one line
+   openssl genpkey -algorithm ed25519                                     # LICENSE_SIGNING_PRIVATE_KEY, three lines
    ```
 
+   Write the private key into the environment as it is, in double quotes: `LICENSE_SIGNING_PRIVATE_KEY="-----BEGIN …"`.
+   One line with `\n` for the line breaks works too.
 2. Start it from `apps/license/docker-compose.example.yml`, or as an application in Dokploy with a volume on `/data`,
    behind a domain with TLS. Health: `/health/liveness` and `/health/readiness`.
-3. The line `app.lifecycle.started` of the log shows `publicKey`. It is no secret.
+3. The line `app.lifecycle.started` of the log shows `publicKey`. It is no secret. From the private key on the clipboard
+   of a Mac: `pbpaste | openssl pkey -pubout -outform DER | tail -c 32 | base64`.
 4. Back up `/data/license.sqlite`: the shops and their whole history.
 
 | Variable | Meaning |
@@ -39,6 +42,24 @@ deployment of a shop pulls it: `pnpm env:audit` fails when the service or one of
 | `LICENSE_SIGNING_PRIVATE_KEY` | PEM of an ed25519 key; line breaks may be written as `\n` |
 | `LICENSE_DATABASE_PATH` | `/data/license.sqlite` in the image |
 | `PORT` | `3010` |
+
+## In Dokploy
+
+An **Application** in a project of its own, on the server of the vendor:
+
+| Setting | Value |
+| --- | --- |
+| Source | Docker image `ghcr.io/<owner>/<repository>/license:latest` |
+| Environment | `LICENSE_ADMIN_TOKEN`, `LICENSE_SIGNING_PRIVATE_KEY` |
+| Volume mount | volume `license_data`, mount path `/data` |
+| Domain | port `3010`, HTTPS |
+| Replicas | `1` |
+| Update config and rollback config, Order | `Stop first`: two containers must not write into one SQLite file |
+| Health check | none: the image has its own |
+| Resources | memory limit 192 MB, reservation 64 MB; CPU limit 0.25 |
+| Volume backup | `license_data`, every night, "Stop service during backup" on |
+
+A new image comes only with a deployment by hand, which is right for this service.
 
 ## See and change a state
 

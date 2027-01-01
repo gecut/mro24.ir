@@ -14,7 +14,7 @@ What stands between this repository and the first real order, in the order of th
 
 ## 2. Accounts and keys (owner)
 
-- [ ] Server with Docker Engine 25 or newer, PostgreSQL 17, a domain for the shop, the API, the panel and the pictures, each with TLS.
+- [ ] Server with Docker Engine 25 or newer, PostgreSQL 18, a domain for the shop, the API, the panel and the pictures, each with TLS.
 - [ ] Kavenegar account with credit, and **every template of [SMS.md](./SMS.md#11-templates) approved under its name**.
 - [ ] Zibal merchant, with the domain of the callback and the address of the server registered there ([PAYMENTS.md](./PAYMENTS.md#4-operator-setup)).
 - [ ] Neshan: a web key for the map (`NESHAN_WEB_KEY`, the same one for the storefront and the panel, limited to both domains, with access to «تایل نقشه - کیت توسعه maplibre» only) and a server key for the address of a point (`NESHAN_API_KEY`). Without the web key customers write the address by hand and can set no point, so the panel refuses courier rings: the courier then goes by cities at one price. An address that was saved without a point needs one before a courier with rings serves it.
@@ -31,6 +31,7 @@ What stands between this repository and the first real order, in the order of th
 
 ## 4. First start
 
+- [ ] PostgreSQL, Meilisearch and the compose service in Dokploy, in this order: [DOKPLOY.md](./DOKPLOY.md).
 - [ ] Empty database, migration, `seed essential`, first admin account at once: [V2-RELEASE.md](./V2-RELEASE.md). Not `catalog`: it is sample content.
 - [ ] Service account for the API with its four scopes. Without it the cart answers with an error.
 - [ ] SMS provider, payment method, admin phones and the switches of the events in the panel. New switches start off.

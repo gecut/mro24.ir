@@ -183,8 +183,10 @@ jobs:
     services:
       # The CMS integration tests migrate and fill this database. It lives as long as the job.
       postgres:
-        image: postgres:17-alpine
+        image: postgres:18-alpine3.25
         env:
+          # As in production (docs/operations/DOKPLOY.md): Persian text sorts by the alphabet.
+          POSTGRES_INITDB_ARGS: --locale-provider=icu --icu-locale=fa-IR
           POSTGRES_DB: ci_test
           POSTGRES_HOST_AUTH_METHOD: trust
         ports:
@@ -295,8 +297,10 @@ jobs:
     services:
       # The rig drops and creates its own database on this server.
       postgres:
-        image: postgres:17-alpine
+        image: postgres:18-alpine3.25
         env:
+          # As in production (docs/operations/DOKPLOY.md): Persian text sorts by the alphabet.
+          POSTGRES_INITDB_ARGS: --locale-provider=icu --icu-locale=fa-IR
           POSTGRES_HOST_AUTH_METHOD: trust
         ports:
           - 5432:5432

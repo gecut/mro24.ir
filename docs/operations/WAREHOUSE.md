@@ -23,7 +23,7 @@ pnpm --filter cms warehouse /path/to/goods.xlsx --report /path/to/report.md
 Paths are whole paths. On the server the folder of the file is mounted into a container that runs once:
 
 ```bash
-docker compose -f docker-compose.prod.yml run --rm -v /srv/warehouse:/warehouse:ro cms pnpm --filter cms warehouse /warehouse/goods.xlsx
+docker compose -p <service name of the compose> -f docker-compose.prod.yml run --rm -v /srv/warehouse:/warehouse:ro cms pnpm --filter cms warehouse /warehouse/goods.xlsx
 ```
 
 ## What a run changes

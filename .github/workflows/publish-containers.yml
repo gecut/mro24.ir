@@ -154,23 +154,24 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Trigger Dokploy Deploy Webhook
+      # The API and not the webhook: with a Git source the webhook accepts only the push event of the Git host, which comes
+      # before the images are built.
+      - name: Ask Dokploy to deploy the stack
         env:
-          DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_DEPLOY_WEBHOOK_URL }}
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_COMPOSE_ID: ${{ secrets.DOKPLOY_COMPOSE_ID }}
         run: |
-          if [ -n "$DOKPLOY_WEBHOOK_URL" ]; then
-            echo "All release images have been built and pushed successfully."
-            echo "Calling Dokploy deployment webhook..."
-            response=$(curl -s -w "\n%{http_code}" -X POST "$DOKPLOY_WEBHOOK_URL")
-            http_code=$(echo "$response" | tail -n1)
-            body=$(echo "$response" | head -n -1)
-            if [ "$http_code" -ge 200 ] && [ "$http_code" -lt 300 ]; then
-              echo "Dokploy deployment triggered successfully (HTTP $http_code)."
-            else
-              echo "Error: Failed to trigger Dokploy webhook (HTTP $http_code): $body" >&2
-              exit 1
-            fi
-          else
-            echo "Notice: DOKPLOY_DEPLOY_WEBHOOK_URL secret is not configured in GitHub."
-            echo "Skipping automatic webhook call. All images are published and ready to pull in Dokploy."
+          if [ -z "$DOKPLOY_URL" ] && [ -z "$DOKPLOY_API_KEY" ] && [ -z "$DOKPLOY_COMPOSE_ID" ]; then
+            echo "::notice::No Dokploy secrets are set: the images are published, and nothing is deployed."
+            exit 0
           fi
+          if [ -z "$DOKPLOY_URL" ] || [ -z "$DOKPLOY_API_KEY" ] || [ -z "$DOKPLOY_COMPOSE_ID" ]; then
+            echo "::error::Set all three secrets: DOKPLOY_URL, DOKPLOY_API_KEY and DOKPLOY_COMPOSE_ID"
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -X POST "${DOKPLOY_URL%/}/api/compose.deploy" \
+            -H "x-api-key: $DOKPLOY_API_KEY" \
+            -H "Content-Type: application/json" \
+            --data "$(jq -n --arg id "$DOKPLOY_COMPOSE_ID" --arg title "Release ${GITHUB_SHA::7}" '{composeId: $id, title: $title}')"

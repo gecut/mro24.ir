@@ -56,7 +56,7 @@ Accepted risks:
    - `revalidate.request.handled`: it cleared the page. `web.changed_pages.failed` names pages that it could not renew.
    - `revalidate.request.rejected`: the two values of `WEB_REVALIDATION_SECRET` differ.
    - nothing, although the CMS sent: another service answers at `WEB_URL`, usually a container of the same name on a shared network ([V2-RELEASE.md](./V2-RELEASE.md#when-a-step-does-not-go-as-written)).
-5. **Ask the web itself**, past the CDN: `curl -s -o /dev/null -D - http://web:3000/shop/<slug>`. `x-nextjs-cache: HIT` is a fresh page, `STALE` an old one that is being renewed now. When the web is right and the visitor is not, a rule of the CDN keeps HTML ([MIZBANCLOUD-CACHE.md](./MIZBANCLOUD-CACHE.md)).
+5. **Ask the web itself**, past the CDN: `curl -s -o /dev/null -D - http://<STACK_NAME>-web:3000/shop/<slug>` from a container of the stack. `x-nextjs-cache: HIT` is a fresh page, `STALE` an old one that is being renewed now. When the web is right and the visitor is not, a rule of the CDN keeps HTML ([MIZBANCLOUD-CACHE.md](./MIZBANCLOUD-CACHE.md)).
 
 To clear by hand, save the document again; a restart of the web clears everything.
 

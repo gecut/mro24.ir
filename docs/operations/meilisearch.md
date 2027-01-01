@@ -6,18 +6,18 @@ Meilisearch holds the derived product search index. Postgres is the source of tr
 
 | Variable              | Where                 | Meaning                                                                   |
 | --------------------- | --------------------- | ------------------------------------------------------------------------- |
-| `MEILI_MASTER_KEY`    | `meilisearch` service | Required. At least 16 bytes. Only for key setup. The CMS never gets it.   |
-| `MEILISEARCH_URL`     | `cms` service         | Default `http://meilisearch:7700`. Empty disables search (Postgres only). |
+| `MEILI_MASTER_KEY`    | Meilisearch application | Required. At least 16 bytes. Only for key setup. The CMS never gets it. |
+| `MEILISEARCH_URL`     | `cms` service         | `http://<host of the application>:7700`. Empty disables search (Postgres only). |
 | `MEILISEARCH_API_KEY` | `cms` service         | The scoped key from section 2.                                            |
 
-The service has no public port. It is reachable only on the `nexload-internal` network.
+Meilisearch is an application of its own in Dokploy, outside `docker-compose.prod.yml`: [DOKPLOY.md](./DOKPLOY.md#2-meilisearch). It has no public port and is reachable only on `dokploy-network`, which all projects of the server share: the master key protects it.
 
 ## 2. Create the scoped key (one time)
 
-Run this from inside the network (for example in a container on `nexload-internal`), with the master key. Use the key from the response (`key` field) as `MEILISEARCH_API_KEY`.
+Run this in the terminal of the Meilisearch container, which holds the master key. Use the key from the response (`key` field) as `MEILISEARCH_API_KEY`.
 
 ```bash
-curl -fsS -X POST http://meilisearch:7700/keys \
+curl -fsS -X POST http://127.0.0.1:7700/keys \
   -H "Authorization: Bearer $MEILI_MASTER_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -44,10 +44,10 @@ The next job run builds `products_rebuild` from Postgres and swaps it with `prod
 
 ## 4. The volume is disposable
 
-`meili_data` (`nexload_meili_data`) holds no data that Postgres lacks. To reset:
+The volume on `/meili_data` holds no data that Postgres lacks. To reset:
 
-1. Stop the `meilisearch` service.
-2. Delete the `nexload_meili_data` volume.
-3. Start the service.
+1. Stop the Meilisearch application.
+2. Delete its volume.
+3. Start the application. The keys are gone with the volume: create the scoped key again (section 2) and set it on the CMS.
 
 The CMS falls back to Postgres while there is no index. The next job run rebuilds it.

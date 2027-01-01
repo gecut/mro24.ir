@@ -23,6 +23,8 @@ Run them in this order. Steps 1 and 2 delete every earlier record and file, and 
    docker compose -f docker-compose.prod.yml run --rm cms pnpm --filter cms seed catalog
    ```
 
+   In Dokploy run the part after `cms` in the terminal of the running CMS container, and restart the web afterwards ([DOKPLOY.md](./DOKPLOY.md#5-after-the-first-start)).
+
    | Level | What it writes | A second run |
    | --- | --- | --- |
    | `essential` | store settings, commerce policy, contact channels, menu, home page, titles of the legal pages, shipping methods | creates only what is missing and overwrites nothing |
@@ -42,7 +44,7 @@ When the web ran before the seed, restart it: the seed clears no page. Every lat
 
 Seen during the first full reset of a server (2026-12-26).
 
-- **A service answers with the page of another project.** The public services join a network that several projects of the server share, and short names such as `cms`, `api` and `web` exist there more than once. Set `INTERNAL_CMS_URL`, `INTERNAL_API_URL` and `WEB_URL` to names that are unique on that network, such as the full container names. `WEB_URL` is only where the CMS sends its cache tags; `SITE_URL` stays the public address, because the preview links of the panel open it in the browser of the staff.
+- **A service answers with the page of another project.** The public services join a network that several projects of the server share, and short names such as `cms`, `api` and `web` exist there more than once. `docker-compose.prod.yml` therefore calls them by `<STACK_NAME>-cms`, `-api` and `-web` on a network of its own: give every shop of a server its own `STACK_NAME`. `SITE_URL` stays the public address, because the preview links of the panel open it in the browser of the staff.
 - **A deployment waits or seems to hang.** The deployment tool runs one deployment after the other for all projects, and a new image layer can take minutes to download. Look at the queue and the log before you start it again.
 - **`403` from the service account endpoint** (`/api/service-accounts/me`) does not prove that the key is wrong: it came with a key that worked, and only admins may read that collection. Test with a request that the API really makes.
 
