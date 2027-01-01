@@ -46,6 +46,9 @@ export const browserApiContract = {
     resetPassword: procedure(
       "POST", "/auth/password/reset"
     ),
+    setFirstPassword: procedure(
+      "POST", "/auth/password/first"
+    ),
     signOut: procedure(
       "POST", "/auth/sign-out"
     ),

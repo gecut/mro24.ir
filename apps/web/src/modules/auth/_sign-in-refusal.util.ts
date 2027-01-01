@@ -9,6 +9,11 @@ export function isCodeRefusal(error: unknown): boolean {
   return isSignedOutError(error) || isRateLimited(error);
 }
 
+/** The sign-in of a moment ago no longer proves who the visitor is. */
+export function isProofRefusal(error: unknown): boolean {
+  return error instanceof ORPCError && error.code === "WRONG_PROOF";
+}
+
 /** After five wrong tries the shop takes the code no more, not even the right one. */
 export const tooManyCodeTries = "تعداد تلاش‌ها بیش از حد مجاز است. چند دقیقه صبر کنید و با یک کد تازه دوباره تلاش کنید.";
 
@@ -27,7 +32,7 @@ export function signInRefusal(
       : "کد درست نیست یا زمان آن تمام شده است.";
   }
   // A member who sets a first password proves it with a code; the session itself is fine.
-  if (error instanceof ORPCError && error.code === "WRONG_PROOF") return "کد درست نیست یا زمان آن تمام شده است.";
+  if (isProofRefusal(error)) return "کد درست نیست یا زمان آن تمام شده است.";
   if (proof === "code" && isRateLimited(error)) return tooManyCodeTries;
 
   return readableApiError(error);

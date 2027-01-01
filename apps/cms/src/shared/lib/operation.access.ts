@@ -50,6 +50,7 @@ export const cmsOperationAccess: CMSOperationAccessOverrides<typeof cmsOperation
     requestOtp: apiOnlyOperationAccess,
     requestPhoneChange: apiOnlyOperationAccess,
     revokeSessions: apiOnlyOperationAccess,
+    setFirstPassword: apiOnlyOperationAccess,
     setPassword: apiOnlyOperationAccess,
     verifyOtp: apiOnlyOperationAccess,
   },

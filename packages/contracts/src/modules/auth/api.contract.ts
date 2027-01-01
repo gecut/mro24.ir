@@ -112,6 +112,16 @@ export const authApiContract = {
       ...loginCartOutput,
       userId: customerEntity.idSchema,
     })),
+  /** The first password of a new customer, with the token that `verifyOtp` gave them. It is good for ten minutes and once. */
+  setFirstPassword: oc.route({ method: "POST", path: "/auth/password/first", })
+    .errors(attemptErrors)
+    .input(z.object({
+      firstPasswordToken: z.string().min(1)
+        .max(1024),
+      newPassword: z.string().min(8)
+        .max(128),
+    }))
+    .output(z.object({ success: z.literal(true), })),
   signOut: oc.route({ method: "POST", path: "/auth/sign-out", })
     .input(emptyInputSchema)
     .output(z.object({ success: z.literal(true), })),
@@ -124,6 +134,9 @@ export const authApiContract = {
         .max(32),
     }))
     .output(z.object({
+      /** Only for a new customer: lets `setFirstPassword` do without another code. */
+      firstPasswordToken: z.string().min(1)
+        .optional(),
       isNewCustomer: z.boolean(),
       requiresProfileCompletion: z.boolean(),
       ...loginCartOutput,

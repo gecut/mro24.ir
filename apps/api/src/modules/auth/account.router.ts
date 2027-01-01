@@ -105,4 +105,22 @@ export const accountRouter = {
 
     return { expiresAt: result.expiresAt, };
   }),
+  setFirstPassword: protectedProcedures.auth.setFirstPassword.handler(async ({ context, errors, input, }) => {
+    if (!mayTryProof(context)) throw errors.RATE_LIMITED();
+
+    const { sessionVersion, } = await cms.operations.auth.setFirstPassword(
+      {
+        customerId: context.session.userId,
+        newPassword: input.newPassword,
+        verificationToken: input.firstPasswordToken,
+      }, customerCmsOptions(context)
+    );
+
+    // The change ends every session; the new version keeps this one.
+    setCustomerSession(
+      context, { ...context.session, sessionVersion, }
+    );
+
+    return { success: true, };
+  }),
 };

@@ -25,7 +25,7 @@ export function AuthNewPasswordStep({ flow, mode, step }: AuthNewPasswordStepPro
     .with("set-password", () => ({
       again: "تکرار رمز عبور",
       label: "رمز عبور (اختیاری)",
-      pending: "در حال ارسال کد...",
+      pending: "در حال ذخیره رمز...",
       placeholder: "رمز عبور اختیاری (حداقل ۸ کاراکتر)",
       submit: "ذخیره رمز عبور و ادامه",
     }))

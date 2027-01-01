@@ -52,6 +52,7 @@ if (!payload) {
 } else {
   const database: Payload = payload;
   const { authHandlers } = await import("./login.operations");
+  const { signVerificationToken } = await import("./_challenge.service");
   const { hashCustomerPassword, verifyCustomerPassword } = await import("./customer-credentials.service");
   const passwordHash = await hashCustomerPassword(PASSWORD);
 
@@ -111,6 +112,22 @@ if (!payload) {
     input: { customerId: customer.id, newPassword: NEW_PASSWORD, proof },
     operation,
     req: await sessionReq(customer, sessionVersion),
+  });
+
+  type SignIn = Parameters<typeof signVerificationToken>[0];
+
+  /** The first password, with the token of a sign-in of a moment ago. */
+  const setFirstPassword = async (customer: Customer, signIn: Partial<SignIn> = {}) => authHandlers.setFirstPassword({
+    errors,
+    input: {
+      customerId: customer.id,
+      newPassword: NEW_PASSWORD,
+      verificationToken: signVerificationToken({
+        expiresAt: Date.now() + 60_000, purpose: "login", sessionVersion: 1, userId: customer.id, ...signIn,
+      }),
+    },
+    operation,
+    req: await sessionReq(customer),
   });
 
   async function newNumberCode(customer: Customer, phone: string): Promise<string> {
@@ -519,5 +536,30 @@ if (!payload) {
     await setPassword();
     await assert.rejects(setPassword(), { code: "UNAUTHORIZED" });
     assert.equal((await stored(customer)).sessionVersion, 2);
+  });
+
+  test("the sign-in of a moment ago proves a first password, once", async () => {
+    const customer = await createFixtureCustomer(database);
+
+    assert.deepEqual(await setFirstPassword(customer), { sessionVersion: 2 });
+    assert.equal(await verifyCustomerPassword(NEW_PASSWORD, (await stored(customer)).passwordHash ?? ""), true);
+    await assert.rejects(setFirstPassword(customer), { code: "UNAUTHORIZED" });
+  });
+
+  test("a sign-in does not replace a password that is there", async () => {
+    const customer = await customerWithPassword();
+
+    await assert.rejects(setFirstPassword(customer), { code: "WRONG_PROOF" });
+    await assertUnchanged(customer);
+  });
+
+  test("a sign-in that is too old, of somebody else, before a change or for a reset proves no first password", async () => {
+    const customer = await createFixtureCustomer(database);
+    const other = await createFixtureCustomer(database);
+
+    for (const signIn of [{ expiresAt: Date.now() - 1 }, { userId: other.id }, { sessionVersion: 0 }, { purpose: "set-password" }] as const) {
+      await assert.rejects(setFirstPassword(customer, signIn), { code: "WRONG_PROOF" });
+    }
+    await assertUnchanged(customer);
   });
 }

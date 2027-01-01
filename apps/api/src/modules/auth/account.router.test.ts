@@ -15,6 +15,8 @@ const cms = mockCms(
   "auth.confirmPhoneChange",
   "auth.requestIdentityCode",
   "auth.requestPhoneChange",
+  "auth.setFirstPassword",
+  "auth.verifyOtp",
 );
 
 const sent: unknown[] = [];
@@ -56,6 +58,7 @@ beforeEach(() => {
   cms.stub("auth.confirmPhoneChange", async () => ({ phone: NEW_PHONE, sessionVersion: 4, }));
   cms.stub("auth.requestIdentityCode", challenge(CURRENT_PHONE));
   cms.stub("auth.requestPhoneChange", challenge(NEW_PHONE));
+  cms.stub("auth.setFirstPassword", async () => ({ sessionVersion: 4, }));
 });
 
 type Step = { body: object; name: string; operation: string; path: string };
@@ -248,4 +251,52 @@ test("tries for a code from one address stop at 20 per 15 minutes across custome
   const answers = await statuses(phoneConfirm, 21, (index) => [13_910 + index, "10.13.91.1"]);
 
   assert.deepEqual(answers.slice(19), [400, 429]);
+});
+
+const verified = {
+  displayName: null,
+  phone: CURRENT_PHONE,
+  profileComplete: false,
+  sessionVersion: 1,
+  userId: 1_390,
+  verificationToken: "sign-in-token",
+};
+
+for (const isNewCustomer of [true, false]) {
+  test(`a code ${isNewCustomer ? "gives a new customer" : "gives no other customer"} the token for a first password`, async () => {
+    cms.stub("auth.verifyOtp", async () => ({ ...verified, isNewCustomer, }));
+    const response = await send("POST", "/auth/otp/verify", {
+      clientAddress: "10.13.90.1", json: { challengeToken: "challenge-1", code: CODE, phone: CURRENT_PHONE, },
+    });
+    const answer = await response.json() as { firstPasswordToken?: string };
+
+    assert.equal(response.status, 200);
+    assert.equal(answer.firstPasswordToken, isNewCustomer ? "sign-in-token" : undefined);
+  });
+}
+
+const firstPassword = { firstPasswordToken: "sign-in-token", newPassword: "a-new-password", };
+
+test("a first password is set with the token of the sign-in and renews this session", async () => {
+  const response = await send("POST", "/auth/password/first", { cookie: cookieFor(1_391), json: firstPassword, });
+
+  assert.deepEqual(await response.json(), { success: true, });
+  assert.deepEqual(cms.calls, [{
+    input: { customerId: 1_391, newPassword: "a-new-password", verificationToken: "sign-in-token", },
+    operation: "auth.setFirstPassword",
+  }]);
+  assert.equal(verifySession(writtenSession(response) ?? "")?.sessionVersion, 4);
+  assert.deepEqual(sent, []);
+});
+
+test("a first password needs a session, and a token that proves nothing leaves the session alone", async () => {
+  const guest = await send("POST", "/auth/password/first", { json: firstPassword, });
+
+  assert.equal(guest.status, 401);
+  assert.deepEqual(cms.calls, []);
+  cms.stub("auth.setFirstPassword", async () => { throw cmsError("WRONG_PROOF", 400); });
+  const refused = await send("POST", "/auth/password/first", { cookie: cookieFor(1_392), json: firstPassword, });
+
+  assert.equal((await errorBody(refused)).code, "WRONG_PROOF");
+  assert.equal(writtenSession(refused), null);
 });

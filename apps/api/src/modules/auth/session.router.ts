@@ -180,6 +180,7 @@ export const authRouter = {
     );
 
     return {
+      ...(result.isNewCustomer ? { firstPasswordToken: result.verificationToken, } : {}),
       isNewCustomer: result.isNewCustomer,
       requiresProfileCompletion: !result.profileComplete,
       userId: result.userId,

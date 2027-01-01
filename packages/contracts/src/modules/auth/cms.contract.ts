@@ -100,6 +100,23 @@ export const authCmsContract = {
       sessionVersion: customerEntity.fields.sessionVersion.schema,
     }),
   }),
+  /**
+   * The first password of a customer who signed in with a code a moment ago: the token of that sign-in is the proof, so no
+   * second code is sent. Bumps the session version, so the API must renew the session of this customer.
+   */
+  setFirstPassword: operation({
+    errors: { ...commerceOperationErrors, ...accountChangeErrors, },
+    input: z.object({
+      customerId: customerEntity.idSchema,
+      newPassword: z.string().min(8)
+        .max(128),
+      verificationToken: z.string().min(1)
+        .max(1024),
+    }),
+    output: z.object({
+      sessionVersion: customerEntity.fields.sessionVersion.schema,
+    }),
+  }),
   setPassword: operation({
     errors: commerceOperationErrors,
     input: z.object({

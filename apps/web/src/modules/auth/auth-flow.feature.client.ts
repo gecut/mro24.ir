@@ -12,7 +12,7 @@ import { authFlowReducer, type AuthStep, firstAuthFlowState } from "./_flow-stat
 import { passwordError } from "./_password-error.util";
 import { type SentCodes, useSentCode } from "./_sent-code.feature.client";
 import { countdown, groupedPhone } from "./_sign-in-display.util";
-import { codeRequestRefusal, isCodeRefusal, signInRefusal } from "./_sign-in-refusal.util";
+import { codeRequestRefusal, isCodeRefusal, isProofRefusal, signInRefusal } from "./_sign-in-refusal.util";
 import { sanitizeOtpCode } from "./otp-code.util";
 import { OTP_LENGTH } from "./otp-length.constants";
 import { sanitizePhoneNumber } from "./phone-number.util";
@@ -31,12 +31,12 @@ export type AuthFlowOptions = {
 };
 
 /** What the shop answers to a code, a password or a new password. */
-type SignedIn = { isNewCustomer?: boolean; skippedCartItems?: SkippedCartItem[] };
+type SignedIn = { firstPasswordToken?: string; isNewCustomer?: boolean; skippedCartItems?: SkippedCartItem[] };
 
 /**
  * The one sign-in of the storefront: phone, then a code or a password, a forgotten password, and an optional password for a
- * new account. The page and the modal show the same flow. A member is announced as soon as the shop knows them, so the
- * header and the cart follow while a new customer still thinks about a password.
+ * new account, which the code of the sign-in proves. The page and the modal show the same flow. A member is announced as
+ * soon as the shop knows them, so the header and the cart follow while a new customer still thinks about a password.
  */
 export function useAuthFlow({ codesRef, onSignedIn, tell }: AuthFlowOptions) {
   const [state, dispatch] = useReducer(authFlowReducer, firstAuthFlowState);
@@ -45,6 +45,8 @@ export function useAuthFlow({ codesRef, onSignedIn, tell }: AuthFlowOptions) {
   const isClosedRef = useRef(false);
   const ownCodesRef = useRef<AuthCodes>(newAuthCodes());
   const keptRef = codesRef ?? ownCodesRef;
+  /** Proves the first password of a new customer, who gave a code a moment ago. */
+  const firstPasswordTokenRef = useRef<null | string>(null);
   const loginCode = useSentCode((to) => browserApi.auth.requestOtp({ phone: to }), () => keptRef.current.login);
   const resetCode = useSentCode((to) => browserApi.auth.requestPasswordReset({ phone: to }), () => keptRef.current.reset);
   // The shop finds this code by the session, so it has no token.
@@ -90,7 +92,7 @@ export function useAuthFlow({ codesRef, onSignedIn, tell }: AuthFlowOptions) {
   }
 
   /** The shop knows the visitor. True when the flow is over. */
-  function welcome({ isNewCustomer = false, skippedCartItems }: SignedIn, title: string): boolean {
+  function welcome({ firstPasswordToken, isNewCustomer = false, skippedCartItems }: SignedIn, title: string): boolean {
     announceSignedIn();
     tellSkippedCart(skippedCartItems);
     // Nobody can choose a password in a form that was closed meanwhile.
@@ -100,6 +102,7 @@ export function useAuthFlow({ codesRef, onSignedIn, tell }: AuthFlowOptions) {
         title: "حساب کاربری شما ساخته شد",
         tone: "success",
       });
+      firstPasswordTokenRef.current = firstPasswordToken ?? null;
       goTo("set-password");
 
       return false;
@@ -111,22 +114,24 @@ export function useAuthFlow({ codesRef, onSignedIn, tell }: AuthFlowOptions) {
   }
 
   function sendCode(to: "otp" | "reset-otp" | "set-password-otp", isAgain = false) {
-    return run("sending", async () => {
-      dispatch({ message: null, type: "general-error" });
-      try {
-        await codeOf[to].ask(phone);
-        goTo(to);
-        tell({
-          description: `کد ${formatNumber(OTP_LENGTH)} رقمی به شماره ${groupedPhone(phone)} ارسال شد.`,
-          title: isAgain ? "کد تایید مجدداً ارسال شد" : "کد تایید ارسال شد",
-          tone: "info",
-        });
-      } catch (error) {
-        dispatch({ message: codeRequestRefusal(error), type: "general-error" });
-      }
+    return run("sending", () => askForCode(to, isAgain));
+  }
 
-      return false;
-    });
+  async function askForCode(to: "otp" | "reset-otp" | "set-password-otp", isAgain: boolean): Promise<false> {
+    dispatch({ message: null, type: "general-error" });
+    try {
+      await codeOf[to].ask(phone);
+      goTo(to);
+      tell({
+        description: `کد ${formatNumber(OTP_LENGTH)} رقمی به شماره ${groupedPhone(phone)} ارسال شد.`,
+        title: isAgain ? "کد تایید مجدداً ارسال شد" : "کد تایید ارسال شد",
+        tone: "info",
+      });
+    } catch (error) {
+      dispatch({ message: codeRequestRefusal(error), type: "general-error" });
+    }
+
+    return false;
   }
 
   /** The phone number as the shop wants it, or `false` with the reason under the field. */
@@ -159,14 +164,46 @@ export function useAuthFlow({ codesRef, onSignedIn, tell }: AuthFlowOptions) {
     });
   }
 
+  function passwordSaved(): true {
+    tell({ title: "رمز عبور شما ذخیره شد", tone: "success" });
+    onSignedIn();
+
+    return true;
+  }
+
+  /** The code of the sign-in is proof enough. Only when it is too old by now, the shop asks for another one. */
+  function saveFirstPassword() {
+    const firstPasswordToken = firstPasswordTokenRef.current;
+
+    if (firstPasswordToken === null) {
+      void sendCode("set-password-otp");
+
+      return;
+    }
+    void run("checking", async () => {
+      try {
+        await browserApi.auth.setFirstPassword({ firstPasswordToken, newPassword });
+
+        return passwordSaved();
+      } catch (error) {
+        if (!isProofRefusal(error)) {
+          dispatch({ message: signInRefusal(error, "code"), type: "general-error" });
+
+          return false;
+        }
+        firstPasswordTokenRef.current = null;
+
+        return askForCode("set-password-otp", false);
+      }
+    });
+  }
+
   function savePassword(code: string) {
     return run("checking", async () => {
       try {
         await browserApi.auth.changePassword({ newPassword, proof: { code, kind: "code" } });
-        tell({ title: "رمز عبور شما ذخیره شد", tone: "success" });
-        onSignedIn();
 
-        return true;
+        return passwordSaved();
       } catch (error) {
         refuseOtp("رمز عبور ذخیره نشد", signInRefusal(error, "code"));
 
@@ -266,7 +303,7 @@ export function useAuthFlow({ codesRef, onSignedIn, tell }: AuthFlowOptions) {
     step,
     submitNewPassword() {
       if (step === "reset-password") resetPassword();
-      else if (hasNewPassword("تکرار رمز عبور با رمز عبور یکسان نیست.")) void sendCode("set-password-otp");
+      else if (hasNewPassword("تکرار رمز عبور با رمز عبور یکسان نیست.")) saveFirstPassword();
     },
     submitOtp: () => submitCode(otp),
     submitPassword() {

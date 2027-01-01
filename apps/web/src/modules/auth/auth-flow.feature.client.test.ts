@@ -10,6 +10,7 @@ import { type AuthCodes, newAuthCodes, useAuthFlow } from "./auth-flow.feature.c
 const phone = "09121234567";
 const challenge = { challengeToken: "token-1", expiresAt: "2026-12-30T10:00:00.000Z" };
 const member = { isNewCustomer: false, requiresProfileCompletion: false, userId: 5 };
+const newcomer = { ...member, firstPasswordToken: "first-1", isNewCustomer: true };
 const wrongCode = refusal(401, "UNAUTHORIZED", "ابتدا وارد شوید.");
 
 async function run(answers: Record<string, unknown> = {}, codesRef?: { current: AuthCodes }) {
@@ -176,12 +177,8 @@ test("a new customer is signed in at once and may go on without a password", asy
   await page.close();
 });
 
-test("a new customer proves the first password with one more code", async () => {
-  const page = await run({
-    "POST /auth/identity/code": { expiresAt: challenge.expiresAt },
-    "POST /auth/otp/verify": { ...member, isNewCustomer: true },
-    "POST /auth/password/change": {},
-  });
+test("the first password of a new customer needs no second code", async () => {
+  const page = await run({ "POST /auth/otp/verify": newcomer, "POST /auth/password/first": { success: true } });
 
   await askForCode(page);
   await page.act(({ changeOtp }) => changeOtp("123456"));
@@ -190,7 +187,26 @@ test("a new customer proves the first password with one more code", async () => 
   await chooseNewPassword(page, "long-enough", "different");
   assert.equal(page.now.fieldError, "تکرار رمز عبور با رمز عبور یکسان نیست.");
   await chooseNewPassword(page, "long-enough");
+
+  assert.deepEqual(paths(page), ["/auth/otp/request", "/auth/otp/verify", "/auth/password/first"]);
+  assert.deepEqual(page.calls.at(-1)?.body, { firstPasswordToken: "first-1", newPassword: "long-enough" });
+  assert.deepEqual(page.events, ["signed in", "done"]);
+  await page.close();
+});
+
+test("a first password that comes too late is proven with another code", async () => {
+  const page = await run({
+    "POST /auth/identity/code": { expiresAt: challenge.expiresAt },
+    "POST /auth/otp/verify": newcomer,
+    "POST /auth/password/change": {},
+    "POST /auth/password/first": refusal(400, "WRONG_PROOF", "رمز یا کد تأیید درست نیست."),
+  });
+
+  await askForCode(page);
+  await page.act(({ changeOtp }) => changeOtp("123456"));
+  await chooseNewPassword(page, "long-enough");
   assert.equal(page.now.step, "set-password-otp");
+  assert.equal(page.now.pending, null);
   await page.act(({ changeOtp }) => changeOtp("654321"));
 
   assert.deepEqual(page.calls.at(-1)?.body, { newPassword: "long-enough", proof: { code: "654321", kind: "code" } });

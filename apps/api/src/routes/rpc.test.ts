@@ -171,6 +171,7 @@ test(
       "auth.requestPasswordReset",
       "auth.requestPhoneChange",
       "auth.resetPassword",
+      "auth.setFirstPassword",
       "auth.signOut",
       "auth.verifyOtp",
       "cart.clear",

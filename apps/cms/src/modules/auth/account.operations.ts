@@ -13,13 +13,13 @@ import type { ProofCheck } from "./_identity-proof.service";
 
 import { withLockedCustomer, writeAccountChange } from "./_account-change.service";
 import { issueChallenge } from "./_challenge-issue.service";
-import { consumeChallenge } from "./_challenge.service";
+import { consumeChallenge, readVerificationToken } from "./_challenge.service";
 import { checkCustomerCode, checkIdentityProof } from "./_identity-proof.service";
 import { requireCustomer } from "./customer-assertion.service";
 import { hashCustomerPassword } from "./customer-credentials.service";
 
 type AuthHandlers = CMSOperationHandlers<typeof cmsOperations>["auth"];
-type AccountHandlers = Pick<AuthHandlers, "changePassword" | "confirmPhoneChange" | "requestIdentityCode" | "requestPhoneChange">;
+type AccountHandlers = Pick<AuthHandlers, "changePassword" | "confirmPhoneChange" | "requestIdentityCode" | "requestPhoneChange" | "setFirstPassword">;
 
 /** The refusals of a check. `wrong` is the error of the step, never `UNAUTHORIZED`, which would sign the customer out. */
 type CheckErrors = { tooMany(): Error; wrong(): Error };
@@ -51,6 +51,13 @@ function newPhone(value: string, errors: { BAD_REQUEST(options: { cause: unknown
   }
 }
 
+const newPassword = (passwordHash: string) => ({
+  passwordChangedAt: new Date().toISOString(),
+  passwordFailedAttempts: 0,
+  passwordHash,
+  passwordLockUntil: null,
+});
+
 async function isPhoneTaken(req: PayloadRequest, phone: string): Promise<boolean> {
   const { totalDocs } = await req.payload.count({
     collection: "customers",
@@ -79,12 +86,7 @@ export const accountHandlers: AccountHandlers = {
       return {
         sessionVersion: await writeAccountChange(req, customer, {
           change: "رمز",
-          data: {
-            passwordChangedAt: new Date().toISOString(),
-            passwordFailedAttempts: 0,
-            passwordHash,
-            passwordLockUntil: null,
-          },
+          data: newPassword(passwordHash),
         }),
       };
     });
@@ -143,5 +145,26 @@ export const accountHandlers: AccountHandlers = {
 
       return sentTo(phone, await issueChallenge(req, { customerId: customer.id, phone, purpose: "change-phone" }), errors);
     });
+  },
+
+  async setFirstPassword({ errors, input, req }) {
+    const customer = await requireCustomer(req, errors, input.customerId);
+    const signIn = readVerificationToken(input.verificationToken);
+
+    // The code of this very sign-in, moments ago. The session version makes it good once, and a customer with a password
+    // has to prove the old one: this must not become a way around `changePassword`.
+    if (
+      signIn?.purpose !== "login"
+      || signIn.userId !== customer.id
+      || signIn.sessionVersion !== customer.sessionVersion
+      || customer.passwordHash
+    ) {
+      throw errors.WRONG_PROOF();
+    }
+    const passwordHash = await hashCustomerPassword(input.newPassword);
+
+    return withLockedCustomer(req, errors, customer, async () => ({
+      sessionVersion: await writeAccountChange(req, customer, { change: "رمز", data: newPassword(passwordHash) }),
+    }));
   },
 };
