@@ -11,7 +11,7 @@ export function ProductPageSkeleton() {
       className="mx-auto max-w-7xl space-y-10 px-4 pb-8 sm:px-6"
       role="status"
     >
-      <Skeleton className="h-5 w-56 rounded-lg" />
+      <Skeleton className="h-4 w-56 rounded-lg" />
 
       <div data-page-frame="" className="grid grid-cols-1 gap-8 rounded-3xl bg-default/60 p-4 md:grid-cols-12">
         <div className="space-y-3 md:col-span-5">

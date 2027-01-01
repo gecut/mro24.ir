@@ -52,3 +52,27 @@ test("the heart shows a press before the shop answers, and goes back when it fai
   assert.deepEqual(told, [{ title: "بعداً تلاش کنید.", tone: "danger" }]);
   await page.close();
 });
+
+test("a second press before the first answer is not lost", async () => {
+  const answers: Array<(value: unknown) => void> = [];
+  const page = await runFeature(() => useWishlistHeart(33, { tell: () => undefined }), {
+    answers: {
+      "DELETE /wishlist/33": () => new Promise((resolve) => void answers.push(resolve)),
+      "GET /auth/me": { displayName: null, id: 1, phone: "+989120000000", requiresProfileCompletion: false },
+      "GET /wishlist": [],
+      "PUT /wishlist/33": () => new Promise((resolve) => void answers.push(resolve)),
+    },
+    cookie: member,
+  });
+
+  await page.act(({ press }) => void press());
+  await page.act(({ press }) => void press());
+  assert.equal(page.now.isWished, false);
+  await page.act(() => answers[0]?.({ productIds: [33] }));
+  assert.equal(page.now.isWished, false);
+  await page.act(() => answers[1]?.({ productIds: [] }));
+
+  assert.equal(page.now.isWished, false);
+  assert.deepEqual(page.calls.filter(({ path }) => path.startsWith("/wishlist/")).map(({ method }) => method), ["PUT", "DELETE"]);
+  await page.close();
+});

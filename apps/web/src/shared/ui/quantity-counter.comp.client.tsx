@@ -85,13 +85,13 @@ export function QuantityCounter({
         className={`w-full rounded-lg [--field-radius:0.75rem] ${SIZE_CLASSES[size]} ${TONE_GROUP_CLASSES[tone]}`}
         style={groupStyle(tone)}
       >
-        <NumberField.DecrementButton className={`${buttonClass} ${DECREMENT_BUTTON_CLASSES[size]} ${foregroundClass}`}>
+        <NumberField.DecrementButton aria-label={value <= 1 && minValue === 0 ? "حذف از سبد خرید" : "کاهش تعداد"} className={`${buttonClass} ${DECREMENT_BUTTON_CLASSES[size]} ${foregroundClass}`}>
           <MinusCircle className={ICON_SIZE_CLASSES[size]} />
         </NumberField.DecrementButton>
         <NumberField.Input
           className={`h-full w-full! min-w-0! px-0! py-0! text-center text-xs font-black selection:bg-background/20 sm:text-sm ${foregroundClass}`}
         />
-        <NumberField.IncrementButton className={`${buttonClass} ${INCREMENT_BUTTON_CLASSES[size]} ${foregroundClass}`}>
+        <NumberField.IncrementButton aria-label="افزایش تعداد" className={`${buttonClass} ${INCREMENT_BUTTON_CLASSES[size]} ${foregroundClass}`}>
           <AddCircle className={ICON_SIZE_CLASSES[size]} />
         </NumberField.IncrementButton>
       </NumberField.Group>

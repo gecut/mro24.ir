@@ -37,7 +37,7 @@ export function CartPage({ isEmpty, popular }: CartPageProps) {
   return (
     <div className="space-y-10">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:col-span-8 lg:content-start">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:col-span-8 lg:content-start" data-page-frame="">
           {lines.map((line) => (
             <CartLine key={line.item.variant.id} line={line} />
           ))}

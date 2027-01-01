@@ -6,7 +6,7 @@ import { PathnameContext, SearchParamsContext } from "next/dist/shared/lib/hooks
 
 import type { AwaitedCatalogFacets } from "./awaited.types";
 
-import { ListingFrame } from "./_listing-frame.comp.client";
+import { ListingFilters, ListingStrip } from "./_listing-frame.comp.client";
 import { CatalogProvider, ResultsArrival } from "./_listing.provider.client";
 import { ListingNavigationProvider } from "./_navigation.provider.client";
 import { wholeShop } from "./_state.util";
@@ -23,12 +23,12 @@ const facets: AwaitedCatalogFacets = {
 const listing = (
   <PathnameContext.Provider value="/shop"><SearchParamsContext.Provider value={new URLSearchParams()}>
     <ListingNavigationProvider>
-      <ListingFrame facets={facets}>
+      <ListingStrip facets={facets} />
+      <ListingFilters facets={facets} />
         <CatalogProvider applied={wholeShop()} facets={facets}>
           <ResultsArrival href="/shop" total={31} />
           <ListingToolbar totalItems={31} />
         </CatalogProvider>
-      </ListingFrame>
     </ListingNavigationProvider>
   </SearchParamsContext.Provider></PathnameContext.Provider>
 );

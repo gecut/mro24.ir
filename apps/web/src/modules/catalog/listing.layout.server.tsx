@@ -6,14 +6,19 @@ import { BRAND_NAME } from "@/shared/lib";
 import { isProductionBuild } from "@/shared/lib/server";
 import { Breadcrumb, SectionHeading } from "@/shared/ui";
 
-import { ListingFrame } from "./_listing-frame.comp.client";
-import { ListingFrameSkeleton, ListingResultsSkeleton } from "./_listing.skeleton";
+import { ListingFilters, ListingStrip } from "./_listing-frame.comp.client";
+import { ListingFiltersSkeleton, ListingResultsSkeleton, ListingStripSkeleton } from "./_listing.skeleton";
 import { ListingNavigationProvider } from "./_navigation.provider.client";
 import { getCatalogFacets } from "./storefront.service.server";
 
-/** `next build` reaches no CMS. What it leaves out here stands in the image until the first render of the running server. */
-async function Frame({ children }: { children: ReactNode }) {
-  return isProductionBuild() ? <ListingFrameSkeleton>{children}</ListingFrameSkeleton> : <ListingFrame facets={await getCatalogFacets()}>{children}</ListingFrame>;
+// `next build` reaches no CMS. What it leaves out here stands in the image until the first render of the running server.
+// The products stand outside of both parts: React goes on with a page of the image only where its tree is the same.
+async function Strip() {
+  return isProductionBuild() ? <ListingStripSkeleton /> : <ListingStrip facets={await getCatalogFacets()} />;
+}
+
+async function Filters() {
+  return isProductionBuild() ? <ListingFiltersSkeleton /> : <ListingFilters facets={await getCatalogFacets()} />;
 }
 
 /**
@@ -28,11 +33,16 @@ export function ListingLayout({ children }: { children: ReactNode }) {
         <Breadcrumb items={[{ href: "/", label: "خانه" }, { label: "محصولات" }]} />
         <SectionHeading as="h1" title={`محصولات هایپرمارکت ${BRAND_NAME}`} />
 
-        <Suspense fallback={<ListingFrameSkeleton />}>
-          <Frame>
-            <Suspense fallback={<ListingResultsSkeleton />}>{children}</Suspense>
-          </Frame>
+        <Suspense fallback={<ListingStripSkeleton />}>
+          <Strip />
         </Suspense>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <Suspense fallback={<ListingFiltersSkeleton />}>
+            <Filters />
+          </Suspense>
+          <Suspense fallback={<ListingResultsSkeleton />}>{children}</Suspense>
+        </div>
       </div>
     </ListingNavigationProvider>
   );

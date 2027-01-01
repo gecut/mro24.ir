@@ -11,7 +11,7 @@ What `feat/mro-storefront-n773de` holds, what was proven by running it, and what
 
 ## Proven by running
 
-The rows about the look, the browser tests and the speed are from before the storefront was built again; the last section of this table names what ran after it.
+The speed row is from before the storefront was built again and was not measured since. The rows that start with "After the demo parity" are from 2027-01-01.
 
 | Subject | Result |
 | --- | --- |
@@ -27,8 +27,10 @@ The rows about the look, the browser tests and the speed are from before the sto
 | Speed on a slow phone, largest picture, against the shop before the new look | Home 3.2 s (3.6), listing 3.0 (3.1), product 3.0 (3.2), cart 2.7 (2.7), article 2.7 (2.6). The first text of the home page is slower: 2.5 s (2.2). No page moves while it loads |
 | All checks of `AGENTS.md`, `build:ci` | Exit 0. Unit and integration tests: 3,751 pass, 3 skipped, none fails |
 | Migration `20261231_195911_courier_zones` | Up, down and up again |
-| **After the demo parity:** a purchase in the browser at 390 px | Product sheet, cart, sign-in modal, a customer without a name, address, two steps, stand-in gateway, success card, dashboard. By script the same order went on to processing, shipped and delivered |
-| 13 overlays and member pages beside the demo at 390 and 1280 px | The same places, sizes and colours; only the content differs |
+| After the demo parity: a purchase in the browser at 390 px | Product sheet, cart, sign-in modal, a customer without a name, address, two steps, stand-in gateway, success card, dashboard. By script the same order went on to processing, shipped and delivered |
+| After the demo parity: 13 overlays and member pages beside the demo at 390 and 1280 px | The same places, sizes and colours; only the content differs |
+| After the demo parity: cancelling, a return request, a review of the home page, the contact form | Sent in the browser at 1280 px and found in the database. The review waits for staff |
+| After the demo parity: all checks, 3,003 unit and integration tests, 52 browser tests | All pass, 3 skipped. They found four faults, all repaired: the first visit of the listing after a deploy wrote an error, the product page jumped 4 px, the counter had English names for a screen reader, and closing the filters lost the focus |
 
 The stock alert appears only while SMS and its event «موجود شد» are on in the panel. That is by design: without SMS nobody would be told.
 

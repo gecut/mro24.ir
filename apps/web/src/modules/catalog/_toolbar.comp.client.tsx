@@ -26,6 +26,7 @@ export function ListingToolbar({ totalItems }: { totalItems: number }) {
       <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
         <Button
           className="w-full rounded-lg px-4 py-2.5 text-xs font-bold sm:w-auto lg:hidden"
+          data-focus-key="filters"
           onPress={() => setFiltersOpen(true)}
           size="sm"
           variant="primary"

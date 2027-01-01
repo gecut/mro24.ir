@@ -33,8 +33,8 @@ test.describe("a click shows the frame of the next page at once", () => {
   test.use(phone);
 
   const journeys = [
-    { from: "/", frame: '[aria-label="در حال بارگذاری محصولات"], main h1', link: 'main a[href="/shop"]', to: "/shop" },
-    { from: "/shop", frame: "[aria-busy=true], main h1", link: null, to: sample.product },
+    { from: "/", frame: '[aria-label="در حال بارگذاری محصولات"], main h1', link: 'footer a[href="/shop"]', to: "/shop" },
+    { from: "/shop/c/bags", frame: "[aria-busy=true], main h1", link: null, to: sample.product },
     { from: "/blogs", frame: "[aria-busy=true], main h1", link: `main a[href="${sample.article}"]`, to: sample.article },
     { from: "/", frame: "[aria-busy=true], main h1, main h2", link: 'footer a[href="/cart"]', to: "/cart" },
   ];
@@ -68,14 +68,16 @@ test.describe("the page takes the place of its skeleton without a jump", () => {
     test.describe(name, () => {
       test.use(size);
 
-      for (const [from, to] of [["/shop", sample.product], ["/blogs", sample.article], ["/", "/cart"]] as const) {
+      for (const [from, to] of [["/shop/c/bags", sample.product], ["/blogs", sample.article], ["/", "/cart"]] as const) {
         test(to, async ({ page }) => {
           if (to === "/cart") {
             await arrive(page, sample.product);
+            const saved = page.waitForResponse((response) => response.request().method() === "PUT" && response.url().includes("/rpc/cart/items/"));
+
             await page.getByRole("button", { name: /افزودن به سبد/u }).filter({ visible: true }).first().click();
             // The line stands in the cart: the button turned into the counter.
-            await expect(page.locator("main").getByRole("button", { exact: true, name: "حذف از سبد خرید" }).filter({ visible: true }).first()).toBeVisible();
-            await page.waitForLoadState("networkidle");
+            await expect(page.locator("main").getByRole("button", { name: "افزایش تعداد" }).filter({ visible: true }).first()).toBeVisible();
+            await saved;
           }
           await arrive(page, from);
           const link = to === sample.product
@@ -154,6 +156,8 @@ test.describe("the filters of the shop", () => {
     });
     const brand = second(page, "همه");
 
+    // The page glides to a control that takes the focus; the place counts once it rests.
+    await brand.evaluate((element: HTMLElement) => element.scrollIntoView({ behavior: "instant", block: "center" }));
     await brand.focus();
     const place = await page.evaluate(() => scrollY);
 
@@ -217,6 +221,8 @@ test.describe("the filters of the shop", () => {
 
     await trigger.focus();
     await page.keyboard.press("Enter");
+    // The sheet rises for a moment.
+    await page.waitForTimeout(600);
     await page.getByRole("dialog").getByText("فقط موجود").tap();
     await page.waitForURL(/inStock=1/u);
     await page.getByRole("dialog").getByRole("button", { name: /مشاهده .* کالا/u }).press("Enter");

@@ -4,7 +4,7 @@ import { Skeleton } from "@heroui/react";
 export function CartPageSkeleton() {
   return (
     <div aria-busy="true" aria-label="در حال بارگذاری سبد خرید" className="grid grid-cols-1 gap-6 lg:grid-cols-12" role="status">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:col-span-8 lg:content-start">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:col-span-8 lg:content-start" data-page-frame="">
         {[0, 1, 2, 3].map((index) => (
           <div key={index} className="flex flex-col justify-between gap-4 rounded-2xl bg-default/60 p-4">
             <div className="flex items-center gap-3.5">

@@ -40,4 +40,4 @@ Those of `2026-12-31-mro-storefront.md` and `AGENTS.md`. Look and functionality 
 - [x] 10. Web: sign-in modal and page
 - [x] 11. Web: dashboard with tabs
 - [x] 12. Web: articles and contact
-- [ ] 13. Docs, all checks, e2e, journeys, panel sweep, pictures beside the demo
+- [x] 13. Docs, all checks, e2e, journeys, panel sweep, pictures beside the demo

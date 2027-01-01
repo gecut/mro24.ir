@@ -28,7 +28,7 @@ test("a new product name reaches its page and the lists within seconds, and no o
       setTimeout(resolve, 4_000);
     });
     expect((await askWeb(request, sample.product)).html).toContain(changed);
-    await pageShows(request, "/shop", changed).toBe(true);
+    await pageShows(request, "/shop/c/bags", changed).toBe(true);
     expect((await askWeb(request, "/shop/flower-vase")).cache).toBe("HIT");
     expect((await askWeb(request, "/privacy")).cache).toBe("HIT");
   } finally {
@@ -54,7 +54,7 @@ test("a new price stands on the page of its product and on its lists for the ver
     expect(answer.html).toContain(String(price));
     expect(answer.cache).toBe("HIT");
     // Every stored list that shows its card is renewed too.
-    for (const address of ["/shop", "/shop/c/bags"]) expect((await askWeb(request, address)).html, address).toContain(String(price));
+    for (const address of ["/shop/page/2", "/shop/c/bags"]) expect((await askWeb(request, address)).html, address).toContain(String(price));
   } finally {
     await staff.change("product-variants", variant.id, { price: variant.price });
   }

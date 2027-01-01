@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { Tell } from "./notice.types";
 
@@ -16,11 +16,14 @@ export function useWishlistHeart(productId: number | string, { tell }: { tell: T
   const isWished = useWishlist(productId);
   /** What the last press asked for, while the shop has not answered. */
   const [asked, setAsked] = useState<boolean | null>(null);
+  /** The last press decides what the heart shows; the answers of earlier ones change nothing. */
+  const lastPress = useRef(0);
   const openAccountGate = useAccountGate();
 
   // After a sign-in the press still means «add», also when the member has the product on the list already.
   async function change(next: boolean) {
-    if (asked !== null) return;
+    const press = ++lastPress.current;
+
     setAsked(next);
     try {
       const result = await changeWishlist(productId, next);
@@ -37,7 +40,7 @@ export function useWishlistHeart(productId: number | string, { tell }: { tell: T
     } catch (error) {
       tell({ title: readableApiError(error), tone: "danger" });
     } finally {
-      setAsked(null);
+      if (press === lastPress.current) setAsked(null);
     }
   }
 

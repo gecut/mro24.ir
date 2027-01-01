@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 
 import { useRouter } from "next/navigation";
-import { createContext, use, useCallback, useOptimistic, useRef, useState, useTransition } from "react";
+import { createContext, use, useCallback, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 
 import type { CatalogState } from "./_state.util";
 
@@ -29,6 +29,9 @@ type ListingNavigation = {
   /** How many products the results on the screen hold; 0 until they are there. */
   total: number;
 };
+
+/** The button that opens the filters of a phone. */
+const filtersSelector = '[data-focus-key="filters"]';
 
 const ListingNavigationContext = createContext<ListingNavigation | null>(null);
 
@@ -66,6 +69,22 @@ export function ListingNavigationProvider({ children }: { children: ReactNode })
     if (activeElement && activeElement !== document.body && isShown(activeElement)) return;
     (findShown(current.selector) ?? findShown(resultsSelector))?.focus({ preventScroll: true });
   }, []);
+
+  // A filter in the sheet may have led to another page, whose button for the filters is a new one.
+  useEffect(() => {
+    if (!areFiltersOpen) return;
+
+    return () => {
+      const giveBack = () => {
+        const { activeElement } = document;
+
+        if (findShown("[role=dialog]")) setTimeout(giveBack, 50);
+        else if (!activeElement || activeElement === document.body || !isShown(activeElement)) findShown(filtersSelector)?.focus({ preventScroll: true });
+      };
+
+      setTimeout(giveBack, 50);
+    };
+  }, [areFiltersOpen]);
 
   return (
     <ListingNavigationContext value={{ areFiltersOpen, arrive, asked, go, pending, setFiltersOpen, total }}>
