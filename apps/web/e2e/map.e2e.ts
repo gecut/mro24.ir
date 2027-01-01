@@ -65,3 +65,24 @@ test("a refused key says at once that there is no map, and the form stays", asyn
   await expect(page.getByText("نقشه باز نشد.")).toBeVisible();
   await expect(page.getByRole("textbox", { name: "نشانی کامل پستی" })).toBeEditable();
 });
+
+test("the own place is asked from the browser, goes to the map and gives the address point", async ({ context, page }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 35.7448, longitude: 51.3753 });
+  await answerNeshan(page);
+  await openForm(page);
+  await expect(findMe(page)).toBeEnabled();
+  const asked = page.waitForRequest((request) => request.url().includes("address-at") && (request.postData() ?? "").includes("35.744"));
+
+  await findMe(page).click();
+  await asked;
+});
+
+test("a site that the visitor blocked says how to allow it", async ({ context, page }) => {
+  await context.clearPermissions();
+  await answerNeshan(page);
+  await openForm(page);
+  await expect(findMe(page)).toBeEnabled();
+  await findMe(page).click();
+  await expect(page.getByText("دسترسی این سایت به موقعیت مکانی بسته است.").first()).toBeVisible();
+});

@@ -107,6 +107,8 @@ test("the own place goes to the map, but one outside the country is refused and 
   const map = fakeMap();
   const told: string[] = [];
   const page = await runFeature(() => useAddressMap({ key: "test", load: map.load, onPlace: () => undefined, position: null, tell: ({ title }) => void told.push(String(title)) }));
+
+  Object.defineProperty(window, "isSecureContext", { configurable: true, value: true });
   const places = [{ latitude: 48.85, longitude: 2.35 }, { latitude: 35.7, longitude: 51.4 }];
 
   Object.defineProperty(navigator, "geolocation", {

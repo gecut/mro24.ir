@@ -10,9 +10,22 @@ import { logBrowserError } from "@/shared/lib/client";
 import type { AddressPosition } from "./address.schema";
 
 import { firstPlace } from "./_address.constants";
+import { findOwnPlace, type NoPlaceReason } from "./_own-place.service.client";
 
 /** The middle rests this long before its address is asked for. */
 const restMs = 450;
+
+const byHand = "نشانی را روی نقشه انتخاب کنید.";
+
+/** What the customer can do about it, for each reason. */
+const noPlaceTexts: Record<NoPlaceReason, { description: string; title: string }> = {
+  closed: { description: byHand, title: "موقعیت‌یاب در این صفحه فعال نیست." },
+  insecure: { description: "سایت را با https باز کنید یا نشانی را روی نقشه انتخاب کنید.", title: "موقعیت‌یاب فقط در اتصال امن کار می‌کند." },
+  off: { description: "موقعیت مکانی (GPS) دستگاه و دسترسی مرورگر به آن را روشن کنید و دوباره بزنید.", title: "دستگاه شما موقعیت را به مرورگر نمی‌دهد." },
+  refused: { description: "در تنظیمات مرورگر برای این سایت، «موقعیت مکانی» را مجاز کنید و صفحه را دوباره باز کنید.", title: "دسترسی این سایت به موقعیت مکانی بسته است." },
+  unknown: { description: `GPS را روشن کنید و دوباره بزنید، یا ${byHand}`, title: "موقعیت شما پیدا نشد." },
+  unsupported: { description: byHand, title: "مرورگر شما از موقعیت‌یاب پشتیبانی نمی‌کند." },
+};
 
 export type AddressMapOptions = {
   key: string;
@@ -57,38 +70,29 @@ export function useAddressMap({ key, load, onPlace, position, tell }: AddressMap
     }, restMs);
   }
 
-  function findMe() {
+  async function findMe() {
     if (isFinding || map === null) return;
-    if (!("geolocation" in navigator)) {
-      tell({ title: "مرورگر شما از موقعیت‌یاب پشتیبانی نمی‌کند.", tone: "warning" });
+    setFinding(true);
+    const answer = await findOwnPlace();
+
+    setFinding(false);
+    if ("reason" in answer) {
+      tell({ ...noPlaceTexts[answer.reason], tone: "warning" });
 
       return;
     }
-    setFinding(true);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        const place = { lat: coords.latitude, lng: coords.longitude };
+    if (!isOnMap(answer.position)) {
+      tell({ title: "موقعیت شما بیرون از محدوده‌ی نقشه است. نشانی را روی نقشه انتخاب کنید.", tone: "warning" });
 
-        setFinding(false);
-        if (!isOnMap(place)) {
-          tell({ title: "موقعیت شما بیرون از محدوده‌ی نقشه است. نشانی را روی نقشه انتخاب کنید.", tone: "warning" });
-
-          return;
-        }
-        isGoingHome.current = true;
-        // The map reports its new middle, and that places the point.
-        map.goTo(place, mapZooms.street);
-      },
-      () => {
-        setFinding(false);
-        tell({ title: "دسترسی به موقعیت مکانی رد شد یا در دسترس نیست.", tone: "danger" });
-      },
-      { enableHighAccuracy: true, timeout: 8_000 },
-    );
+      return;
+    }
+    isGoingHome.current = true;
+    // The map reports its new middle, and that places the point.
+    map.goTo(answer.position, mapZooms.street);
   }
 
   return {
-    findMe,
+    findMe: () => void findMe(),
     isFinding,
     /** Give it to the box of the map; the map is drawn into it. */
     mapRef,
