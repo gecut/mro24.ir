@@ -23,7 +23,7 @@ What stands between this repository and the first real order, in the order of th
 ## 3. Environment
 
 - [ ] Every variable that `docker-compose.prod.yml` marks as required, with new secrets of at least 32 characters, different for each name.
-- [ ] `SITE_URL`, `PUBLIC_WEB_URL`, `PAYMENT_CALLBACK_URL` and `PAYMENT_RESULT_URL` are `https` addresses of the shop, and `API_ALLOWED_ORIGINS` names the shop only.
+- [ ] `SITE_URL`, `PUBLIC_WEB_URL`, `PAYMENT_CALLBACK_URL` and `PAYMENT_RESULT_URL` are `https` addresses of the shop, and `API_ALLOWED_ORIGINS` names the shop only. The code of the SMS fills itself in on Android only on the host that stands in the `otp` template: `https://mro24.ir` ([SMS.md](./SMS.md#11-templates)).
 - [ ] `API_TRUSTED_PROXY_HEADER` names the header that the proxy sets. A wrong one gives every visitor the same rate limit, or lets each choose its own.
 - [ ] `CMS_TEST_OTP_ENABLED` and `CMS_TEST_ENVIRONMENT` are unset.
 - [ ] **One instance of the API.** The rate limits live in its memory: with two, every limit counts double.

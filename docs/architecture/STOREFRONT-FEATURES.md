@@ -109,6 +109,7 @@ Some features need a place in the page, and nothing fails when it is missing:
 |  | `auth-flow.feature.client.ts` | `useAuthFlow` | signs in or signs up by SMS code or password, sets a new password for a forgotten one, and may choose one for a new account; the page and the modal share it |
 |  | `auth-page.feature.client.ts` | `useAuthPage` | goes back to the page they came from after the sign-in; a member who opens the page is led on |
 |  | `resend-timer.feature.client.ts` | `useResendTimer` | sees how long to wait before another code can be asked for |
+|  | `web-otp.feature.client.ts` | `useWebOtp` | on Android Chrome, lets the browser put the code of the SMS into the field; it goes the way of a typed code, and other browsers notice nothing |
 | `carts` | `cart.feature.client.ts` | `useCartPage` | changes the counts of the cart, takes a product out, sees what is saved and goes on to the checkout; the session is asked first, a guest signs in, and a question that failed counts as unknown, not as a guest |
 |  | `bar.feature.client.ts` | `useCartBar` | sees the count and the sum of the cart beside every page except the cart and the checkout |
 |  | `cart.provider.client.tsx` | `useCart` | has the cart on every page: adds, changes and removes products |

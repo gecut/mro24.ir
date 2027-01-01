@@ -6,13 +6,14 @@ import { toPersianDigits } from "@nexload-sdk/persian/digits";
 
 import { sanitizeOtpCode } from "./otp-code.util";
 import { OTP_LENGTH } from "./otp-length.constants";
+import { useWebOtp } from "./web-otp.feature.client";
 
 export type OtpInputProps = {
   autoFocus?: boolean;
   isDisabled: boolean;
   isInvalid: boolean;
   label: string;
-  /** Gets what the keyboard typed, in any digits. */
+  /** Gets what the keyboard typed, in any digits, or the code that the browser read from the SMS. */
   onChange: (typed: string) => void;
   /** Latin digits. */
   value: string;
@@ -22,6 +23,8 @@ const slots = Array.from({ length: OTP_LENGTH }, (_, index) => index);
 
 /** The boxes of a code from an SMS, with Persian digits. */
 export function OtpInput({ autoFocus = false, isDisabled, isInvalid, label, onChange, value }: OtpInputProps) {
+  useWebOtp(onChange);
+
   return (
     <div className="flex w-full justify-center" dir="ltr">
       <InputOTP
