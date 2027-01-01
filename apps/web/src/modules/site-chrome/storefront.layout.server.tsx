@@ -21,7 +21,12 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
       </Link>
       <Header mapKey={webEnv.neshanWebKey} />
       <BottomNavigation />
-      <main className="w-full pb-4 pt-2" id="main-content" tabIndex={-1}>
+      {/*
+        With the header, never shorter than the large viewport, so the footer starts below the first screen. Not svh: Safari
+        shows the page below its own bar. Not dvh: the footer would move during a scroll. The header is 148px on a phone
+        (rows of 72px and 76px) and 70px from md. The top margin of the footer is the reserve.
+      */}
+      <main className="min-h-[calc(100lvh-148px)] w-full pb-4 pt-2 md:min-h-[calc(100lvh-70px)]" id="main-content" tabIndex={-1}>
         {children}
       </main>
       <Suspense fallback={<FooterFallback />}>
