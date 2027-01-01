@@ -10,12 +10,10 @@ type StyleLayer = {
   type: string;
 };
 type MapStyle = {
-  glyphs: string;
   layers: StyleLayer[];
   name: string;
   projection?: { type: string };
   sources: Record<string, unknown>;
-  sprite: string;
   version: number;
 };
 
@@ -39,7 +37,6 @@ const waters = ["wetland"];
 
 const mainRoads = /highway|motorway|trunk/u;
 const edges = /border/u;
-const arrows = /arrow/u;
 const rails = /rail|taxiway|runway|ferry|track path/u;
 
 function landPaint(id: string): Record<string, unknown> {
@@ -59,9 +56,7 @@ function linePaint(id: string, layer: string | undefined): Record<string, unknow
   return { "line-color": edges.test(id) ? ground.edge : ground.street };
 }
 
-function textPaint(id: string, layer: string | undefined): Record<string, unknown> {
-  if (arrows.test(id)) return {};
-
+function textPaint(layer: string | undefined): Record<string, unknown> {
   return {
     "text-color": layer === "place_label" ? ground.place : ground.text,
     "text-halo-color": ground.street,
@@ -74,32 +69,51 @@ const flatHouses = ({ filter, id, minzoom, source, "source-layer": layer }: Styl
   { filter, id, minzoom, paint: { "fill-color": ground.building }, source, "source-layer": layer, type: "fill" }
 );
 
-function recoloured(layer: StyleLayer): StyleLayer {
-  const { id, paint, "source-layer": part, type } = layer;
+const withoutIcons = (rules: Record<string, unknown>) => Object.fromEntries(Object.entries(rules).filter(([name]) => !name.startsWith("icon-")));
+
+/**
+ * The font of the page, so the map loads none. The library draws the letters itself when the style names no address for them,
+ * and it reads the weight out of the first name, which belongs to no font.
+ */
+function pageFont(layout: Record<string, unknown>, families: string): Record<string, unknown> {
+  const weight = /bold/iu.test(JSON.stringify(layout["text-font"])) ? "Bold" : "Regular";
+
+  return { ...withoutIcons(layout), "text-font": [`Shop ${weight}`, ...families.split(",").map((family) => family.trim())] };
+}
+
+function recoloured(layer: StyleLayer, families: string): StyleLayer {
+  const { id, layout, paint, "source-layer": part, type } = layer;
 
   if (type === "fill-extrusion") return flatHouses(layer);
   const own = {
     background: () => ({ "background-color": ground.land }),
     fill: () => landPaint(id),
     line: () => linePaint(id, part),
-    symbol: () => textPaint(id, part),
+    symbol: () => textPaint(part),
   }[type];
 
-  return own ? { ...layer, paint: { ...paint, ...own() } } : layer;
+  if (!own) return layer;
+
+  return { ...layer, paint: { ...withoutIcons(paint ?? {}), ...own() }, ...(type === "symbol" && layout ? { layout: pageFont(layout, families) } : {}) };
 }
+
+/** A name on the map. What is a picture alone, such as the arrow of a one-way street, needs a file of Neshan and says nothing about an address. */
+const isPicture = ({ layout, type }: StyleLayer) => type === "symbol" && layout?.["text-field"] === undefined;
 
 /**
  * The light look of the shop on the light style of Neshan. Only the base tiles stay: the sources for traffic and for
- * points of interest go with their layers, so the map can never ask for them, and the key needs no access to them.
+ * points of interest go with their layers, so the map can never ask for them, and the key needs no access to them. The
+ * fonts and the pictures of Neshan go too, because the map shows no name before they came: with them each opening waited
+ * for about ten files more. `families`: the `font-family` of the page.
  */
-export function shopStyle({ glyphs, layers, name, sources, sprite, version }: MapStyle): MapStyle {
+export function shopStyle({ layers, name, sources, version }: MapStyle, families: string): MapStyle {
   return {
-    glyphs,
-    layers: layers.filter(({ source }) => source === undefined || source === "composite").map(recoloured),
+    layers: layers
+      .filter((layer) => (layer.source === undefined || layer.source === "composite") && !isPicture(layer))
+      .map((layer) => recoloured(layer, families)),
     name,
     projection: { type: "mercator" },
     sources: { composite: sources.composite },
-    sprite,
     version,
   };
 }

@@ -7,6 +7,7 @@ import { LatePart, useOverlay } from "@/shared/ui";
 import type { DeliveryAddress } from "./delivery-address.feature.client";
 
 import { AddressSheet } from "./address-sheet.comp.client";
+import { useMapAhead } from "./map-ahead.feature.client";
 
 /** The name of the sheet for `useOverlay`. */
 export const deliveryAddressOverlay = "delivery-address";
@@ -18,6 +19,8 @@ export function DeferredDeliveryAddressSheet({ delivery, mapKey }: { delivery: D
   const { closeOverlay, isOpen } = useOverlay();
   const [isAdding, setAdding] = useState(false);
   const isListOpen = isOpen(deliveryAddressOverlay);
+
+  useMapAhead(mapKey !== null && isListOpen);
 
   return (
     <>

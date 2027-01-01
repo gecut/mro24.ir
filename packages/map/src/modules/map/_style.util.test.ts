@@ -4,7 +4,7 @@ import test from "node:test";
 import { shopStyle } from "./_style.util";
 import base from "./neshan-light.json";
 
-const style = shopStyle(base);
+const style = shopStyle(base, "vazirmatn, \"vazirmatn Fallback\"");
 
 void test("the map asks for base tiles only", () => {
   assert.deepEqual(Object.keys(style.sources), ["composite"]);
@@ -30,4 +30,18 @@ void test("the names of streets and quarters stay", () => {
 
 void test("the base file is not changed", () => {
   assert.ok("traffic" in base.sources);
+});
+
+void test("nothing but tiles is loaded from Neshan: no fonts and no pictures", () => {
+  assert.equal("glyphs" in style, false);
+  assert.equal("sprite" in style, false);
+  assert.doesNotMatch(JSON.stringify(style), /static\.neshan|icon-/u);
+});
+
+void test("the names stand in the font of the page, with their weight", () => {
+  const fontOf = (name: string) => style.layers.find(({ id }) => id === name)?.layout?.["text-font"];
+
+  assert.deepEqual(fontOf("residential label"), ["Shop Regular", "vazirmatn", "\"vazirmatn Fallback\""]);
+  assert.match(JSON.stringify(fontOf("place-label")), /Shop (?:Bold|Regular)/u);
+  for (const { id, layout, type } of style.layers) if (type === "symbol") assert.ok(layout?.["text-font"], id);
 });

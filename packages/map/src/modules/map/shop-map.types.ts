@@ -5,7 +5,7 @@ export type MapRing = { id: string; radiusKm: number };
 
 export type OpenShopMapOptions = {
   container: HTMLElement;
-  /** The web key of Neshan. */
+  /** The web key of Neshan. The library sends it with every tile, so it is public: its list of domains protects it. */
   key: string;
   /** The map cannot be shown. It is not called for a tile that is missing once the map stands. */
   onFail: (error: unknown) => void;
@@ -13,6 +13,7 @@ export type OpenShopMapOptions = {
   onMove?: (middle: MapPlace) => void;
   /** A click on a free place of the map. */
   onPick?: (place: MapPlace) => void;
+  /** The first part of the map can be seen; the rest comes while the person already moves it. */
   onReady: () => void;
   start: MapPlace & { zoom: number };
 };

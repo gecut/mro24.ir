@@ -118,6 +118,8 @@ export function serviceEnvironments() {
       API_INTERNAL_URL: `http://127.0.0.1:${ports.countWebToApi}/rpc`,
       CMS_URL: `http://127.0.0.1:${ports.countWebToCms}`,
       HOSTNAME: "127.0.0.1",
+      // No real key: the tests answer the tiles themselves.
+      NESHAN_WEB_KEY: "web.rig",
       NODE_ENV: "production",
       NODE_OPTIONS: "--max-old-space-size=384",
       ...(process.env.NEXT_PRIVATE_DEBUG_CACHE ? { NEXT_PRIVATE_DEBUG_CACHE: "1" } : {}),

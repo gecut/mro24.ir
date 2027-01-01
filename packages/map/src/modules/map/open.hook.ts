@@ -4,8 +4,8 @@ import { useEffect, useEffectEvent, useState } from "react";
 
 import type { OpenShopMap, OpenShopMapOptions, ShopMap } from "./shop-map.types";
 
-/** A map that shows nothing by then does not come. */
-const longestWaitMs = 15_000;
+/** A map that shows nothing by then does not come. Long enough for the library on a slow mobile line. */
+const longestWaitMs = 30_000;
 
 export type UseShopMapOptions = Pick<OpenShopMapOptions, "key" | "onMove" | "onPick" | "start"> & {
   /** Loads the map library. */

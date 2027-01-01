@@ -6,6 +6,7 @@ import type { MapPlace, MapRing, OpenShopMapOptions, ShopMap } from "./shop-map.
 
 import { draggedRadius, placeAt, ringEdge, ringShapes } from "./_ring.util";
 import { shopStyle } from "./_style.util";
+import { watchTiles } from "./_tile-watch.util";
 import { mapCorners } from "./bounds.util";
 import baseStyle from "./neshan-light.json";
 
@@ -15,6 +16,8 @@ type LibraryStyle = Exclude<NonNullable<ConstructorParameters<typeof maplibre.Ma
 
 const { brand } = shopIdentity.colors;
 const zoomBounds = { maxZoom: 18, minZoom: 4 } as const;
+/** A phone with three pixels for one draws twice as much for a sharpness that nobody sees on a map. */
+const sharpest = 2;
 const ringSource = "shop-rings";
 const kilometres = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 1 });
 /** Each handle stands a little further round its ring, so the handles of close rings do not lie on each other. */
@@ -24,19 +27,35 @@ const handleBearing = (index: number) => 90 + index * 40;
 const rounded = (value: number) => Number(value.toFixed(6));
 const placeOf = ({ lat, lng }: MapPlace): MapPlace => ({ lat: rounded(lat), lng: rounded(lng) });
 
+/** As much of a tile as this file reads. */
+type MapTile = { state: string; tileID: { canonical: { x: number; y: number; z: number }; key: string } };
+
+/** The tile that an event of the library tells of. Its types leave it out. */
+const tileOf = (event: object) => (event as { tile?: MapTile }).tile;
+
+/** The library writes the address of the tile into the message, with the key. */
+function withoutAddress(error: unknown): unknown {
+  return error instanceof Error ? new Error(error.message.replace(/\s*\(?https?:\S+/gu, ""), { cause: error.name }) : error;
+}
+
 function createMap({ container, key, start }: OpenShopMapOptions): LibraryMap {
   const map = new maplibre.Map({
     apiKey: key,
     center: [start.lng, start.lat],
     container,
+    // Names stand as soon as they are there.
+    fadeDuration: 0,
     // North stays up and the map stays flat: a turned map only confuses a person who looks for a street.
     dragRotate: false,
     maxBounds: mapCorners,
     maxPitch: 0,
+    pixelRatio: Math.min(window.devicePixelRatio, sharpest),
     // A tile that stands is not asked for again while the map is open.
     refreshExpiredTiles: false,
     renderWorldCopies: false,
-    style: shopStyle(baseStyle) as LibraryStyle,
+    style: shopStyle(baseStyle, getComputedStyle(container).fontFamily) as LibraryStyle,
+    // A test holds the style; a check in every browser only costs time.
+    validateStyle: false,
     zoom: start.zoom,
     ...zoomBounds,
   });
@@ -132,14 +151,27 @@ export function openNeshanMap(options: OpenShopMapOptions): ShopMap {
   const showPin = createPin(map);
   let showRings: ShopMap["showRings"] | undefined;
   let isReady = false;
+  const tiles = watchTiles<MapTile["tileID"]["canonical"]>({
+    onFail,
+    onFirst: () => {
+      isReady = true;
+      onReady();
+    },
+    retry: (tile) => map.refreshTiles("composite", [tile]),
+  });
 
   size.observe(container);
-  map.on("load", () => {
-    isReady = true;
-    onReady();
+  map.on("data", (event) => {
+    const tile = tileOf(event);
+
+    if (tile?.state === "loaded") tiles.loaded(tile.tileID.key);
   });
-  map.on("error", ({ error }: { error: unknown }) => {
-    if (!isReady) onFail(error);
+  map.on("error", (event) => {
+    const error = withoutAddress(event.error);
+    const tile = tileOf(event);
+
+    if (tile) tiles.failed(tile.tileID.key, tile.tileID.canonical, error);
+    else if (!isReady) onFail(error);
   });
   if (onMove) map.on("moveend", () => onMove(placeOf(map.getCenter())));
   map.on("click", ({ lngLat }: { lngLat: MapPlace }) => {
@@ -157,6 +189,7 @@ export function openNeshanMap(options: OpenShopMapOptions): ShopMap {
     goTo: ({ lat, lng }, zoom) => map.flyTo({ center: [lng, lat], zoom }),
     remove: () => {
       size.disconnect();
+      tiles.stop();
       map.remove();
     },
     showPin,

@@ -98,6 +98,7 @@ Some features need a place in the page, and nothing fails when it is missing:
 
 | Module | File | Hook | A visitor |
 | --- | --- | --- | --- |
+| `account` | `map-ahead.feature.client.ts` | `useMapAhead` | loads the map library after the page where the map is one press away |
 | `account` | `address-form.feature.client.ts` | `useAddressForm` | fills in the title, the city and the address of one address; a point on the map fills what is not typed yet, and the form works without the map |
 |  | `dashboard-tabs.feature.client.ts` | `useDashboardTabs` | opens a tab of the dashboard; a link opens a tab or one order, and a reload keeps it |
 |  | `delivery-address.feature.client.ts` | `useDeliveryAddress` | sees and changes the delivery address from any page and in the dashboard, and deletes an address; a guest signs in first |

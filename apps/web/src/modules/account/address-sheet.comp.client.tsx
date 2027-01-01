@@ -1,8 +1,11 @@
 "use client";
 
+import { useAfterLoad } from "@/shared/lib/client";
 import { LatePart, useOpening } from "@/shared/ui";
 
 import type { AccountAddress } from "./profile.types";
+
+import { useMapAhead } from "./map-ahead.feature.client";
 
 export type AddressSheetProps = {
   /** The address to change; without it the sheet adds one. */
@@ -28,6 +31,10 @@ const loadBody = () => import("./_address-sheet-body.comp.client").then((module)
  */
 export function AddressSheet(props: AddressSheetProps) {
   const opening = useOpening(props.isOpen);
+  const afterLoad = useAfterLoad();
+
+  // The header stands on every page; its list of addresses says when the map is near.
+  useMapAhead(afterLoad && props.mapKey !== null && props.place !== "header");
 
   return (
     <LatePart isOpen={props.isOpen} load={loadBody} onUnavailable={() => props.onOpenChange(false)}>
