@@ -43,7 +43,7 @@ The tasks are cut for that model: one result, few files, the decisions made. So 
 - oRPC stays on 1.17.x. Version 2 is a migration of its own.
 - Motion moves `transform` and `opacity` only, every motion diff passes `review-animations`, and `prefers-reduced-motion` stops movement. Price, product photo and the buy button never wait for an animation.
 - Everything written into a file is English, apart from texts of the shop. No `console.*`.
-- The Peyda files come from the public repository `gecut/demo.mro24.ir` at build time and stay ignored by Git here. No secret is needed.
+- The Peyda files stand in this repository, as the owner decided. The build downloads no font.
 - What waits for the owner (the looks on real phones) does not stop the work: write it into the pull request and go on.
 - Report to the owner in short Persian. After each task say in one line how many tasks remain and about how many minutes.
 
@@ -64,31 +64,33 @@ The tasks are cut for that model: one result, few files, the decisions made. So 
 
 ### Task 1: The whole storefront on Peyda
 
-The code knows Peyda already (`next.config.ts`, `_peyda-font.constants.ts`). Only the files are missing, on this machine and in the image build. They stand in the public repository `gecut/demo.mro24.ir`, folder `public/fonts`, commit `409a1ca97f325ec743f9eecbead60271037dbc23`.
+The code knows Peyda already (`next.config.ts`, `_peyda-font.constants.ts`), but its files are missing, so the shop is built with Vazirmatn. They stand in the public repository `gecut/demo.mro24.ir`, folder `public/fonts`, commit `409a1ca97f325ec743f9eecbead60271037dbc23`.
 
-**Decision:** the files are fetched at build time and stay ignored by Git. Weights 400, 700, 800 and 900 as decided on 2026-12-31. The demo has nine, but `font-medium` and `font-semibold` stand in only 14 places here, and each file is preloaded.
-
-**Where they are fetched:** `https://raw.githubusercontent.com/gecut/demo.mro24.ir/409a1ca97f325ec743f9eecbead60271037dbc23/public/fonts/<file>`, without a token (checked on 2027-01-01: all four answer 200).
-
-**Trap, measured with turbo 2.11.13:** `turbo prune web --docker` respects `.gitignore` and drops the four files. Fetching them in the workflow alone still builds Vazirmatn, without an error.
+**Decisions of this task:**
+- Copy all nine files once and commit them in this repository. After that nothing needs the demo: no secret, no download in the build, no change of the Dockerfile or the workflow.
+- The pages load four of the nine: 400, 700, 800 and 900. Each loaded weight is preloaded and slows the first paint. `font-medium` and `font-semibold` stand in only 14 places and are drawn with the nearest of the four.
+- Peyda is the only font. The way back to Vazirmatn goes, so a build can never pick the wrong font in silence.
 
 **Files:**
-- Create: `apps/web/scripts/fetch-shop-font.sh`
-- Modify: `apps/web/Dockerfile`, `.github/workflows/publish-containers.yml`, `turbo.json`, `apps/web/src/modules/site-chrome/global-error.page.client.tsx`
-- Docs: `apps/web/src/styles/fonts/README.md`, `docs/operations/NEW-SHOP.md` §4, `docs/operations/LAUNCH-CHECKLIST.md`
+- Create: nine files `apps/web/src/styles/fonts/peyda-*.woff2`
+- Modify: `.gitignore`, `apps/web/next.config.ts`, `apps/web/tsconfig.json`, `apps/web/src/modules/site-chrome/root.layout.server.tsx`, `_peyda-font.constants.ts` and `global-error.page.client.tsx` in the same folder
+- Delete: `apps/web/src/modules/site-chrome/_free-font.constants.ts`
+- Docs: `apps/web/src/styles/fonts/README.md`, `docs/operations/NEW-SHOP.md` §4, `docs/operations/LAUNCH-CHECKLIST.md`, `docs/design/DESIGN-SYSTEM.md`
 
-- [ ] **Step 1: Fetch script.** Create `apps/web/scripts/fetch-shop-font.sh`: `set -euo pipefail`, downloads `peyda-regular.woff2`, `peyda-bold.woff2`, `peyda-extrabold.woff2` and `peyda-black.woff2` from the address above into `apps/web/src/styles/fonts/` with `curl --fail --location --retry 3`, and ends with an error when a file is missing or does not start with `wOF2`. Run it. `git status --short` must not list the fonts.
-- [ ] **Step 2: Dockerfile.** After `COPY --from=prepare /app/out/full/ .` add the line below. The README is always there, so the line also works before the font is fetched.
+- [ ] **Step 1: Bring the fonts.** Remove the line `peyda-*.woff2` and its comment from `.gitignore`. Then from the root:
 
-  ```dockerfile
-  # turbo prune leaves out what Git ignores, and the font is ignored.
-  COPY apps/web/src/styles/fonts/ ./apps/web/src/styles/fonts/
+  ```bash
+  for weight in thin extralight light regular medium semibold bold extrabold black; do
+    curl --fail --location --retry 3 --output "apps/web/src/styles/fonts/peyda-$weight.woff2" \
+      "https://raw.githubusercontent.com/gecut/demo.mro24.ir/409a1ca97f325ec743f9eecbead60271037dbc23/public/fonts/peyda-$weight.woff2"
+  done
   ```
-- [ ] **Step 3: Cache key.** Add `"src/styles/fonts/*.woff2"` to `tasks.build.inputs` in `turbo.json`; otherwise Turbo can answer with a build in the other font. Proof: `pnpm exec turbo run build --filter web --dry=json` gives the `web#build` task another `hash` with and without the files.
-- [ ] **Step 4: Workflow.** In `build-and-publish`, after the checkout and only for `matrix.service == 'web'`: `run: bash apps/web/scripts/fetch-shop-font.sh`. When it fails, the job fails: an image with the wrong font is never published. Do the same in every other job that builds the web image.
-- [ ] **Step 5: Error page.** `global-error.page.client.tsx` draws its own `<html>` and has no font variable, so it falls back to Tahoma. Import `shopFont` from `@shop-font` and add `shopFont.variable` to its class.
-- [ ] **Step 6: Check.** `pnpm --filter web build` with the files, then open `/`: `document.fonts` holds the family of `shopFont` in four weights, four `.woff2` files are preloaded, and no Vazirmatn file is loaded. Compare `/`, `/shop` and a product with the demo at 390 and 1280 px: no cut text, no new line break in buttons, prices and the bottom bar. Build once without the files: still green. Where Docker is available, build the image and look for Peyda in `.next/static/media`.
-- [ ] **Step 7: Docs and commit.** The three documents name the script and where the files come from, and no longer ask for the files from the owner. `feat(web): build the storefront with the Peyda font`.
+
+  Done when `git status --short` lists nine new files, each of 26 to 30 KB and beginning with `wOF2`.
+- [ ] **Step 2: One font.** `root.layout.server.tsx` imports `shopFont` from `./_peyda-font.constants`. Delete `_free-font.constants.ts`, the alias `@shop-font` in `tsconfig.json`, and `hasShopFont` with its `resolveAlias` in `next.config.ts`, with the imports that nobody uses any more. Correct the comment in `_peyda-font.constants.ts`: the files are in the repository. Two tests replace `next/font/google` (`site-chrome/sitemap.service.server.test.ts`, `shared/lib/seo.service.server.test.ts`): they now replace `next/font/local` with `{ default: () => ({ variable: "" }) }`. `git grep -n "@shop-font\|hasShopFont\|_free-font" -- apps` finds nothing.
+- [ ] **Step 3: Error page.** `global-error.page.client.tsx` draws its own `<html>` and has no font variable, so it falls back to Tahoma. Import the same `shopFont` and add `shopFont.variable` to its class.
+- [ ] **Step 4: Check.** `pnpm --filter web build`, then open `/`: `document.fonts` holds the family of `shopFont` in four weights, four `.woff2` files are preloaded, and no Vazirmatn is loaded. Compare `/`, `/shop` and a product with the demo at 390 and 1280 px: no cut text, no new line break in buttons, prices and the bottom bar. `pnpm exec turbo prune web --docker --out-dir <a folder outside the repository>` keeps the nine files in `full/apps/web/src/styles/fonts`.
+- [ ] **Step 5: Docs and commit.** The four documents say that the shop uses Peyda, that the files are in the repository and which four are loaded. `feat(web): build the storefront with the Peyda font`.
 
 ---
 
