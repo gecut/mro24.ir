@@ -194,6 +194,41 @@ async function signInByLink(page: Page, phone: string) {
   await expect(account(page)).toHaveAttribute("aria-label", member);
 }
 
+for (const { label, link } of [
+  { label: "the dashboard", link: (page: Page) => page.locator("[data-site-header]:visible").getByRole("link", { name: "داشبورد" }) },
+  { label: "the checkout", link: (page: Page) => page.getByRole("contentinfo").getByRole("link", { name: "تسویه‌حساب" }) },
+]) {
+  test(`a guest who pointed at ${label} and then signed in by the sheet is not asked to sign in again`, async ({ page }) => {
+    await page.goto("/shop");
+    await page.waitForLoadState("networkidle");
+    const address = await link(page).getAttribute("href") as string;
+
+    // The router loads the page of the link now, as a guest.
+    await link(page).hover();
+    await page.waitForLoadState("networkidle");
+    await signInByLink(page, "09130000114");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await page.waitForLoadState("networkidle");
+
+    const visited: string[] = [];
+
+    page.on("framenavigated", (frame) => visited.push(new URL(frame.url()).pathname));
+    await link(page).click();
+    await expect(page).toHaveURL((url) => url.pathname !== "/shop");
+    await page.waitForLoadState("networkidle");
+    expect(visited).not.toContain("/auth");
+    expect(visited).toContain(address);
+  });
+}
+
+test("a guest who follows a link of a member inside the shop meets the sign-in, with the way back", async ({ page }) => {
+  await page.goto("/shop");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("contentinfo").getByRole("link", { name: "تسویه‌حساب" }).click();
+  await expect(page).toHaveURL(/\/auth\?return=%2Fcheckout$/u);
+  await expect(page.getByRole("textbox", { name: "شماره موبایل" }).last()).toBeVisible();
+});
+
 test("the next member in the same tab never sees the pages of the member before", async ({ context }) => {
   const page = await context.newPage();
 

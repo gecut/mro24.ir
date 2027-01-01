@@ -42,7 +42,10 @@ test("a new price stands on the page of its product and on its lists for the ver
   const product = await staff.find<Named>("products", "slug", productSlug);
   const variant = await staff.find<{ id: number; price: number }>("product-variants", "product", String(product.id));
   const price = 7_654_321;
+  const lists = ["/shop/page/3", "/shop/c/bags"];
 
+  // Stored before the change, and the card stands on them: a list without it shows the price only as the end of its filter.
+  for (const address of lists) expect((await askWeb(request, address)).html, address).toContain(`href="${sample.product}"`);
   try {
     await staff.change("product-variants", variant.id, { price });
     await new Promise((resolve) => {
@@ -54,7 +57,7 @@ test("a new price stands on the page of its product and on its lists for the ver
     expect(answer.html).toContain(String(price));
     expect(answer.cache).toBe("HIT");
     // Every stored list that shows its card is renewed too.
-    for (const address of ["/shop/page/2", "/shop/c/bags"]) expect((await askWeb(request, address)).html, address).toContain(String(price));
+    for (const address of lists) expect((await askWeb(request, address)).html, address).toContain(String(price));
   } finally {
     await staff.change("product-variants", variant.id, { price: variant.price });
   }
