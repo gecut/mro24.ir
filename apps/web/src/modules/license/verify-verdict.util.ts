@@ -1,6 +1,4 @@
-import type { Verdict } from "./verdict.schema";
-
-import { verdictSchema } from "./verdict.schema";
+import { type Verdict, verdictSchema } from "@repo/contracts/license";
 
 /** Why a verdict was rejected. The caller logs it; this helper only decides. */
 export type VerdictRejection = "expired" | "malformed" | "nonce" | "schema" | "shop" | "signature";

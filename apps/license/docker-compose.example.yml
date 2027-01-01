@@ -1,0 +1,22 @@
+# For the server of the vendor, never for the server of a shop. Put a reverse proxy with TLS in front of it.
+services:
+  license:
+    image: ghcr.io/gecut/mro24.ir/license:latest
+    restart: unless-stopped
+    environment:
+      LICENSE_ADMIN_TOKEN: ${LICENSE_ADMIN_TOKEN:?openssl rand -hex 32}
+      LICENSE_SIGNING_PRIVATE_KEY: ${LICENSE_SIGNING_PRIVATE_KEY:?PEM on one line with \n}
+    ports:
+      - "127.0.0.1:3010:3010"
+    volumes:
+      - license_data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  license_data:

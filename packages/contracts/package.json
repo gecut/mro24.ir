@@ -58,6 +58,11 @@
       "types": "./src/modules/sms/templates.constants.ts",
       "import": "./src/modules/sms/templates.constants.ts",
       "default": "./src/modules/sms/templates.constants.js"
+    },
+    "./license": {
+      "types": "./src/modules/license/verdict.schema.ts",
+      "import": "./src/modules/license/verdict.schema.ts",
+      "default": "./src/modules/license/verdict.schema.js"
     }
   },
   "scripts": {

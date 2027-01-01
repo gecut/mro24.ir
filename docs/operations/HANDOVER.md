@@ -4,7 +4,7 @@ What `feat/mro-storefront-n773de` holds, what was proven by running it, and what
 
 ## What was built
 
-1. **Remote license** (`apps/web/src/modules/license`). A central server returns one signed verdict: `-1` shows a suspended page, `0` is normal, a number above 0 delays the reads of a real visit by that many ms. Off by default (`LICENSE_ENFORCE=off`).
+1. **Remote license** (`apps/web/src/modules/license`). A central server returns one signed verdict: `-1` shows a suspended page, `0` is normal, a number above 0 delays the reads of a real visit by that many ms. Off by default (`LICENSE_ENFORCE=off`). The central server is `apps/license`: [LICENSE.md](LICENSE.md).
 2. **Courier areas.** The courier has either rings around the shop, each with a radius and one flat fee, or a list of provinces and cities with one price. The older carriers stay in the types for old orders.
 3. **The storefront of the demo.** Every page was built again from the approved demo: fewer pages, more modals, nothing that the demo lacks except [a short list](../design/DESIGN-SYSTEM.md#the-demo-is-the-source).
 4. **The panel for it.** One collection of customer reviews, the slides, the questions and the promotional texts each have their own place ([ADMIN-PANEL.md](../architecture/ADMIN-PANEL.md)). Collections without a use are gone, and the migration `20261231_230519_demo_parity` keeps the old reviews. Going back is only safe on a database without new addresses and reviews: restore the backup otherwise.
@@ -36,7 +36,7 @@ The stock alert appears only while SMS and its event «موجود شد» are on 
 
 ## Known limits
 
-- The central license server does not exist yet. The grace period starts again with each start of `web`, and a suspended page answers 200.
+- The license service is built but runs nowhere yet. The grace period starts again with each start of `web`, and a suspended page answers 200.
 - A customer does not see the state of a refund; the panel does.
 - The free-shipping amount also covers the fee of a ring.
 - The Neshan map over the ring fields is a task on the owner's machine: [ROADMAP.md](../ROADMAP.md). The fields work without it. No request to Neshan, Zibal or an SMS provider ever ran here, because the network of the cloud blocks them.

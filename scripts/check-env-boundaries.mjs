@@ -28,6 +28,14 @@ if (sealPrivateKeyOwners.some((app) => app !== "api")) {
   console.error("NEXLOAD_SEAL_PRIVATE_KEY must belong to apps/api only");
   process.exitCode = 1;
 }
+// What only the vendor may hold must never stand where a shop is deployed from: with the key a shop signs its own license.
+const shopDeploymentFiles = [".env.example", "docker-compose.prod.yml", "apps/api/.env.example", "apps/cms/.env.example", "apps/web/.env.example"];
+const vendorOnly = /LICENSE_(?:SIGNING_PRIVATE_KEY|ADMIN_TOKEN|DATABASE_PATH)|apps\/license|\/license[:@]/;
+for (const file of shopDeploymentFiles) {
+  if (!vendorOnly.test(await readFile(join(root, file), "utf8"))) continue;
+  console.error(`${file}: the license service and its secrets belong to the server of the vendor only`);
+  process.exitCode = 1;
+}
 const sharedSecrets = [...seen].filter(
   ([key, owners]) => owners.length > 1 && !explicitlyShared.has(key),
 );

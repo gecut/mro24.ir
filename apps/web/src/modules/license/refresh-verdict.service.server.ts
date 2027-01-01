@@ -1,9 +1,12 @@
 import "server-only";
+import { isDeepStrictEqual } from "node:util";
+
 import { CACHE_TAGS } from "@repo/contracts/cache-tags";
 
 import { licenseEnv, logWebWarn, webEnv, webLogger } from "@/shared/lib/server";
 import { createRevalidator } from "@nexload-sdk/payload-revalidate";
 
+import { latencyMsFor } from "./apply-latency.util";
 import { fetchSignedVerdict } from "./central-client.service.server";
 import { advanceLicenseState, licenseMemory } from "./state.service.server";
 import { verifyVerdict } from "./verify-verdict.util";
@@ -73,7 +76,19 @@ async function publishState(): Promise<void> {
 async function refresh(): Promise<void> {
   const value = await pullValue();
 
-  advanceLicenseState(Date.now(), value);
+  const before = licenseMemory().applied;
+  const after = advanceLicenseState(Date.now(), value);
+
+  if (!isDeepStrictEqual(before, after)) {
+    log.info({
+      delayMs: latencyMsFor(after),
+      event: "web.license.state_changed",
+      from: before.kind,
+      // False: the shop got no valid answer for too long, and nobody decided this state.
+      isConfirmed: value !== undefined,
+      to: after.kind,
+    }, "The license state of the shop changed");
+  }
   await publishState();
 }
 

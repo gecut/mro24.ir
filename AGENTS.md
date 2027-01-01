@@ -135,6 +135,7 @@ apps/* → packages/contracts → packages/schema
 - `apps/cms` owns Payload CMS, PostgreSQL, transactions, durable state and data integrity. It owns SMS state (providers, queue, log, settings, daily limit) and queues every SMS, the login code included, through `@nexload-sdk/sms`; it sends none itself. Only this app initializes Payload or accesses PostgreSQL.
 - `apps/api` is the Bun + oRPC BFF. It owns sessions, public mutation APIs, abuse protection and payment gateways. It sends every SMS (the SDK worker for queued messages, `sendNow` for the login code) and holds the only seal private key that opens provider credentials; it owns no SMS or payment state. It does not access the database.
 - `apps/web` is the Next.js storefront. It owns presentation, RTL/localization, Server/Client boundaries, stored pages and their warm-up. Public reads may use CMS service endpoints. Customer mutations go through `apps/api`.
+- `apps/license` is the license service of the vendor: signed verdicts for the license check of `apps/web`, state in SQLite. It runs on the server of the vendor only; it, its private key and its admin token never enter the deployment of a shop ([LICENSE.md](docs/operations/LICENSE.md)).
 - `packages/schema` owns canonical framework-independent entity definitions and schemas.
 - `packages/contracts` owns network/service contracts and end-to-end type boundaries.
 - `packages/observability` owns shared logging, metrics and tracing.
@@ -189,7 +190,7 @@ pnpm brand:check
 pnpm build:ci
 ```
 
-Tests use the Bun runner: run `bun test` inside `apps/api`, `apps/cms`, `apps/web`, `packages/schema`, `packages/contracts` or `packages/observability`. A change that a visitor can feel also needs the regression tests of the storefront, against the running shop: [how](docs/architecture/STOREFRONT-PERFORMANCE.md#prove-that-a-change-did-not-slow-the-storefront).
+Tests use the Bun runner: run `bun test` inside `apps/api`, `apps/cms`, `apps/license`, `apps/web`, `packages/schema`, `packages/contracts` or `packages/observability`. A change that a visitor can feel also needs the regression tests of the storefront, against the running shop: [how](docs/architecture/STOREFRONT-PERFORMANCE.md#prove-that-a-change-did-not-slow-the-storefront).
 
 Architectural changes must verify at least type correctness and workspace boundaries. Do not claim runtime behavior, compatibility or successful validation unless you ran the command or inspected the source.
 

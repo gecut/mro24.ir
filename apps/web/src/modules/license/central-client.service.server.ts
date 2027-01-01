@@ -1,14 +1,9 @@
 import "server-only";
-import * as z from "zod";
+import { type SignedVerdict, signedVerdictSchema } from "@repo/contracts/license";
 
 import { licenseEnv } from "@/shared/lib/server";
 
 import { CENTRAL_TIMEOUT_MS } from "./license.constants";
-
-/** The answer of the central server: the exact text of the payload and its ed25519 signature in base64. */
-const signedVerdictSchema = z.object({ payload: z.string().min(1), signature: z.string().min(1) });
-
-export type SignedVerdict = z.infer<typeof signedVerdictSchema>;
 
 /**
  * Asks the central server for a signed verdict. External input: the answer is returned unverified, and the caller must

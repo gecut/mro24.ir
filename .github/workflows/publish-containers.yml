@@ -50,6 +50,10 @@ jobs:
           - service: web
             context: .
             dockerfile: ./apps/web/Dockerfile
+          # The vendor runs this one on a server of their own. No deployment of a shop pulls it.
+          - service: license
+            context: .
+            dockerfile: ./apps/license/Dockerfile
 
     steps:
       - name: Checkout repository

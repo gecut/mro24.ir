@@ -7,6 +7,7 @@ Web client -> API -> CMS -> PostgreSQL
 Web server ----------> CMS
 Web server -> API (personalized reads, the cookie is forwarded)
 Web server -> itself (warm-up and renewal of its stored pages)
+Web server -> License service of the vendor (only when LICENSE_ENFORCE=on)
 apps/* -> contracts
 CMS/contracts -> schema
 ```
@@ -20,6 +21,7 @@ Public server reads may call CMS. Personalized reads and every browser command g
 - `apps/web` is the Next.js Persian/RTL storefront. It owns route rendering, URL filter state, browser interaction, and presentation-only state.
 - `apps/api` is the Bun/oRPC BFF. It owns browser commands, sessions, payment-provider calls, rate limiting, abuse protection, and the public API contract. It owns SMS provider traffic and payment provider traffic, but not their state.
 - `apps/cms` is the Payload/PostgreSQL authority. It owns collections, transactions, authorization, pricing/stock/discount calculations, order transitions, payment records, jobs, and admin access. It owns SMS state (queue, log, providers, settings), the login code included (see [SMS.md](../operations/SMS.md)). It owns the Meilisearch product search index, a derived and rebuildable copy of Postgres; no other app talks to Meilisearch ([decision](./decisions/2026-12-meilisearch.md)).
+- `apps/license` is a separate service on the server of the vendor, no part of a shop. It owns the license state of each shop in an SQLite file and the only key that signs verdicts ([LICENSE.md](../operations/LICENSE.md)). It knows no customer, order or product.
 - `packages/schema` is the canonical entity/field model. `packages/contracts` is the canonical transport and operation contract; neither package owns persistence.
 - `packages/observability` owns shared logging/tracing primitives and does not own domain state.
 
@@ -51,7 +53,7 @@ Each `@nexload-sdk/*` package is allowed only in the workspaces below. Adoption 
 | `persian` | `packages/schema`, `packages/contracts`, all apps | Pure helpers with no framework dependency. |
 | `healthcheck` | all apps | Runtime-neutral health manager. |
 | `healthcheck-next`, `healthcheck-node` | `apps/cms`, `apps/web` | Next.js route adapters on the Node.js runtime. |
-| `healthcheck-bun` | `apps/api` | Bun runtime adapter. |
+| `healthcheck-bun` | `apps/api`, `apps/license` | Bun runtime adapter. |
 | `logger` | `packages/observability` | Apps log through `@repo/observability`. |
 | `jwt` | `apps/api` | Session tokens are owned by the API. |
 | `seal` (root) | `apps/cms`, `apps/api`, `packages/contracts` | Universal entry. |
