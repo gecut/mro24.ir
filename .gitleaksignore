@@ -10,3 +10,11 @@ c09c2458bd35550b22c2c427588851cfddabaf29:apps/api/src/modules/sms/kavenegar.cont
 c09c2458bd35550b22c2c427588851cfddabaf29:apps/api/src/modules/sms/kavenegar.contract.test.ts:generic-api-key:46
 c09c2458bd35550b22c2c427588851cfddabaf29:apps/api/src/modules/sms/shop.service.test.ts:generic-api-key:54
 f480cad59f7e2b2fb48c158442b05d33a897f66f:apps/api/src/modules/sms/credit.job.test.ts:generic-api-key:25
+# The same false positives in the first commit of this repository, which copied the template.
+6885094bfeaca0ac204352e05c81f168fd880287:.agents/skills/nexload-cto-review/references/architecture-and-decision-lenses.md:generic-api-key:161
+6885094bfeaca0ac204352e05c81f168fd880287:.claude/skills/nexload-cto-review/references/architecture-and-decision-lenses.md:generic-api-key:161
+6885094bfeaca0ac204352e05c81f168fd880287:apps/api/src/modules/sms/credit.job.test.ts:generic-api-key:25
+6885094bfeaca0ac204352e05c81f168fd880287:apps/api/src/modules/sms/shop.service.test.ts:generic-api-key:56
+6885094bfeaca0ac204352e05c81f168fd880287:apps/api/src/modules/sms/kavenegar.contract.test.ts:generic-api-key:11
+6885094bfeaca0ac204352e05c81f168fd880287:apps/api/src/modules/sms/kavenegar.contract.test.ts:generic-api-key:45
+6885094bfeaca0ac204352e05c81f168fd880287:docs/superpowers/plans/2026-12-15-sms-payment-sdk-adoption.md:generic-api-key:131
