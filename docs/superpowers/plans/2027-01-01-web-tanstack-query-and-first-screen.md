@@ -14,9 +14,9 @@
 
 Before any other work:
 
-- [ ] **Step 1: Branch.** `git fetch origin main`, then a new branch `feat/web-query-and-feel` from `origin/main`. When your session names its own branch, use that name. Do not branch from `main-ypeimd`: it carries `e21c5a6`, a WIP commit with four `.enola/hooks.json` files that does not belong here.
-- [ ] **Step 2: Plan file.** Put this plan at `docs/superpowers/plans/2027-01-01-web-tanstack-query-and-first-screen.md`, from the text you were given. Commit `docs(web): plan Peyda, smooth sheets and TanStack Query` and push with `git push -u origin <branch>`.
-- [ ] **Step 3: Draft pull request** against `main`: title `feat(web): Peyda, smooth sheets and TanStack Query`, the body lists the 24 tasks as checkboxes. Where `gh pr` is refused, as in a cloud session: `gh api repos/gecut/mro24.ir/pulls -f title=… -f head=<branch> -f base=main -f body=… -F draft=true`. Done when the pull request is open and says "Draft".
+- [x] **Step 1: Branch.** `git fetch origin main`, then a new branch `feat/web-query-and-feel` from `origin/main`. When your session names its own branch, use that name. Do not branch from `main-ypeimd`: it carries `e21c5a6`, a WIP commit with four `.enola/hooks.json` files that does not belong here.
+- [x] **Step 2: Plan file.** Put this plan at `docs/superpowers/plans/2027-01-01-web-tanstack-query-and-first-screen.md`, from the text you were given. Commit `docs(web): plan Peyda, smooth sheets and TanStack Query` and push with `git push -u origin <branch>`.
+- [x] **Step 3: Draft pull request** against `main`: title `feat(web): Peyda, smooth sheets and TanStack Query`, the body lists the 24 tasks as checkboxes. Where `gh pr` is refused, as in a cloud session: `gh api repos/gecut/mro24.ir/pulls -f title=… -f head=<branch> -f base=main -f body=… -F draft=true`. Done when the pull request is open and says "Draft".
 
 **Commit and push after every finished task.** Finished means: built, checks green, review passed. Then tick its boxes in this file, commit, push, tick it in the pull request. A step that says "commit" means commit **and push**. Never start the next task with unpushed work. When a check of the pull request turns red, repair it before you go on. The pull request stays a draft until task 24, and only the owner merges: the merge publishes images and deploys.
 
@@ -57,8 +57,8 @@ The tasks are cut for that model: one result, few files, the decisions made. So 
 
 ## Before task 1
 
-- [ ] `pnpm install --frozen-lockfile`, then `pnpm check-types`, `pnpm lint` and `bun test` in `apps/web`. Write down what is red already.
-- [ ] Rig, state before: `pnpm --filter web rig prepare`, `rig build before`, `rig up before`, `pnpm --filter web measure --build=before --out=before`. About 15 minutes; run nothing beside it. Without PostgreSQL 18 the rig cannot start: say so and do not claim a measurement.
+- [x] `pnpm install --frozen-lockfile`, then `pnpm check-types`, `pnpm lint` and `bun test` in `apps/web`. Write down what is red already.
+- [x] Rig, state before: `pnpm --filter web rig prepare`, `rig build before`, `rig up before`, `pnpm --filter web measure --build=before --out=before`. About 15 minutes; run nothing beside it. Without PostgreSQL 18 the rig cannot start: say so and do not claim a measurement.
 
 ---
 
@@ -77,7 +77,7 @@ The code knows Peyda already (`next.config.ts`, `_peyda-font.constants.ts`), but
 - Delete: `apps/web/src/modules/site-chrome/_free-font.constants.ts`
 - Docs: `apps/web/src/styles/fonts/README.md`, `docs/operations/NEW-SHOP.md` §4, `docs/operations/LAUNCH-CHECKLIST.md`, `docs/design/DESIGN-SYSTEM.md`
 
-- [ ] **Step 1: Bring the fonts.** Remove the line `peyda-*.woff2` and its comment from `.gitignore`. Then from the root:
+- [x] **Step 1: Bring the fonts.** Remove the line `peyda-*.woff2` and its comment from `.gitignore`. Then from the root:
 
   ```bash
   for weight in thin extralight light regular medium semibold bold extrabold black; do
@@ -87,10 +87,10 @@ The code knows Peyda already (`next.config.ts`, `_peyda-font.constants.ts`), but
   ```
 
   Done when `git status --short` lists nine new files, each of 26 to 30 KB and beginning with `wOF2`.
-- [ ] **Step 2: One font.** `root.layout.server.tsx` imports `shopFont` from `./_peyda-font.constants`. Delete `_free-font.constants.ts`, the alias `@shop-font` in `tsconfig.json`, and `hasShopFont` with its `resolveAlias` in `next.config.ts`, with the imports that nobody uses any more. Correct the comment in `_peyda-font.constants.ts`: the files are in the repository. Two tests replace `next/font/google` (`site-chrome/sitemap.service.server.test.ts`, `shared/lib/seo.service.server.test.ts`): they now replace `next/font/local` with `{ default: () => ({ variable: "" }) }`. `git grep -n "@shop-font\|hasShopFont\|_free-font" -- apps` finds nothing.
-- [ ] **Step 3: Error page.** `global-error.page.client.tsx` draws its own `<html>` and has no font variable, so it falls back to Tahoma. Import the same `shopFont` and add `shopFont.variable` to its class.
-- [ ] **Step 4: Check.** `pnpm --filter web build`, then open `/`: `document.fonts` holds the family of `shopFont` in four weights, four `.woff2` files are preloaded, and no Vazirmatn is loaded. Compare `/`, `/shop` and a product with the demo at 390 and 1280 px: no cut text, no new line break in buttons, prices and the bottom bar. `pnpm exec turbo prune web --docker --out-dir <a folder outside the repository>` keeps the nine files in `full/apps/web/src/styles/fonts`.
-- [ ] **Step 5: Docs and commit.** The four documents say that the shop uses Peyda, that the files are in the repository and which four are loaded. `feat(web): build the storefront with the Peyda font`.
+- [x] **Step 2: One font.** `root.layout.server.tsx` imports `shopFont` from `./_peyda-font.constants`. Delete `_free-font.constants.ts`, the alias `@shop-font` in `tsconfig.json`, and `hasShopFont` with its `resolveAlias` in `next.config.ts`, with the imports that nobody uses any more. Correct the comment in `_peyda-font.constants.ts`: the files are in the repository. Two tests replace `next/font/google` (`site-chrome/sitemap.service.server.test.ts`, `shared/lib/seo.service.server.test.ts`): they now replace `next/font/local` with `{ default: () => ({ variable: "" }) }`. `git grep -n "@shop-font\|hasShopFont\|_free-font" -- apps` finds nothing.
+- [x] **Step 3: Error page.** `global-error.page.client.tsx` draws its own `<html>` and has no font variable, so it falls back to Tahoma. Import the same `shopFont` and add `shopFont.variable` to its class.
+- [x] **Step 4: Check.** `pnpm --filter web build`, then open `/`: `document.fonts` holds the family of `shopFont` in four weights, four `.woff2` files are preloaded, and no Vazirmatn is loaded. Compare `/`, `/shop` and a product with the demo at 390 and 1280 px: no cut text, no new line break in buttons, prices and the bottom bar. `pnpm exec turbo prune web --docker --out-dir <a folder outside the repository>` keeps the nine files in `full/apps/web/src/styles/fonts`.
+- [x] **Step 5: Docs and commit.** The four documents say that the shop uses Peyda, that the files are in the repository and which four are loaded. `feat(web): build the storefront with the Peyda font`.
 
 ---
 
