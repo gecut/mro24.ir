@@ -56,7 +56,7 @@ test("nothing fixed covers the bottom edge of the screen, so the page shows belo
       .filter((element) => {
         const { backgroundColor, backgroundImage, position } = getComputedStyle(element);
         const { bottom, height, top, width } = element.getBoundingClientRect();
-        const transparent = backgroundImage === "none" && (backgroundColor === "transparent" || /(?:, |\/ )0\)$/u.test(backgroundColor));
+        const transparent = backgroundImage === "none" && (backgroundColor === "transparent" || /^rgba\(.*, 0\)$|\/ 0\)$/u.test(backgroundColor));
 
         return (position === "fixed" || position === "sticky") && !transparent && height > 0
           && width >= window.innerWidth * 0.8 && top < window.innerHeight && bottom >= window.innerHeight - 4;
