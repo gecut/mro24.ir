@@ -153,11 +153,11 @@ The code knows Peyda already (`next.config.ts`, `_peyda-font.constants.ts`), but
 
 **Produces:** `pnpm --filter web measure overlays --build=<name> --out=<name>`. Tasks 6, 21 and 24 use it.
 
-- [ ] **Step 1: New part `overlays`** beside `measureNavigation`, with the `phone` profile and its slowed processor. Openers: product sheet (a card on `/shop`), menu (header on `/`), filter sheet (`/shop`), sign-in sheet (menu, as a guest). For each: first opening, closing, second opening. Record in `requestAnimationFrame` from the press on, until the panel `[data-slot="sheet-content"]` keeps its place for five frames:
+- [x] **Step 1: New part `overlays`** beside `measureNavigation`, with the `phone` profile and its slowed processor. Openers: product sheet (a card on `/shop`), menu (header on `/`), filter sheet (`/shop`), sign-in sheet (menu, as a guest). For each: first opening, closing, second opening. Record in `requestAnimationFrame` from the press on, until the panel `[data-slot="sheet-content"]` keeps its place for five frames:
   - `start`: ms from the press to the first frame in which the panel has moved
   - `travel`: ms from there until it stands
   - `longest`: the longest frame in ms, and `slow`: the number of frames over 32 ms
-- [ ] **Step 2: Run it** on the build `before`. Done when all four openers give numbers in three runs. Write the table into this file, below this step.
+- [x] **Step 2: Run it** on the build `before`. Done when all four openers give numbers in three runs. Write the table into this file, below this step.
 
   Build `before`, phone profile, three runs, median (lowest–highest):
 
@@ -176,8 +176,8 @@ The code knows Peyda already (`next.config.ts`, `_peyda-font.constants.ts`), but
   | sign-in: close | 184 (179–220) | 316 (308–329) | 130 (114–158) | 2 (2–3) |
   | sign-in: second | 290 (288–319) | 468 (467–470) | 215 (212–222) | 4 |
 
-- [ ] **Step 3: Say what it cannot prove** in the document: the rig has no graphics chip of a phone, so it shows script work and steps, not the cost of the blur.
-- [ ] **Step 4: Commit.** `test(web): measure how sheets open`
+- [x] **Step 3: Say what it cannot prove** in the document: the rig has no graphics chip of a phone, so it shows script work and steps, not the cost of the blur.
+- [x] **Step 4: Commit.** `test(web): measure how sheets open`
 
 ---
 
