@@ -12,8 +12,15 @@ import { useVariantBuying } from "./variant-buying.feature.client";
 
 export type ProductPurchase = NonNullable<ReturnType<typeof useProductPurchase>>;
 
-/** Buying a product, in its sheet and on its page: the chosen variant, what it costs now, and the cart. Null when no variant is on sale at all. */
-export function useProductPurchase(product: SoldProduct, { tell }: { tell: Tell }) {
+/** Stands in for a product that the sheet still waits for: it has nothing to sell. */
+const awaitedProduct = { asOf: new Date(0).toISOString(), id: 0, image: null, slug: "", title: "", variants: [] };
+
+/**
+ * Buying a product, in its sheet and on its page: the chosen variant, what it costs now, and the cart. Null when no variant
+ * is on sale at all, and while there is no product yet.
+ */
+export function useProductPurchase(awaited: null | SoldProduct, { tell }: { tell: Tell }) {
+  const product = awaited ?? awaitedProduct;
   const now = usePricingTime(product);
   const [chosenId, setChosenId] = useState<null | purchase.PurchaseVariant["id"]>(null);
   const selected = purchase.selectedVariant(product.variants, chosenId) ?? null;

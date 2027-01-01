@@ -11,7 +11,7 @@ export { LatePart } from "./late-part.comp.client";
 export { Money } from "./money.comp";
 export { useOpening } from "./opening.hook.client";
 export type { OverlayId } from "./overlay.provider.client";
-export { OverlayProvider, useOverlay } from "./overlay.provider.client";
+export { OverlayProvider, useOpenOverlay, useOverlay } from "./overlay.provider.client";
 export { Pagination } from "./pagination.comp";
 export { PathnameBoundary } from "./pathname-boundary.comp.client";
 export { PersianLocaleProvider } from "./persian-locale.provider.client";

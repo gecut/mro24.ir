@@ -4,7 +4,7 @@ import { Button, Card } from "@heroui/react";
 import Link from "next/link";
 
 import { formatNumber } from "@/shared/lib";
-import { BellToggle, CdnImage, isPlainClick, Price, QuantityCounter, showToast, useOverlay } from "@/shared/ui";
+import { BellToggle, CdnImage, isPlainClick, Price, QuantityCounter, showToast, useOpenOverlay } from "@/shared/ui";
 
 import type { ListedProduct } from "./awaited.types";
 
@@ -30,7 +30,7 @@ export function ProductCard({
   showWishlistToggle = false,
   surfaceClassName = "bg-default/60",
 }: ProductCardProps) {
-  const { openOverlay } = useOverlay();
+  const openOverlay = useOpenOverlay();
   const price = useCardPrice(product);
   const { add, change, quantity } = useVariantBuying({ product, unitPrice: price?.amount ?? 0, variant: product.soleVariant }, { tell: showToast });
   const openSheet = () => openOverlay(quickViewOverlay({ slug: product.slug, title: product.title }));

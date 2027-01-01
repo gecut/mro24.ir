@@ -58,6 +58,8 @@ function registerDrawerProperties(): void {
 }
 
 const OverlayContext = createContext<OverlayContextValue | null>(null);
+/** Apart from the open overlay, so that whoever only opens one does not render again with every opening. */
+const OpenOverlayContext = createContext<OverlayContextValue["openOverlay"] | null>(null);
 
 export type OverlayProviderProps = {
   children: ReactNode;
@@ -193,12 +195,14 @@ export function OverlayProvider({ children }: OverlayProviderProps) {
   );
 
   return (
-    <OverlayContext.Provider value={value}>
-      <Suspense fallback={null}>
-        <NavigationWatch onNavigate={closeAfterNavigation} />
-      </Suspense>
-      {children}
-    </OverlayContext.Provider>
+    <OpenOverlayContext.Provider value={openOverlay}>
+      <OverlayContext.Provider value={value}>
+        <Suspense fallback={null}>
+          <NavigationWatch onNavigate={closeAfterNavigation} />
+        </Suspense>
+        {children}
+      </OverlayContext.Provider>
+    </OpenOverlayContext.Provider>
   );
 }
 
@@ -210,4 +214,15 @@ export function useOverlay(): OverlayContextValue {
   }
 
   return context;
+}
+
+/** Opens an overlay. For a part that stands on the page many times, like a product card: `useOverlay` would render each one again. */
+export function useOpenOverlay(): OverlayContextValue["openOverlay"] {
+  const openOverlay = useContext(OpenOverlayContext);
+
+  if (!openOverlay) {
+    throw new Error("useOpenOverlay must be used within an OverlayProvider");
+  }
+
+  return openOverlay;
 }

@@ -69,7 +69,8 @@ Some features need a place in the page, and nothing fails when it is missing:
 
 - **Cart.** The cart is a page; nothing opens beside the page. `CartProvider` stands around every page, and the page of the cart puts `ServerCart` in, so the cart that the server read is there without a call.
 - **A bar fixed to the bottom of the phone.** The bottom navigation holds the row of the cart. It hides on no page, and a page that needs room under it brings its own padding. `data-mobile-filter-bar` marks the filters of the listing for the browser tests and holds no room.
-- **Quick view.** The link of a card keeps the address of the product and opens `quickViewOverlay(product)` only on a plain press.
+- **Quick view.** The link of a card keeps the address of the product and opens `quickViewOverlay(product)` only on a plain press. One sheet holds the waiting, the product and the refusals: a second sheet for the product would leave the screen and come in again. A card opens it with `useOpenOverlay`; `useOverlay` would render every card with each opening.
+- **A bar at the top of the screen** has `data-site-bar`. `showToast` follows it, and the message stands below it.
 - **Skeletons.** The first block of a page and of its skeleton has `data-page-frame`; the browser tests compare the two.
 - **Links that a feature handles** (checkout, member pages, filters). A press with Ctrl, Cmd, Shift, Alt or the middle button stays with the browser.
 - **Listing.** `ResultsArrival` stands with the results. The heading of the results has `data-focus-key="results"` and `tabIndex={-1}`, and each control that changes the list has a `data-focus-key` of its own, so the focus comes back after the results change.

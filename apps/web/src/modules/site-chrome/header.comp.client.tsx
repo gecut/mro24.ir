@@ -67,7 +67,7 @@ function HeaderFrame({ mapKey, pathname }: { mapKey: null | string; pathname: nu
 
   return (
     <>
-      <header className={`w-full bg-background px-4 pt-4 ${headerRadii} sm:px-6 md:sticky md:top-0 md:z-40 md:py-3`} data-site-header="">
+      <header className={`w-full bg-background px-4 pt-4 ${headerRadii} sm:px-6 md:sticky md:top-0 md:z-40 md:py-3`} data-site-bar="" data-site-header="">
         <div className="mx-auto max-w-7xl rounded-2xl pb-1 pt-2 md:py-0">
           <div className="flex items-center justify-between gap-2.5 lg:gap-4">
             <div className="flex w-full min-w-0 items-center justify-between gap-2.5 md:w-auto md:shrink-0 md:justify-start">
@@ -141,7 +141,7 @@ function HeaderFrame({ mapKey, pathname }: { mapKey: null | string; pathname: nu
         </div>
       </header>
 
-      <div className={`sticky top-0 z-40 w-full bg-background px-4 py-3 ${headerRadii} sm:px-6 md:hidden`}>
+      <div className={`sticky top-0 z-40 w-full bg-background px-4 py-3 ${headerRadii} sm:px-6 md:hidden`} data-site-bar="">
         <div className="relative mx-auto flex max-w-7xl items-center gap-2.5">
           <Button
             aria-expanded={isMenuOpen}

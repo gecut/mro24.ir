@@ -36,7 +36,7 @@ The type sizes are the classes of the demo (`text-xs` to `text-3xl`, `font-bold`
 | Part of `shared/ui` | For |
 | --- | --- |
 | `BottomSheet` | Every modal: a sheet from the bottom on a phone, a dialog on a computer |
-| `showToast` | The answer to an action |
+| `showToast` | The answer to an action. It stands below the bar of the site: a new bar at the top of the screen gets `data-site-bar` |
 | `SectionHeading`, `Breadcrumb`, `Pagination` | The heading, the path and the pages of a list |
 | `Price`, `Money`, `TomanIcon` | An amount. Never write one by hand |
 | `QuantityCounter` | The count of a product |

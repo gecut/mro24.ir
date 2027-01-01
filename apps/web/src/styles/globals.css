@@ -426,36 +426,97 @@
   }
 }
 
+/*
+ * On a touch device the blur comes when the overlay stands still: a phone that blurs the whole page behind a moving sheet
+ * drops frames. HeroUI does the same for its modal; the blur above would undo it.
+ */
+@media (hover: none) and (pointer: coarse) {
+  .sheet__overlay[data-entering="true"] .sheet__backdrop.sheet__backdrop--blur,
+  .sheet__overlay[data-closed] .sheet__backdrop.sheet__backdrop--blur,
+  .modal__backdrop.modal__backdrop--blur[data-entering="true"],
+  .modal__backdrop.modal__backdrop--blur[data-exiting="true"] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* A part that comes late into an open sheet: it grows to its height. The one child holds the content. */
+.unfold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 260ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 200ms ease-out;
+
+  > * {
+    min-height: 0;
+    overflow: clip;
+    /* Room for the focus ring. */
+    overflow-clip-margin: 6px;
+  }
+}
+
+@starting-style {
+  .unfold {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+/*
+ * The messages. Flat as everything else: a tinted fill says what it is about, and an edge in the white of the page parts
+ * it from a grey card, a dark backdrop and the message behind it. They stand in the safe area, below the bar of the site;
+ * `showToast` follows the bar.
+ */
 .toast-region,
 [data-slot="toast-region"] {
-  z-index: 2147483647 !important;
+  z-index: 2147483647;
+}
+
+.toast-region--top {
+  top: calc(max(var(--site-bar-end, 0px), env(safe-area-inset-top, 0px)) + 0.75rem);
+  transition: top 150ms ease-out;
 }
 
 .toast {
-  background-color: var(--background) !important;
-  color: var(--foreground) !important;
-  border: 1px solid rgba(17, 17, 17, 0.08) !important;
-  box-shadow: 0 12px 32px rgba(17, 17, 17, 0.14) !important;
+  --toast-tone: var(--foreground);
+  border-radius: var(--radius-card);
+  background-color: var(--surface);
+  box-shadow: 0 0 0 3px var(--background);
+  column-gap: 0.5rem;
 }
 
-.toast.toast--success,
-[data-slot="toast"].toast--success {
-  border: 1px solid var(--primary) !important;
+/* It comes from just under the bar, never across it. */
+.toast[data-entering="true"],
+.toast[data-exiting="true"][data-frontmost="true"] {
+  --toast-enter: -0.75rem;
+  opacity: 0;
 }
 
-.toast.toast--success .toast__indicator,
-.toast.toast--success .toast__title {
-  color: var(--primary) !important;
+.toast.toast--success {
+  --toast-tone: var(--primary);
+  background-color: color-mix(in srgb, var(--primary) 10%, var(--background));
 }
 
-.toast.toast--danger,
-[data-slot="toast"].toast--danger {
-  border: 1px solid #dc2626 !important;
+.toast.toast--danger {
+  --toast-tone: #dc2626;
+  background-color: #fef2f2;
 }
 
-.toast.toast--danger .toast__indicator,
-.toast.toast--danger .toast__title {
-  color: #dc2626 !important;
+.toast .toast__indicator,
+.toast .toast__title {
+  color: var(--toast-tone);
+}
+
+.toast .toast__title {
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1.5rem;
+}
+
+.toast .toast__description {
+  font-size: 0.75rem;
+  line-height: 1.25rem;
 }
 
 .shop-map .maplibregl-ctrl-attrib {
