@@ -57,6 +57,14 @@ function registerDrawerProperties(): void {
   }
 }
 
+/**
+ * Ends a smooth scroll of the page that still runs. A sheet rides on the page while it opens: a page that went on under it
+ * would carry it off the screen, and a sheet that left the screen counts as swiped away and closes.
+ */
+function holdPageStill(): void {
+  window.scrollTo({ behavior: "instant", left: window.scrollX, top: window.scrollY });
+}
+
 const OverlayContext = createContext<OverlayContextValue | null>(null);
 /** Apart from the open overlay, so that whoever only opens one does not render again with every opening. */
 const OpenOverlayContext = createContext<OverlayContextValue["openOverlay"] | null>(null);
@@ -109,6 +117,7 @@ export function OverlayProvider({ children }: OverlayProviderProps) {
   }, []);
 
   const openOverlay = useCallback((id: OverlayId) => {
+    holdPageStill();
     setActiveOverlay((prev) => {
       if (prev === id) return prev;
       if (typeof window !== "undefined" && !historyPushedRef.current) {

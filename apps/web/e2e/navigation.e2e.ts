@@ -101,6 +101,38 @@ test.describe("the page takes the place of its skeleton without a jump", () => {
   }
 });
 
+test.describe("the sheet of a product stays open when the page still glides at the press", () => {
+  test.use(phone);
+
+  // The sheet rides on the page while it opens: a page that went on under it would carry it off the screen, which closes it.
+  for (const wait of [0, 60, 120]) {
+    test(`${wait} ms into the glide`, async ({ page }) => {
+      await arrive(page, "/shop");
+      await page.evaluate(() => window.scrollTo({ behavior: "instant", top: 1600 }));
+      const { pressedAt, stoodAt } = await page.evaluate(async (ms) => {
+        const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+        window.scrollTo({ behavior: "smooth", top: 0 });
+        await new Promise((resolve) => setTimeout(resolve, ms));
+        document.querySelector<HTMLElement>('main h3 a[href^="/shop/"]')?.click();
+        const atPress = scrollY;
+
+        // The browser paints a frame ahead of what the page knows, so the place is settled in the second one.
+        await frame();
+        await frame();
+
+        return { pressedAt: atPress, stoodAt: scrollY };
+      }, wait);
+
+      expect(pressedAt).toBeGreaterThan(200);
+      await expect(page.getByRole("dialog").locator('a[href^="/shop/"]')).toBeVisible();
+      await page.waitForTimeout(1000);
+      await expect(page.getByRole("dialog")).toBeInViewport();
+      expect(await page.evaluate(() => scrollY)).toBe(stoodAt);
+    });
+  }
+});
+
 test("a press that starts far down the page lands at the top of the next one, without a glide", async ({ page }) => {
   await arrive(page, "/shop");
   await page.evaluate(() => window.scrollTo({ behavior: "instant", top: 1200 }));
