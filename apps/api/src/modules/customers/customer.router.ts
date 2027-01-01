@@ -1,7 +1,9 @@
 import type { ApiAuthContext } from "@/shared/lib";
 
 import { setCustomerSession } from "@/modules/auth";
-import { cms, customerCmsOptions, protectedProcedures } from "@/shared/lib";
+import { cms, consumeRateLimit, customerCmsOptions, protectedProcedures, requestClientIdentity } from "@/shared/lib";
+
+import { locateAddress } from "./_neshan.adapter";
 
 async function saveProfileName (
   context: ApiAuthContext,
@@ -32,6 +34,18 @@ export const customerRouter = {
   listAddresses: protectedProcedures.customers.listAddresses.handler(({ context, }) => cms.operations.customers.listAddresses(
     { customerId: context.session.userId, }, customerCmsOptions(context)
   )),
+  /** Each call costs the shop a request of its map plan, so only a customer who signed in gets a few. */
+  locateAddress: protectedProcedures.customers.locateAddress.handler(async ({ context, errors, input, }) => {
+    if (!consumeRateLimit(
+      `locate-address-client:${requestClientIdentity(context)}`, 120, 10 * 60_000
+    ) || !consumeRateLimit(
+      `locate-address:${context.session.userId}`, 60, 10 * 60_000
+    )) {
+      throw errors.RATE_LIMITED();
+    }
+
+    return { located: await locateAddress(input), };
+  }),
   removeAddress: protectedProcedures.customers.removeAddress.handler(({ context, input, }) => cms.operations.customers.removeAddress(
     { customerId: context.session.userId, ...input, }, customerCmsOptions(context)
   )),

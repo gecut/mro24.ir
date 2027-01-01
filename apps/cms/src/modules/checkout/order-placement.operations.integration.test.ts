@@ -67,14 +67,14 @@ async function preview(
 
 async function placeOrder(
   database: Payload,
-  input: { addressId: number; customer: Pick<Customer, "id">; expectedTotal: number; shippingMethodId: number },
+  input: { addressId?: number; customer: Pick<Customer, "id">; expectedTotal: number; shippingMethodId: number },
 ) {
   const { checkoutHandlers } = await import("./order-placement.operations");
 
   return checkoutHandlers.placeOrder({
     errors: fixturePlaceOrderErrors,
     input: {
-      addressId: input.addressId,
+      ...(input.addressId === undefined ? {} : { addressId: input.addressId, }),
       customerId: input.customer.id,
       expectedTotal: input.expectedTotal,
       idempotencyKey: randomUUID(),
@@ -88,11 +88,11 @@ async function placeOrder(
 if (!payload) {
   test.skip("TEST_DATABASE_URL is not set", () => {});
 } else {
-  test("a method limited to another province is not offered and placing an order with it answers a changed price", async () => {
+  test("a method limited to another city is not offered and placing an order with it answers a changed price", async () => {
     const { customer, } = await cartFixture(payload);
     const address = await createFixtureAddress(payload, customer);
-    const isfahanOnly = await createFixtureShippingMethod(payload, { provinces: ["isfahan"], });
-    const tehranOnly = await createFixtureShippingMethod(payload, { provinces: ["tehran"], });
+    const isfahanOnly = await createFixtureShippingMethod(payload, { cities: ["اصفهان"], });
+    const tehranOnly = await createFixtureShippingMethod(payload, { cities: ["تهران"], });
 
     const result = await preview(payload, { addressId: address.id, customer, });
     const offered = result.availableShippingMethods.map(({ id, }) => id);
@@ -111,7 +111,7 @@ if (!payload) {
     const method = await createFixtureShippingMethod(payload, {
       freeAbove: NEVER_FREE,
       paymentMode: "pay-on-delivery",
-      provider: "tipax",
+      provider: "courier",
     });
 
     const summary = await placeOrder(payload, {
@@ -124,7 +124,39 @@ if (!payload) {
 
     assert.equal(order.shippingAmount, 0);
     assert.equal(order.shippingMethodSnapshot.paymentMode, "pay-on-delivery");
-    assert.equal(order.shippingMethodSnapshot.provider, "tipax");
+    assert.equal(order.shippingMethodSnapshot.provider, "courier");
+  });
+
+  test("a courier priced by zones charges the ring that covers the address point, and is not offered beyond the rings", async () => {
+    const { customer, } = await cartFixture(payload);
+    // The shop is at 35.7,51.4: the inside point is about 1.1 km north (ring 1), the outside point about 22 km north.
+    const inside = await createFixtureAddress(payload, customer, { lat: 35.71, lng: 51.4, });
+    const outside = await createFixtureAddress(payload, customer, { lat: 35.9, lng: 51.4, });
+    const { cmsEnv, } = await import("@/shared/lib");
+
+    // Customers have a map: without one the panel refuses rings.
+    cmsEnv.hasNeshanMap = true;
+    const courier = await createFixtureShippingMethod(payload, {
+      courierZones: { originLat: 35.7, originLng: 51.4, rings: [{ feeAmount: 40_000, radiusKm: 3, }, { feeAmount: 70_000, radiusKm: 7, }], },
+      freeAbove: NEVER_FREE,
+      price: 999_999,
+    });
+
+    const near = await preview(payload, { addressId: inside.id, customer, shippingMethodId: courier.id, });
+
+    assert.equal(near.availableShippingMethods.some(({ id, }) => id === courier.id), true);
+    assert.equal(near.shippingAmount, 40_000);
+
+    const far = await preview(payload, { addressId: outside.id, customer, });
+
+    assert.equal(far.availableShippingMethods.some(({ id, }) => id === courier.id), false);
+    assert.equal(far.needsAddressPoint, false);
+
+    const unmarked = await createFixtureAddress(payload, customer);
+    const unknown = await preview(payload, { addressId: unmarked.id, customer, });
+
+    assert.equal(unknown.availableShippingMethods.some(({ id, }) => id === courier.id), false);
+    assert.equal(unknown.needsAddressPoint, true);
   });
 
   test("with a 10% exclusive tax the order adds the tax to the total and stores the snapshot", async () => {
@@ -213,5 +245,81 @@ if (!payload) {
         subtotal: 200_000,
       },
     );
+  });
+
+  test("a pickup is offered without an address, chosen by nobody but the customer, and ordered without one", async () => {
+    const { customer, } = await cartFixture(payload);
+    const pickup = await createFixtureShippingMethod(payload, { price: 0, provider: "pickup", title: "تحویل حضوری", });
+
+    try {
+      const start = await preview(payload, { customer, });
+
+      assert.deepEqual(start.availableShippingMethods.map(({ id, }) => id), [pickup.id]);
+      assert.equal(start.selectedShippingMethodId, null);
+      const chosen = await preview(payload, { customer, shippingMethodId: pickup.id, });
+
+      assert.deepEqual([chosen.selectedShippingMethodId, chosen.finalAmount], [pickup.id, 200_000]);
+      const summary = await placeOrder(payload, { customer, expectedTotal: 200_000, shippingMethodId: pickup.id, });
+      const { orderHandlers, } = await import("../orders/order.operations");
+      const detail = await orderHandlers.getForCustomer({
+        errors: fixtureOperationErrors,
+        input: { customerId: customer.id, orderId: summary.id, },
+        operation,
+        req: await serviceReq(payload, customer.id),
+      });
+
+      assert.equal(summary.isPickup, true);
+      assert.deepEqual([detail.address, detail.isPickup], [null, true]);
+      // The stored order is saved again by every step of the staff, so the missing address must stay valid.
+      await payload.update({ collection: "orders", data: { customerNote: "عصر می‌آیم.", }, id: Number(summary.id), overrideAccess: true, });
+    } finally {
+      await payload.update({ collection: "shipping-methods", context: { skipRevalidate: true, }, data: { active: false, }, id: pickup.id, overrideAccess: true, });
+    }
+  });
+
+  test("a pickup keeps no address, even one that was sent with it", async () => {
+    const { customer, } = await cartFixture(payload);
+    const address = await createFixtureAddress(payload, customer);
+    const pickup = await createFixtureShippingMethod(payload, { price: 0, provider: "pickup", title: "تحویل حضوری", });
+
+    try {
+      const summary = await placeOrder(payload, { addressId: address.id, customer, expectedTotal: 200_000, shippingMethodId: pickup.id, });
+      const order = await payload.findByID({ collection: "orders", depth: 0, id: Number(summary.id), overrideAccess: true, });
+
+      assert.equal(order.shippingAddressSnapshot?.recipientPhone ?? null, null);
+    } finally {
+      await payload.update({ collection: "shipping-methods", context: { skipRevalidate: true, }, data: { active: false, }, id: pickup.id, overrideAccess: true, });
+    }
+  });
+
+  test("a customer without a name sees the totals, but places no order", async () => {
+    const { customer, } = await cartFixture(payload);
+    const address = await createFixtureAddress(payload, customer);
+    const method = await createFixtureShippingMethod(payload);
+
+    await payload.update({ collection: "customers", context: { skipRevalidate: true, }, data: { firstName: null, lastName: null, }, id: customer.id, overrideAccess: true, });
+    assert.equal((await preview(payload, { addressId: address.id, customer, })).subtotal, 200_000);
+    await assert.rejects(
+      placeOrder(payload, { addressId: address.id, customer, expectedTotal: 250_000, shippingMethodId: method.id, }),
+      { code: "CONFLICT", status: 409, },
+    );
+  });
+
+  test("a method that delivers needs an address", async () => {
+    const { customer, } = await cartFixture(payload);
+    const method = await createFixtureShippingMethod(payload);
+
+    await assert.rejects(placeOrder(payload, { customer, expectedTotal: 250_000, shippingMethodId: method.id, }));
+  });
+
+  test("a method for some cities serves an address there, in any spelling, and no other", async () => {
+    const { customer, } = await cartFixture(payload);
+    const near = await createFixtureShippingMethod(payload, { cities: ["اسلام‌شهر"], });
+    const inside = await createFixtureAddress(payload, customer, { city: "اسلام شهر، واوان", });
+    const outside = await createFixtureAddress(payload, customer, { city: "ورامین", });
+    const offers = async (addressId: number) =>
+      (await preview(payload, { addressId, customer, })).availableShippingMethods.some(({ id, }) => id === near.id);
+
+    assert.deepEqual([await offers(inside.id), await offers(outside.id)], [true, false]);
   });
 }

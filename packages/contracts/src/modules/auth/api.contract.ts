@@ -53,9 +53,12 @@ export const authApiContract = {
       displayName: z.string().trim()
         .min(1)
         .nullable(),
+      email: z.string().nullable(),
+      firstName: z.string().nullable(),
       /** False for a customer who signs in with codes only: the only proof is a code, and a new password is a first one. */
       hasPassword: z.boolean(),
       id: customerEntity.idSchema,
+      lastName: z.string().nullable(),
       phone: z.string().trim()
         .min(1),
       requiresProfileCompletion: z.boolean(),

@@ -5,8 +5,8 @@ import { moneyAmountSchema } from "../../shared/lib/index";
 import { addressOutputSchema } from "../customers/index";
 
 /**
- * The checkout state for one cart, address, method and code. With no address
- * the lists are empty, both selected ids are null and shipping is 0.
+ * The checkout state for one cart, address, method and code. With no address only a pickup is offered. The shop never
+ * chooses a pickup itself, so without another method the selected one is null and shipping is 0.
  */
 export const checkoutPreviewSchema = z.object({
   addresses: z.array(addressOutputSchema),
@@ -26,6 +26,8 @@ export const checkoutPreviewSchema = z.object({
   discountedSubtotal: moneyAmountSchema,
   discountResult: discountEvaluationResultSchema,
   finalAmount: moneyAmountSchema,
+  /** A courier with rings waits for the point of the chosen address on the map. */
+  needsAddressPoint: z.boolean(),
   selectedAddressId: addressEntity.idSchema.nullable(),
   selectedShippingMethodId: shippingMethodEntity.idSchema.nullable(),
   shippingAmount: moneyAmountSchema,

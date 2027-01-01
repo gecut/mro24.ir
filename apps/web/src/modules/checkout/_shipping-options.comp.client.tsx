@@ -1,109 +1,70 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import { Shop } from "@solar-icons/react-perf/category/shopping/Linear";
+import { Delivery } from "@solar-icons/react-perf/category/ui/Linear";
 
-import { RadioGroup } from "@heroui/react";
-import { match } from "ts-pattern";
+import type { CheckoutShippingMethod } from "./_state.types";
 
-import { RadioTile, ShippingAmount, StatusMessage } from "@/shared/ui";
-
-type ShippingPaymentMode = NonNullable<
-  ComponentProps<typeof ShippingAmount>["paymentMode"]
->;
-
-/** A shipping method as plain data. */
-export type CheckoutShippingOption = {
-  deliveryEstimate: string;
-  description?: null | string;
-  id: number | string;
-  paymentMode: ShippingPaymentMode;
-  /** Integer Toman. */
-  price: number;
-  title: string;
-};
+import { CheckoutShippingCost } from "./_shipping-cost.comp";
 
 export type CheckoutShippingOptionsProps = {
-  /** As `CheckoutAddressOptions`: `soft` in the checkout card, `option` on the open builder page. */
-  appearance?: "option" | "soft";
-  /** The choice is made, for example because the order is already placed. */
-  isDisabled?: boolean;
-  methods: ReadonlyArray<CheckoutShippingOption>;
+  isDisabled: boolean;
+  methods: ReadonlyArray<CheckoutShippingMethod>;
   onChange: (shippingMethodId: string) => void;
+  /** Why no method brings the goods to the address; a pickup may still stand below it. */
+  problem: null | string;
   value: string;
 };
 
-/**
- * One selectable tile per shipping method the preview offers. No method serves
- * the chosen address: a warning takes the tiles' place, and the address picker
- * above stays usable so the customer can choose another address.
- */
-export function CheckoutShippingOptions({
-  appearance = "soft",
-  isDisabled = false,
-  methods,
-  onChange,
-  value,
-}: CheckoutShippingOptionsProps) {
-  if (methods.length === 0)
-    return (
-      <StatusMessage
-        className="mt-5"
-        title="روش ارسال فعالی وجود ندارد"
-        tone="warning"
-      >
-        برای این نشانی روش ارسالی در دسترس نیست. نشانی دیگری انتخاب کنید یا با
-        پشتیبانی تماس بگیرید.
-      </StatusMessage>
-    );
-
+/** A card for each way of sending that the shop offers for the address. */
+export function CheckoutShippingOptions({ isDisabled, methods, onChange, problem, value }: CheckoutShippingOptionsProps) {
   return (
-    <RadioGroup
-      aria-label="روش ارسال"
-      className={`${appearance === "option" ? "mt-3" : "mt-5"} grid gap-3`}
-      isDisabled={isDisabled}
-      name="shipping"
-      onChange={onChange}
-      value={value}
-    >
-      {methods.map((method) => (
-        <RadioTile
-          key={String(method.id)}
-          appearance={appearance}
-          className={
-            appearance === "option"
-              ? "flex items-center justify-between gap-5 p-4"
-              : "bg-surface data-[hovered=true]:not-data-[selected=true]:bg-surface/70 flex items-center justify-between gap-5 p-4"
-          }
-          radius="card"
-          value={String(method.id)}
-        >
-          <span>
-            <strong className="block">{method.title}</strong>
-            {method.description ? (
-              <span className="type-caption text-muted mt-1 block">
-                {method.description}
-              </span>
-            ) : null}
-            <span className="type-caption text-muted mt-1 block">
-              {method.deliveryEstimate}
-            </span>
-            {match(method.paymentMode)
-              .with("pay-on-delivery", () => (
-                <span className="type-caption text-accent mt-1 block">
-                  پرداخت هزینه ارسال هنگام تحویل
+    <section className="space-y-3 rounded-3xl bg-default/60 p-5">
+      <h2 className="text-base font-extrabold text-foreground">انتخاب روش ارسال</h2>
+      {problem === null ? null : (
+        <p className="rounded-[16px] bg-background p-4 text-xs text-muted" role="status">
+          {problem}
+        </p>
+      )}
+      {methods.length === 0 ? null : (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {methods.map((method) => {
+            const isSelected = String(method.id) === value;
+
+            return (
+              <button
+                key={method.id}
+                aria-pressed={isSelected}
+                className={`flex flex-col justify-between gap-3 rounded-[16px] p-4 text-right transition-colors ${
+                  isSelected ? "bg-secondary text-secondary-foreground" : "bg-background text-foreground hover:bg-default/30"
+                }`}
+                disabled={isDisabled}
+                onClick={() => onChange(String(method.id))}
+                type="button"
+              >
+                <span className="block space-y-2">
+                  <span
+                    className={`inline-flex size-9 items-center justify-center rounded-lg ${
+                      isSelected ? "bg-white/12 text-secondary-foreground" : "bg-primary/10 text-primary"
+                    }`}
+                  >
+                    {method.provider === "pickup" ? <Shop size={18} /> : <Delivery size={18} />}
+                  </span>
+                  <span className="block space-y-1">
+                    <span className="block text-xs font-extrabold">{method.title}</span>
+                    <span className={`block text-[11px] ${isSelected ? "text-surface-tertiary" : "text-muted"}`}>
+                      {[method.description, method.deliveryEstimate].filter(Boolean).join(" — ")}
+                    </span>
+                  </span>
                 </span>
-              ))
-              .with("prepaid", () => null)
-              .exhaustive()}
-          </span>
-          <span className="type-body text-accent shrink-0 font-semibold">
-            <ShippingAmount
-              amount={method.price}
-              paymentMode={method.paymentMode}
-            />
-          </span>
-        </RadioTile>
-      ))}
-    </RadioGroup>
+                <span className={`block text-xs font-black ${isSelected ? "text-secondary-foreground" : "text-primary"}`}>
+                  <CheckoutShippingCost amount={method.price} paymentMode={method.paymentMode} />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }

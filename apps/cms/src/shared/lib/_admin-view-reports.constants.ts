@@ -1,17 +1,6 @@
 import type { AdminView } from "./admin-view.util";
 
 export const reportViews: Record<string, AdminView> = {
-  notifications: {
-    form: [
-      { sidebar: ["type", "readAt", "createdAt"] },
-      "title",
-      "body",
-      "customer",
-      "order",
-      { technical: ["actionUrl", "routeKey", "eventKey", "metadata"] },
-    ],
-    list: { columns: ["title", "type", "customer", "readAt", "createdAt"] },
-  },
   "payment-events": {
     form: [{ sidebar: ["dispatchedAt", "tries"] }, "name", "invoice", "lastError", { technical: ["payload", "nextDispatchAt"] }],
     list: { columns: ["name", "invoice", "dispatchedAt", "tries"] },

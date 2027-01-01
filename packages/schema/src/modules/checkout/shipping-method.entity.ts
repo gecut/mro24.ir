@@ -1,10 +1,14 @@
 import { defineEntity, field } from "@nexload-sdk/payload-schema";
-import { IRAN_PROVINCES, PROVINCE_CODES, type ProvinceCode } from "@nexload-sdk/persian/geo";
 
-import { canonicalMoney, ltrTextField } from "../fields/index";
+import { addressBounds } from "../customers/index";
+import { canonicalMoney, cityListField, ltrTextField } from "../fields/index";
 
 // The carriers and payment modes a method declares; the order snapshot, the contracts and the lifecycle use the same tuples.
 export const shippingProviders = ["post", "tipax", "courier", "freight", "pickup", "other"] as const;
+
+// The shop offers only in-city courier and shop pickup; the full tuple above stays for older order snapshots and the
+// lifecycle rules. Staff can create only these two, and the seed holds only these two.
+export const offeredShippingProviders = ["courier", "pickup"] as const;
 
 export const shippingPaymentModes = ["prepaid", "pay-on-delivery"] as const;
 
@@ -22,8 +26,6 @@ export const shippingPaymentModeLabels = {
   "pay-on-delivery": "هنگام تحویل",
 } as const satisfies Record<(typeof shippingPaymentModes)[number], string>;
 
-const provinceLabels = Object.fromEntries(IRAN_PROVINCES.map((province) => [province.code, province.nameFa])) as Record<ProvinceCode, string>;
-
 // https:// at the start and the literal {code} exactly once.
 const trackingUrlTemplatePattern = /^https:\/\/(?!(?:.*\{code\}){2})\S*\{code\}\S*$/u;
 
@@ -36,6 +38,14 @@ export function trackingUrlTemplateField (options: { description?: string } = {}
     pattern: trackingUrlTemplatePattern,
     patternMessage: "لینک باید با \u200Ehttps://\u200E شروع شود و یک بار {code} داشته باشد.",
   });
+}
+
+/** A courier without rings goes by the names of places; one with rings by the point of the address. */
+function hasNoRings (_data: unknown, siblingData: Partial<Record<string, unknown>>): boolean {
+  const { courierZones, provider } = siblingData as { courierZones?: { rings?: unknown } | null; provider?: unknown };
+  const rings = courierZones?.rings;
+
+  return provider !== "pickup" && !(Array.isArray(rings) ? rings.length > 0 : Boolean(rings));
 }
 
 const maximumBelowMinimumMessage = "«حداکثر مبلغ سفارش» باید از «حداقل مبلغ سفارش» بیشتر باشد.";
@@ -54,7 +64,7 @@ export const shippingMethodEntity = defineEntity({
   fields: {
     code: field.text({
       lowercase: true,
-      payload: { index: true, label: "کد داخلی", unique: true, admin: { description: "یک نام کوتاه انگلیسی و غیرتکراری؛ مثلاً post.", }, },
+      payload: { index: true, label: "کد داخلی", unique: true, admin: { description: "یک نام کوتاه انگلیسی و غیرتکراری؛ مثلاً courier.", }, },
       required: true,
       trim: true,
     }),
@@ -64,11 +74,11 @@ export const shippingMethodEntity = defineEntity({
       trim: true,
     }),
     provider: field.select({
-      defaultValue: "other",
-      labels: shippingProviderLabels,
+      defaultValue: "courier",
+      labels: { courier: shippingProviderLabels.courier, pickup: shippingProviderLabels.pickup },
       payload: { label: "شرکت ارسال", },
       required: true,
-      values: shippingProviders,
+      values: offeredShippingProviders,
     }),
     description: field.textarea({
       maxLength: 300,
@@ -89,18 +99,59 @@ export const shippingMethodEntity = defineEntity({
     trackingUrlTemplate: trackingUrlTemplateField({
       description: "لینک سایت شرکت ارسال را وارد کنید و به جای کد رهگیری، {code} بگذارید.",
     }),
-    provinces: field.select({
-      defaultValue: [],
-      hasMany: true,
-      labels: provinceLabels,
-      payload: {
-        label: "استان‌های زیر پوشش",
-        admin: { description: "خالی یعنی همه استان‌ها.", },
+    // A courier with rings ignores the list, and a pickup needs no area: the form shows it only while it counts.
+    cities: cityListField({
+      admin: {
+        condition: hasNoRings,
+        description: "بعد از نام هر شهر Enter بزنید. تا وقتی حلقه‌ای نساخته‌اید، پیک فقط به این شهرها می‌رود.",
       },
-      values: PROVINCE_CODES,
+      label: "شهرهای زیر پوشش",
+      maxLength: addressBounds.city.maxLength,
+    }),
+    courierZones: field.group({
+      nullable: true,
+      payload: {
+        label: "محدوده‌های پیک",
+        admin: {
+          condition: (_data, siblingData) => siblingData.provider === "courier",
+          description: "عرض و طول جغرافیایی فروشگاه را بنویسید و برای هر حلقه، شعاع و هزینه‌ی ارسال را. مشتری هزینه‌ی حلقه‌ای را می‌پردازد که نقطه‌ی نشانی‌اش داخل آن است.",
+        },
+      },
+      fields: {
+        originLat: field.number({
+          ...addressBounds.lat,
+          nullable: true,
+          payload: { label: "عرض جغرافیایی فروشگاه", },
+        }),
+        originLng: field.number({
+          ...addressBounds.lng,
+          nullable: true,
+          payload: { label: "طول جغرافیایی فروشگاه", },
+        }),
+        rings: field.array({
+          maxRows: 12,
+          nullable: true,
+          payload: {
+            label: "حلقه‌ها",
+            labels: { plural: "حلقه‌ها", singular: "حلقه", },
+            admin: { description: "از کوچک‌ترین شعاع شروع کنید. نقطه در کوچک‌ترین حلقه‌ای که آن را می‌پوشاند قیمت می‌خورد.", },
+          },
+          fields: {
+            radiusKm: field.number({
+              maximum: 200,
+              minimum: 0.1,
+              payload: { label: "شعاع (کیلومتر)", admin: { description: "فاصله از فروشگاه تا لبه‌ی این حلقه.", }, },
+              required: true,
+            }),
+            feeAmount: canonicalMoney("feeAmount", {
+              overrides: { admin: { description: "هزینه‌ی ارسال برای نشانی‌های داخل این حلقه.", }, label: "هزینه ارسال این حلقه", },
+            }),
+          },
+        }),
+      },
     }),
     price: canonicalMoney(
-      "price", { overrides: { label: "هزینه ارسال", admin: { description: "مبلغی که مشتری برای ارسال می‌پردازد.", }, }, }
+      "price", { overrides: { label: "هزینه ارسال", admin: { description: "مبلغی که مشتری برای ارسال می‌پردازد. اگر پیک حلقه داشته باشد، هزینه حلقه جای آن را می‌گیرد.", }, }, }
     ),
     freeAbove: canonicalMoney(
       "freeAbove", {

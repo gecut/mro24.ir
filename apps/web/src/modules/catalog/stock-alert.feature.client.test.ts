@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { refusal, runFeature } from "@test/run-feature";
 
-import { signedInEvent } from "@/shared/lib";
+import { signedInEvent, type ToastMessage } from "@/shared/lib";
 
 import type * as StockAlertFeature from "./stock-alert.feature.client";
 
@@ -31,9 +31,9 @@ async function openTab() {
 
 async function run(answers: Record<string, unknown>, cookie = member) {
   const { signIn, useStockAlert } = await openTab();
-  const told: string[] = [];
+  const told: ToastMessage[] = [];
   const page = await runFeature(
-    () => useStockAlert(13, { onInStock: () => void told.push("in-stock"), onOfferGone: () => void told.push("offer-gone") }),
+    () => useStockAlert(13, { tell: (message) => void told.push(message) }),
     { answers: { "GET /auth/me": me, ...answers }, cookie },
   );
   const asked = () => page.calls.map(({ method, path }) => `${method} ${path}`).filter((call) => call !== "GET /auth/me");
@@ -41,24 +41,25 @@ async function run(answers: Record<string, unknown>, cookie = member) {
   return { asked, page, signIn, told };
 }
 
+const off = { "GET /stock-alerts": { variantIds: [] } };
+
 test("a member asks for the message and takes the request back with the same button", async () => {
-  const { asked, page } = await run({
+  const { asked, page, told } = await run({
+    ...off,
     "DELETE /stock-alerts/13": { variantIds: [] },
-    "GET /stock-alerts": { variantIds: [] },
     "POST /stock-alerts": { variantIds: [13] },
   });
 
-  assert.equal(page.now.view, "idle");
+  assert.equal(page.now.isOn, false);
   await page.act(({ press }) => press());
-  assert.equal(page.now.view, "waiting");
-  assert.equal(page.now.explanation, "درخواست شما ثبت است؛ با موجود شدن، پیامک می‌فرستیم. این درخواست، کالا را برای شما رزرو نمی‌کند.");
-  // The line under the button tells that the request is there, so no message repeats it.
-  assert.equal(page.now.notice, null);
+  assert.equal(page.now.isOn, true);
   await page.act(({ press }) => press());
 
-  assert.equal(page.now.view, "idle");
-  assert.deepEqual(page.now.notice, { text: "درخواست شما لغو شد.", tone: "success" });
-  assert.equal(page.now.isPending, false);
+  assert.equal(page.now.isOn, false);
+  assert.deepEqual(told, [
+    { description: "به‌محض موجود شدن کالا به شما اطلاع می‌دهیم.", title: "اطلاع‌رسانی موجودی فعال شد", tone: "success" },
+    { title: "اطلاع‌رسانی موجودی غیرفعال شد", tone: "info" },
+  ]);
   assert.deepEqual(asked(), ["GET /stock-alerts", "POST /stock-alerts", "DELETE /stock-alerts/13"]);
   assert.deepEqual(page.calls.find(({ method }) => method === "POST")?.body, { variantId: 13 });
   await page.close();
@@ -66,7 +67,7 @@ test("a member asks for the message and takes the request back with the same but
 
 test("a guest is asked to sign in, and the request is sent after that", async () => {
   let variantIds: number[] = [];
-  const { asked, page, signIn } = await run({
+  const { asked, page, signIn, told } = await run({
     "GET /stock-alerts": () => ({ variantIds }),
     "POST /stock-alerts": () => {
       variantIds = [13];
@@ -76,45 +77,42 @@ test("a guest is asked to sign in, and the request is sent after that", async ()
   }, "");
 
   await page.act(({ press }) => press());
-  assert.deepEqual(page.gates.map(({ reason }) => reason), ["stock-alert"]);
-  assert.deepEqual(page.calls, []);
-  assert.equal(page.now.isPending, false);
+  assert.deepEqual(page.gates.map(({ reason }) => reason), ["برای فعال‌سازی اطلاع‌رسانی موجودی کالا، لطفاً وارد حساب کاربری خود شوید."]);
+  assert.deepEqual([page.calls, told.map(({ title }) => title)], [[], ["ورود به حساب کاربری لازم است"]]);
   document.cookie = member;
   await page.act(() => {
     signIn();
-    page.gates[0]?.onSignedIn();
+    page.gates[0]?.onSignedIn?.();
   });
 
-  assert.equal(page.now.view, "waiting");
+  assert.equal(page.now.isOn, true);
   assert.equal(asked().filter((call) => call === "POST /stock-alerts").length, 1);
   assert.equal(page.gates.length, 1);
   await page.close();
 });
 
-test("a model that came back meanwhile is told, so the page can show the purchase", async () => {
-  const { page, told } = await run({ "GET /stock-alerts": { variantIds: [] }, "POST /stock-alerts": conflict("in-stock") });
+test("a refusal says why: the product came back, or the shop sends no messages now", async () => {
+  for (const [reason, text] of [
+    ["in-stock", "این مدل همین حالا موجود است و می‌توانید آن را بخرید. صفحه را دوباره باز کنید."],
+    ["not-offered", "فعلاً نمی‌توانیم با پیامک خبر بدهیم، پس درخواستی ثبت نشد."],
+  ] as const) {
+    const { page, told } = await run({ ...off, "POST /stock-alerts": conflict(reason) });
 
-  await page.act(({ press }) => press());
+    await page.act(({ press }) => press());
 
-  assert.deepEqual(told, ["in-stock"]);
-  assert.deepEqual(page.now.notice, {
-    text: "این مدل همین حالا موجود است و می‌توانید آن را بخرید. اگر دکمه خرید را نمی‌بینید، صفحه را دوباره باز کنید.",
-    tone: "warning",
-  });
-  await page.close();
+    assert.deepEqual([page.now.isOn, told], [false, [{ title: text, tone: "warning" }]]);
+    await page.close();
+  }
 });
 
-test("when the shop stopped sending messages the offer goes away for good", async () => {
-  const { page, told } = await run({ "GET /stock-alerts": { variantIds: [] }, "POST /stock-alerts": conflict("not-offered") });
+test("a shop that said no is not asked again", async () => {
+  const { page, told } = await run({ ...off, "POST /stock-alerts": conflict("not-offered") });
 
   await page.act(({ press }) => press());
-  assert.equal(page.now.view, "not-offered");
-  assert.equal(page.now.explanation, "فعلاً نمی‌توانیم با پیامک خبر بدهیم، پس درخواستی ثبت نشد.");
-  assert.deepEqual(told, ["offer-gone"]);
-  assert.equal(page.now.notice, null);
   await page.act(({ press }) => press());
 
   assert.equal(page.calls.filter(({ method }) => method === "POST").length, 1);
+  assert.equal(told.length, 2);
   await page.close();
 });
 
@@ -124,27 +122,22 @@ test("an unknown list is not «no request»: the press reads it again", async ()
     "GET /stock-alerts": () => (isDown ? refusal(503, "SERVICE_UNAVAILABLE", "در دسترس نیست.") : { variantIds: [13] }),
   });
 
-  assert.equal(page.now.view, "failed");
+  assert.equal(page.now.isOn, false);
   isDown = false;
   await page.act(({ press }) => press());
 
-  assert.equal(page.now.view, "waiting");
+  assert.equal(page.now.isOn, true);
   assert.deepEqual(asked(), ["GET /stock-alerts", "GET /stock-alerts"]);
   await page.close();
 });
 
 test("a request that failed says so and can be pressed again", async () => {
-  const { page, told } = await run({
-    "GET /stock-alerts": { variantIds: [] },
-    "POST /stock-alerts": refusal(503, "SERVICE_UNAVAILABLE", "بعداً دوباره امتحان کنید."),
-  });
+  const { page, told } = await run({ ...off, "POST /stock-alerts": refusal(503, "SERVICE_UNAVAILABLE", "بعداً دوباره امتحان کنید.") });
 
   await page.act(({ press }) => press());
+  await page.act(({ press }) => press());
 
-  assert.deepEqual(page.now.notice, { text: "بعداً دوباره امتحان کنید.", tone: "danger" });
-  assert.equal(page.now.view, "idle");
-  assert.equal(page.now.isPending, false);
-  assert.deepEqual(told, []);
+  assert.deepEqual([page.now.isOn, told], [false, Array(2).fill({ title: "بعداً دوباره امتحان کنید.", tone: "danger" })]);
   await page.close();
 });
 
@@ -152,12 +145,10 @@ test("the button waits until the requests of the visitor are known", async () =>
   let answer: (list: unknown) => void = () => undefined;
   const { asked, page } = await run({ "GET /stock-alerts": () => new Promise((resolve) => (answer = resolve)) });
 
-  assert.equal(page.now.view, "checking");
-  assert.equal(page.now.isPending, true);
   await page.act(({ press }) => press());
   assert.deepEqual(asked(), ["GET /stock-alerts"]);
-  await page.act(() => answer({ variantIds: [] }));
+  await page.act(() => answer({ variantIds: [13] }));
 
-  assert.equal(page.now.isPending, false);
+  assert.equal(page.now.isOn, true);
   await page.close();
 });

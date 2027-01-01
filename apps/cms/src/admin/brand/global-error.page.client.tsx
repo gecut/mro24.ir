@@ -8,17 +8,17 @@ const styles = `
   :root { color-scheme: light; }
   body {
     display: grid; min-height: 100vh; margin: 0; place-items: center;
-    background: #ffffff; color: #202638;
+    background: #ffffff; color: #111111;
     font-family: Vazirmatn, Tahoma, system-ui, sans-serif; line-height: 1.8;
   }
-  main { max-width: 440px; margin: 16px; padding: 32px; border-radius: 14px; background: #f0f3f8; text-align: center; }
+  main { max-width: 440px; margin: 16px; padding: 32px; border-radius: 16px; background: #f7f7f8; text-align: center; }
   h1 { margin: 0 0 8px; font-size: 20px; }
   p { margin: 0 0 24px; font-size: 15px; }
   button {
     min-height: 44px; padding: 0 24px; border: 0; border-radius: 10px;
-    background: #001b65; color: #ffffff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+    background: #0c7e52; color: #ffffff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
   }
-  button:focus-visible { outline: 2px solid #001b65; outline-offset: 2px; }
+  button:focus-visible { outline: 2px solid #0c7e52; outline-offset: 2px; }
 `;
 
 /** Loads the page again from the server: a new try of React alone would keep what is broken in the browser. */

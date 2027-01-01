@@ -2,12 +2,12 @@
 
 import type { ReactNode } from "react";
 
+import { Toast } from "@heroui/react";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { RouterProvider } from "react-aria-components";
 
 import { AccountGateProvider } from "@/modules/auth/client";
-import { DeferredCartDrawer } from "@/modules/carts";
 import { CartProvider } from "@/modules/carts/features";
 import { useSessionChange } from "@/shared/lib/client";
 import { OverlayProvider, PersianLocaleProvider } from "@/shared/ui";
@@ -27,13 +27,10 @@ export function StorefrontProviders({ children }: StorefrontProvidersProps) {
   return (
     <RouterProvider navigate={router.push} useHref={(href) => href}>
       <PersianLocaleProvider>
+        <Toast.Provider maxVisibleToasts={3} placement="top" />
         <OverlayProvider>
-          {/* The account gate sits outside the cart, so the cart drawer can open it for a guest's checkout. */}
           <AccountGateProvider>
-            <CartProvider>
-              {children}
-              <DeferredCartDrawer />
-            </CartProvider>
+            <CartProvider>{children}</CartProvider>
           </AccountGateProvider>
         </OverlayProvider>
       </PersianLocaleProvider>

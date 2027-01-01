@@ -1,8 +1,14 @@
 import type { NextConfig } from "next";
 
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 const isProd = process.env.NODE_ENV === "production";
+
+/** The licensed font stands outside the repository; without all of its files the free one takes its place. */
+const hasShopFont = ["regular", "bold", "extrabold", "black"].every((weight) =>
+  existsSync(path.resolve(process.cwd(), `src/styles/fonts/peyda-${weight}.woff2`)),
+);
 
 /**
  * The directives that need no list of hosts. There is no `script-src`: Next.js writes inline scripts into the prerendered
@@ -10,15 +16,12 @@ const isProd = process.env.NODE_ENV === "production";
  */
 const contentPolicy = "base-uri 'self'; form-action 'self'; object-src 'none'";
 
-/** One segment that is neither a page of one visitor nor a file. */
-const contentSlug = ":slug((?!(?:auth|cart|checkout|profile)$)[^./]+)";
-
 /** The routes whose pages are stored complete, for everybody the same. */
 const storedPages = [
-  "/", `/${contentSlug}`,
-  "/shop/:slug((?!results$)[^/]+)", "/shop/page/:page", "/shop/c/:slug", "/shop/c/:slug/page/:page",
-  "/blogs/:slug((?!results$)[^/]+)", "/blogs/page/:page",
-  "/auth", "/auth/:form",
+  "/", "/contact", "/privacy", "/terms",
+  "/shop", "/shop/:slug((?!results$)[^/]+)", "/shop/page/:page", "/shop/c/:slug", "/shop/c/:slug/page/:page",
+  "/blogs", "/blogs/:slug",
+  "/auth",
 ];
 
 type Redirect = Awaited<ReturnType<NonNullable<NextConfig["redirects"]>>>[number];
@@ -57,6 +60,7 @@ const nextConfig: NextConfig = {
     pagesBufferLength: 2,
   },
   turbopack: {
+    resolveAlias: hasShopFont ? { "@shop-font": "./src/modules/site-chrome/_peyda-font.constants.ts" } : {},
     root: path.resolve(process.cwd(), "../.."),
   },
   cacheComponents: true,
@@ -98,7 +102,7 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: [
           { key: "Content-Security-Policy", value: contentPolicy },
-          { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=()" },
+          { key: "Permissions-Policy", value: "camera=(), geolocation=(self), microphone=()" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Content-Type-Options", value: "nosniff" },
         ],
@@ -128,7 +132,6 @@ const nextConfig: NextConfig = {
         "/favicon.ico", "/icon.svg", "/apple-touch-icon.png", "/brand/:path*",
         "/icon-192.png", "/icon-192-maskable.png", "/icon-512.png",
         "/icon-512-maskable.png", "/manifest.webmanifest",
-        "/gecut-typography.webp",
       ].map((source) => ({ source, headers: [{ key: "Cache-Control", value: stable }] })),
     ];
   },
@@ -136,8 +139,7 @@ const nextConfig: NextConfig = {
     return [
       ...formerQueries("/shop", "/shop/results", shopFilters),
       ...formerQueries("/shop/c/:category", "/shop/results?category=:category", shopFilters),
-      ...formerQueries("/blogs", "/blogs/results", ["category", "q"]),
-      ...["/shop", "/shop/c/:category", "/blogs"].map(formerPages),
+      ...["/shop", "/shop/c/:category"].map(formerPages),
       {
         source: "/product/:slug*",
         destination: "/shop/:slug*",

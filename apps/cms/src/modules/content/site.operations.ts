@@ -11,10 +11,9 @@ import { relationId } from "@/shared/lib";
 import { listPublishedArticles } from "./_article-listing.service";
 import { articleCategoryProjection, articleDetailProjection } from "./_article.mapper";
 import { getLanding } from "./_landing.operations";
-import { readContactChannels } from "./contact-channels.service";
+import { readContactInfo } from "./contact-info.service";
 import { readLegalPages } from "./legal-pages.service";
 import { isEmptyRichText } from "./managed-global.service";
-import { readNavigation } from "./navigation.service";
 
 type ContentHandlers = CMSOperationHandlers<typeof cmsOperations>["content"];
 
@@ -28,11 +27,6 @@ function trustBadges(trust: StoreSettings["trust"],) {
     enamad: trustBadge(trust.enamadId, trust.enamadCode,),
     samandehi: trustBadge(trust.samandehiId, trust.samandehiCode,),
   };
-}
-
-// One entry per non-empty line, trimmed; null reads as no lines.
-function textLines(text: string | null,): string[] {
-  return (text ?? "").split(/\r?\n/u,).map((line,) => line.trim(),).filter((line,) => line !== "",);
 }
 
 export const contentHandlers: ContentHandlers = {
@@ -76,35 +70,8 @@ export const contentHandlers: ContentHandlers = {
     };
   },
 
-  async getPage({ errors, input, req, }) {
-    const result = await req.payload.find({
-      collection: "pages",
-      depth: 0,
-      limit: 1,
-      overrideAccess: false,
-      req,
-      where: {
-        and: [
-          { slug: { equals: input.slug, }, },
-          { _status: { equals: "published", }, }
-        ],
-      },
-    });
-    const page = result.docs[0];
-
-    if (!page) throw errors.NOT_FOUND();
-
-    return {
-      content: page.content,
-      seoDescription: page.seoDescription ?? null,
-      seoTitle: page.seoTitle ?? null,
-      slug: page.slug,
-      title: page.title,
-    };
-  },
-
   async getSiteChrome({ req, }) {
-    const [categories, navigation, pages, settings, channels] = await Promise.all([
+    const [categories, pages, settings, contactInfo] = await Promise.all([
       req.payload.find({
         collection: "categories",
         depth: 1,
@@ -114,10 +81,9 @@ export const contentHandlers: ContentHandlers = {
         sort: ["sortOrder", "title"],
         where: { active: { equals: true, }, },
       },),
-      readNavigation(req,),
       readLegalPages(req,),
       readStoreSettings(req,),
-      readContactChannels(req,),
+      readContactInfo(req,),
     ],);
 
     return {
@@ -128,16 +94,10 @@ export const contentHandlers: ContentHandlers = {
         slug,
         title,
       }),),
-      bannerText: channels.bannerText,
-      contactChannels: channels.channels,
+      contactInfo,
       legalLinks: legalPageKeys
         .filter((key,) => !isEmptyRichText(pages[key].content,),)
         .map((key,) => ({ key, title: pages[key].title, }),),
-      navigation,
-      productPage: {
-        careGuide: textLines(settings.productPage.careGuide,),
-        purchaseNotes: textLines(settings.productPage.purchaseNotes,),
-      },
       storeName: settings.storeName,
       trust: trustBadges(settings.trust,),
     };

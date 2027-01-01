@@ -12,7 +12,7 @@ This document is the compact cross-domain map for an LLM. Field-level truth rema
 
 ## Product and repository
 
-This repository is a template, not a shop: a neutral Persian/RTL shop that nobody buys from. A shop is a copy with its own remote. What every shop needs belongs here; what one shop needs belongs in its copy. A new shop starts with a copy; its name, colours, logo, pictures and texts change in the places that [NEW-SHOP.md](../operations/NEW-SHOP.md) lists. The repository is a pnpm/Turborepo workspace with three apps and shared packages:
+This repository is the shop «مستر اُ», an online hypermarket with one vendor: about 5,900 products of a warehouse, sold in Persian with prices in Toman. It is a copy of the Nexload Commerce Kit with its own remote. The name, colours, logo, pictures and texts stand in the places that [NEW-SHOP.md](../operations/NEW-SHOP.md) lists. The repository is a pnpm/Turborepo workspace with three apps and shared packages:
 
 | Area | Responsibility | Source of truth |
 | --- | --- | --- |
@@ -58,8 +58,8 @@ Canonical entities are defined under `packages/schema/src` and materialized by P
 - **Orders:** `Order`, `OrderItem`, and `OrderEvent`. Orders snapshot customer, address, shipping, discount, product, quantity, unit price, and pricing tier data. Current statuses are `pending-payment`, `paid`, `processing`, `shipped`, `delivered`, `cancelled`, `expired`.
 - **Payments:** one `Payment` belongs to one `Order` (`targetType: "order"`, `purpose: "full"`) and tracks amount, paid/refunded amounts and status. The SDK collections `payment-invoices`, `payment-attempts` and `payment-verifications` provide provider attempts and verification evidence, `payment-settlements` books each captured attempt once, and `order-refunds` holds the refunds that an admin pays by bank transfer.
 - **Returns:** `OrderReturn` (`pending | approved | rejected | closed`) asks to send back a quantity of one order line, with private `ReturnPhoto` files. The rules are in `commerce-policy.returns`.
-- **Customer features:** `Address`, `WishlistItem`, `StockAlert` (one row per customer and variant), `Review`, and `Notification` records. Reviews submitted by authenticated customers require moderation; public reads expose approved reviews only.
-- **Content/inquiries:** `Article`, `ArticleCategory`, `Page`, `Faq`, `Navigation`, `StoreSettings`, `HomePage` and `Inquiry` (`contact | supplier`). `HomePage` holds the order, variant and visibility of a closed list of sections and the banner photo; the texts and the look of the sections are code. The supplier/cooperation flow is implemented as an inquiry.
+- **Customer features:** `Address`, `WishlistItem`, `StockAlert` (one row per customer and variant) and `Review`. A review comes from an order or from the form of the home page; staff approve it, and public reads give approved ones only.
+- **Content/inquiries:** `Article`, `ArticleCategory`, `Faq` and `Inquiry`, and the globals `home-page` (slides), `contact-info`, `legal-pages` and `store-settings`.
 - **Integration:** `OutboxEvent` drives the notification projector job. The projector queues SMS in the SDK `sms-messages` collection; `apps/api` sends them through its queue worker (see `docs/operations/SMS.md`). Cache invalidation does not use the outbox.
 
 ## Implemented flows
@@ -70,7 +70,7 @@ Canonical entities are defined under `packages/schema/src` and materialized by P
 
 ### Cart, checkout and order
 
-The browser calls API cart commands; CMS owns the cart and computes tier pricing. Checkout first previews shipping/discount/final amount, then `POST /checkout/orders` uses an idempotency key and the total that the customer saw (`expectedTotal`), and creates a `pending-payment` order with snapshots and a payment deadline. A total that is no longer true, or a discount code or shipping method that no longer fits, answers `PRICE_CHANGED`, and the checkout shows the new amount. Cart/checkout reject unpublished products, inactive variants and insufficient/current stock. Payment expiry releases stock through the CMS expiry job. Customer order commands are `list`, `detail`, `receipt` (the printable page) and `cancel`; a shipped or delivered order can also take return requests; staff transitions the paid order sequentially through processing, shipped and delivered.
+The browser calls API cart commands; CMS owns the cart and computes tier pricing. Checkout first previews shipping/discount/final amount, then `POST /checkout/orders` uses an idempotency key and the total that the customer saw (`expectedTotal`), and creates a `pending-payment` order with snapshots and a payment deadline. A total that is no longer true, or a discount code or shipping method that no longer fits, answers `PRICE_CHANGED`, and the checkout shows the new amount. Cart/checkout reject unpublished products, inactive variants and insufficient/current stock. Payment expiry releases stock through the CMS expiry job. Customer order commands are `list`, `detail` and `cancel`; a shipped or delivered order can also take return requests; staff transitions the paid order sequentially through processing, shipped and delivered.
 
 ### Payment
 
@@ -78,15 +78,15 @@ The browser calls API cart commands; CMS owns the cart and computes tier pricing
 
 ### Authentication and customer access
 
-API routes include OTP request/verify, password login/reset, session introspection and sign-out. OTP uses a challenge token and six-digit code; customer phone is normalized to `+989XXXXXXXXX`. A signed-in customer changes the phone or the password after a proof of identity, and every other session ends. Profile completion collects first and last name. Personalized reads and mutations require the API session; CMS re-checks customer ownership through customer assertions. Profile routes expose account overview, addresses, orders, notifications and wishlist.
+API routes include OTP request/verify, password login/reset, session introspection and sign-out. OTP uses a challenge token and six-digit code; customer phone is normalized to `+989XXXXXXXXX`. A signed-in customer changes the phone or the password after a proof of identity, and every other session ends. Profile completion collects first and last name. Personalized reads and mutations require the API session; CMS re-checks customer ownership through customer assertions. Profile routes expose account overview, addresses, orders and wishlist.
 
-### Reviews and notifications
+### Reviews
 
-An authenticated customer may submit a review only for a qualifying paid/processing/shipped/delivered order item. The review starts pending moderation; CMS staff approve or reject it with two buttons on the review page (`reviews.moderate`), which store who decided and when. Public review listing returns approved records. Order transitions and return decisions project in-site notifications; SMS delivery is an asynchronous job and is not a synchronous guarantee of order-state change.
+A customer reviews an order of their own, and anybody may review the shop on the home page (5 per hour and client). The review of an order also shows on the pages of its products. A review starts pending moderation; CMS staff approve or reject it with two buttons on the review page (`reviews.moderate`), which store who decided and when. Public review listing returns approved records. The storefront has no list of notifications. SMS delivery is an asynchronous job and is not a synchronous guarantee of order-state change.
 
 ## Frontend routes and content
 
-Storefront routes are under `apps/web/src/app/(storefront)`: landing `/`, the listings `/shop`, `/shop/page/[page]`, `/shop/c/[slug]`, `/shop/c/[slug]/page/[page]` and `/shop/results` for every filtered or searched view, product `/shop/[slug]`, the magazine `/blogs` with the same split, cart, checkout, payment result, auth, profile, `/preview/home` for the preview of the panel, about, contact, cooperation, the legal pages, and `/[slug]` for the pages of the CMS. Which of them are stored, and how, is in [STOREFRONT-PERFORMANCE.md](./STOREFRONT-PERFORMANCE.md). The receipt `/profile/orders/[id]/receipt` has its own route group `(print)` without header and footer. Shop filter state lives in the URL and supports desktop sidebar filters plus compact mobile controls. `apps/web/src/modules` owns feature UI; `src/shared` owns layout, API client, formatting and reusable UI. The site is Persian/RTL and uses HeroUI 3 with Solar Icons and the font Vazirmatn.
+Storefront routes are under `apps/web/src/app/(storefront)`: landing `/`, the listings `/shop`, `/shop/page/[page]`, `/shop/c/[slug]`, `/shop/c/[slug]/page/[page]` and `/shop/results` for every filtered or searched view, product `/shop/[slug]`, the articles `/blogs` and `/blogs/[slug]`, cart, checkout, payment result, auth, profile, `/preview/home` for the preview of the panel, contact and the legal pages `/terms` and `/privacy`. Which of them are stored, and how, is in [STOREFRONT-PERFORMANCE.md](./STOREFRONT-PERFORMANCE.md). The account is the one page `/profile`; its tab and an order stand in the query (`?tab=orders&order=<id>`). Shop filter state lives in the URL and supports desktop sidebar filters plus compact mobile controls. `apps/web/src/modules` owns feature UI; `src/shared` owns layout, API client, formatting and reusable UI. The site is Persian/RTL and uses HeroUI 3 with Solar Icons and the font Peyda, or Vazirmatn when its files are missing ([why](../../apps/web/src/styles/fonts/README.md)).
 
 CMS content is exposed through server-side CMS operations and cached storefront reads. Payload Admin is staff-authenticated and localized to Persian; collection access is separate from public read access.
 

@@ -7,7 +7,9 @@ import {
   normalizeSuggestionQuery,
   type ProductCard,
   reduceSuggestions,
+  shownResults,
   SUGGESTION_LIFETIME_MS,
+  type SuggestionState,
 } from "./_suggestions.util";
 
 const item = (id: number) => ({ id, title: `p${id}` }) as unknown as ProductCard;
@@ -16,9 +18,20 @@ test("blank, punctuation-only and emoji-only queries normalize to null", () => {
   for (const raw of ["   ", "؟؟", "😀😀", "!!"]) assert.equal(normalizeSuggestionQuery(raw), null);
 });
 
-test("a single character normalizes to null", () => {
-  assert.equal(normalizeSuggestionQuery("ک"), null);
-  assert.equal(normalizeSuggestionQuery(" ک "), null);
+test("a single letter is a search", () => {
+  assert.equal(normalizeSuggestionQuery("ک"), "ک");
+  assert.equal(normalizeSuggestionQuery(" ک "), "ک");
+});
+
+test("the list shows the answer, and the one of before while the next is slow", () => {
+  assert.deepEqual(shownResults({ items: [item(1)], query: "یک", status: "ready", total: 9 }), { items: [item(1)], query: "یک", total: 9 });
+  assert.deepEqual(shownResults({ query: "یک", status: "empty" }), { items: [], query: "یک", total: 0 });
+  assert.deepEqual(shownResults({ previous: [item(1)], previousQuery: "یک", previousTotal: 9, status: "loading" }), { items: [item(1)], query: "یک", total: 9 });
+  for (const state of [
+    { status: "idle" },
+    { query: "یک", status: "error" },
+    { previous: [], previousQuery: null, previousTotal: 0, status: "loading" },
+  ] as const) assert.equal(shownResults({ ...state } as SuggestionState), null);
 });
 
 test("a 250-character query is clamped to 200", () => {

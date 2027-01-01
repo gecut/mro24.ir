@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { CartProvider } from "@/modules/carts/features";
-import { radioInputs } from "@/shared/lib";
 import { OverlayProvider } from "@/shared/ui";
 
 import type { CheckoutState } from "./_state.types";
@@ -22,12 +22,12 @@ function state(options: {
   shippingMethodId: string;
 }): CheckoutState {
   const address = {
+    addressLine: "خیابان یک",
     city: "تهران",
-    fullAddress: "خیابان یک",
     id: 11,
+    isDefault: true,
     label: "خانه",
-    province: "تهران",
-    receiverName: "علی",
+    position: null,
   };
 
   return {
@@ -54,6 +54,8 @@ function state(options: {
       })),
       discountAmount: 0,
       finalAmount: 1_000_000 + options.shippingAmount,
+      needsAddressPoint: false,
+      selectedShippingMethodId: options.shippingMethodId === "" ? null : Number(options.shippingMethodId),
       shippingAmount: options.shippingAmount,
       subtotal: 1_000_000,
       taxAmount: 0,
@@ -65,98 +67,77 @@ function state(options: {
   } as unknown as CheckoutState;
 }
 
-function render(initial: CheckoutState): string {
+const customer = { id: "3", name: "علی رضایی", phone: "+989121234567" };
+
+function render(initial: CheckoutState, of: ComponentProps<typeof CheckoutPanel>["customer"] = customer): string {
   return renderToStaticMarkup(
     <OverlayProvider>
       <CartProvider>
-        <CheckoutPanel initial={initial} legalLinks={[]} />
+        <CheckoutPanel customer={of} initial={initial} mapKey={null} />
       </CartProvider>
     </OverlayProvider>,
   );
 }
 
-function payButton(html: string): string {
-  const button = [
-    ...html.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g),
-  ].find((found) => (found[2] ?? "").includes("پرداخت"));
+const unreachable = state({ methods: [], shippingAmount: 0, shippingMethodId: "" });
+const prepaid = state({ methods: [{ id: 31, paymentMode: "prepaid", price: 80_000 }], shippingAmount: 80_000, shippingMethodId: "31" });
 
-  assert.ok(button, "the pay button renders");
+test("the first step shows the receiver, the chosen address, the courier and the summary", () => {
+  const html = render(prepaid);
 
-  return button[1] ?? "";
-}
-
-test("no shipping method for the address keeps the address picker and disables pay", () => {
-  const html = render(state({ methods: [], shippingAmount: 0, shippingMethodId: "" }));
-
-  assert.ok(radioInputs(html).some((input) => input.includes('value="11"')));
-  assert.ok(html.includes("روش ارسال فعالی وجود ندارد"));
-  assert.match(payButton(html), /disabled/);
+  for (const text of ["اطلاعات کاربر", "علی رضایی", "انتخاب یا ثبت آدرس", "خانه — تهران", "انتخاب روش ارسال", "توضیحات اضافه سفارش", "خلاصه سفارش", "ادامه به مرحله پرداخت"]) {
+    assert.ok(html.includes(text), text);
+  }
+  assert.equal([...html.matchAll(/aria-pressed="true"/g)].length, 2);
+  assert.ok(!html.includes("پرداخت و ثبت سفارش"));
 });
 
-test("a selected shipping method enables pay", () => {
-  const html = render(
-    state({
-      methods: [{ id: 31, paymentMode: "prepaid", price: 80_000 }],
-      shippingAmount: 80_000,
-      shippingMethodId: "31",
-    }),
-  );
+test("a member without a name gets a field for it", () => {
+  const field = /name="checkout-recipient-name"/;
 
-  assert.doesNotMatch(payButton(html), /disabled/);
+  assert.match(render(prepaid, { ...customer, name: null }), field);
+  assert.doesNotMatch(render(prepaid), field);
 });
 
-test("a pay-on-delivery method shows the delivery payment note in the summary, not free", () => {
-  const html = render(
-    state({
-      methods: [{ id: 32, paymentMode: "pay-on-delivery", price: 80_000 }],
-      shippingAmount: 0,
-      shippingMethodId: "32",
-    }),
-  );
+test("no courier for the address is said in the place of the ways of sending, and the cost is not called free", () => {
+  const html = render(unreachable);
 
-  assert.ok(html.includes('<dd class="font-semibold">پرداخت هنگام تحویل</dd>'));
+  assert.ok(html.includes("به این آدرس ارسال نداریم؛ آدرس دیگری انتخاب کنید."));
   assert.ok(!html.includes("رایگان"));
 });
 
-test("the main column can shrink below a long product title so both columns fill the row", () => {
-  const html = render(state({ methods: [], shippingAmount: 0, shippingMethodId: "" }));
-  const mainColumn = /^<div class="[^"]*"><div class="([^"]*)"/.exec(html)?.[1] ?? "";
+test("a cost that is paid at the door is not called free", () => {
+  const html = render(state({ methods: [{ id: 32, paymentMode: "pay-on-delivery", price: 80_000 }], shippingAmount: 0, shippingMethodId: "32" }));
 
-  assert.match(mainColumn, /\bmin-w-0\b/);
-  assert.match(mainColumn, /\bgrid-cols-1\b/);
+  assert.equal([...html.matchAll(/پرداخت هنگام تحویل/g)].length, 2);
+  assert.ok(!html.includes("رایگان"));
 });
 
-test("the section header links to addresses and to the cart are a control tall", () => {
-  const html = render(state({ methods: [], shippingAmount: 0, shippingMethodId: "" }));
+test("a tax on top of the prices has a row, or the amounts would not add up", () => {
+  const taxed = (taxIncludedInPrices: boolean) =>
+    render({ ...prepaid, preview: { ...prepaid.preview, taxAmount: 90_000, taxIncludedInPrices } } as CheckoutState);
 
-  for (const href of ["/profile/addresses", "/cart"]) {
-    const link = new RegExp(`<a class="([^"]*)" href="${href}"`).exec(html)?.[1] ?? "";
-
-    assert.match(link, /\bmin-h-control-sm\b/, href);
-  }
+  assert.ok(taxed(false).includes("مالیات بر ارزش افزوده"));
+  assert.ok(!taxed(true).includes("مالیات بر ارزش افزوده"));
 });
 
 test("a conflicting first preview explains itself and links back to the cart", () => {
-  const initial: CheckoutState = {
-    ...state({ methods: [], shippingAmount: 0, shippingMethodId: "" }),
+  const html = render({
+    ...unreachable,
     addressId: "",
     addresses: [],
     preview: null,
     previewFailure: { kind: "conflict", message: "درخواست با وضعیت فعلی سازگار نیست." },
-  };
-  const html = render(initial);
+  });
 
-  assert.ok(html.includes("پیش‌نمایش سفارش آماده نشد"));
   assert.ok(html.includes("درخواست با وضعیت فعلی سازگار نیست."));
   assert.match(html, /<a[^>]*href="\/cart"[^>]*>[\s\S]*بازگشت به سبد خرید/);
-  assert.ok(!html.includes("نشانی تحویل ثبت نشده است"));
 });
 
-test("a cart that became an order leads to the order and not to an empty cart", () => {
-  const paid = state({ methods: [], shippingAmount: 0, shippingMethodId: "" });
-  const html = render({ ...paid, cart: { ...paid.cart, items: [] }, waitingOrderId: 42 });
+test("a cart that became an order leads to the dashboard and not to an empty cart", () => {
+  const html = render({ ...unreachable, cart: { ...unreachable.cart, items: [] }, waitingOrderId: 42 });
 
   assert.match(html, /سفارش شما ثبت شده است/);
-  assert.match(html, /href="\/profile\/orders\/42"/);
+  assert.match(html, /href="\/profile\?tab=orders&amp;order=42"/);
   assert.doesNotMatch(html, /سبد خرید شما خالی است/);
 });

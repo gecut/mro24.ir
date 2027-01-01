@@ -1,4 +1,4 @@
-import type { Payload } from "payload";
+import type { Payload, PayloadRequest } from "payload";
 
 import { createHmac, randomInt, randomUUID } from "node:crypto";
 
@@ -38,19 +38,18 @@ export async function createFixtureVariant(
   payload: Payload,
   input: {
     active?: boolean;
-    product?: Partial<Pick<Product, "brand" | "createdAt" | "salesScore" | "title">>;
+    product?: Partial<Pick<Product, "brand" | "createdAt" | "popularityScore" | "salesScore" | "title">>;
     published?: boolean;
     stockQuantity: number;
-    variant?: Partial<Pick<ProductVariant, "price" | "pricingTiers" | "saleFrom" | "saleLive" | "salePrice" | "saleUntil">>;
+    variant?: Partial<Pick<ProductVariant, "barcodes" | "price" | "pricingTiers" | "saleFrom" | "saleLive" | "salePrice" | "saleUntil">>;
   },
 ): Promise<ProductVariant> {
-  const { EMPTY_REVIEW_AGGREGATES } = await import("@/modules/reviews");
   const suffix = randomUUID();
   const product = await payload.create({
     collection: "products",
     context: FIXTURE_CONTEXT,
     data: {
-      ...EMPTY_REVIEW_AGGREGATES,
+      popularityScore: 0,
       salesScore: 0,
       slug: `fixture-${suffix}`,
       slugLock: false,
@@ -100,6 +99,15 @@ export async function createFixtureVariant(
   return variant;
 }
 
+// A phone is unique in the database. A number that only counts up from a random start never meets another of this run.
+let lastFixturePhone = randomInt(0, 90_000_000);
+
+function nextFixturePhone(): string {
+  lastFixturePhone += 1;
+
+  return `+9891${String(lastFixturePhone).padStart(8, "0")}`;
+}
+
 export async function createFixtureCustomer(payload: Payload): Promise<Customer> {
   return payload.create({
     collection: "customers",
@@ -107,7 +115,7 @@ export async function createFixtureCustomer(payload: Payload): Promise<Customer>
     data: {
       firstName: "مشتری",
       lastName: "آزمایشی",
-      phone: `+9891${String(randomInt(0, 100_000_000)).padStart(8, "0")}`,
+      phone: nextFixturePhone(),
       sessionVersion: 1,
     },
     overrideAccess: true,
@@ -117,33 +125,29 @@ export async function createFixtureCustomer(payload: Payload): Promise<Customer>
 export async function createFixtureAddress(
   payload: Payload,
   customer: Customer,
-  input: { isDefault?: boolean } = {},
+  input: { city?: string; isDefault?: boolean; lat?: number; lng?: number } = {},
 ): Promise<Address> {
   return payload.create({
     collection: "addresses",
     context: FIXTURE_CONTEXT,
     data: {
       addressLine: "خیابان آزمایش",
-      city: "تهران",
+      city: input.city ?? "تهران",
       customer: customer.id,
       isDefault: input.isDefault ?? false,
-      plaque: "1",
-      postalCode: "1234567890",
-      province: "تهران",
-      recipientFirstName: "مشتری",
-      recipientLastName: "آزمایشی",
-      recipientPhone: customer.phone,
+      lat: input.lat ?? null,
+      lng: input.lng ?? null,
     },
     overrideAccess: true,
   });
 }
 
-/** An active prepaid post method for every province at 50,000 Toman; `input` overrides any rule. */
+/** An active prepaid courier for the city of the fixture addresses at 50,000 Toman; `input` overrides any rule. */
 export async function createFixtureShippingMethod(
   payload: Payload,
   input: Partial<Pick<
     ShippingMethod,
-    "freeAbove" | "maximumOrderAmount" | "minimumItemCount" | "minimumOrderAmount" | "paymentMode" | "price" | "provider" | "provinces"
+    "cities" | "courierZones" | "freeAbove" | "maximumOrderAmount" | "minimumItemCount" | "minimumOrderAmount" | "paymentMode" | "price" | "provider" | "title"
   >> = {},
 ): Promise<ShippingMethod> {
   return payload.create({
@@ -155,8 +159,9 @@ export async function createFixtureShippingMethod(
       deliveryEstimate: "۳ روز",
       paymentMode: "prepaid",
       price: 50_000,
-      provider: "post",
-      title: "پست",
+      cities: ["تهران"],
+      provider: "courier",
+      title: "پیک",
       ...input,
     },
     overrideAccess: true,
@@ -198,6 +203,8 @@ export async function createFixtureOrder(
     items: Array<{ quantity: number; variant: ProductVariant }>;
     paymentDeadline?: string;
     paymentMode?: Order["shippingMethodSnapshot"]["paymentMode"];
+    /** Writes the order in the transaction of this request. */
+    req?: PayloadRequest;
     shippingProvider?: Order["shippingMethodSnapshot"]["provider"];
     status?: Order["status"];
     taxSnapshot?: Order["taxSnapshot"];
@@ -242,6 +249,7 @@ export async function createFixtureOrder(
       ...("taxSnapshot" in input ? { taxSnapshot: input.taxSnapshot, } : {}),
     },
     overrideAccess: true,
+    req: input.req,
   });
 
   for (const item of input.items) {
@@ -273,6 +281,7 @@ export async function createFixtureOrder(
         variant: item.variant.id,
       },
       overrideAccess: true,
+      req: input.req,
     });
   }
 

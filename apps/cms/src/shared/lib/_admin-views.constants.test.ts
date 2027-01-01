@@ -21,6 +21,7 @@ test("every screen of the menu has an entry and every visible field is placed on
 
   assert.deepEqual(collectionsWithoutForm, [
     "auth-challenges",
+    "exports",
     "outbox-events",
     "payload-jobs",
     "payload-kv",
@@ -60,14 +61,6 @@ test("a global whose entry forgets a field stops the load", async () => {
 
 // Appendix A of the design.
 const outlines = {
-  notifications: [
-    { sidebar: ["type", "readAt", "createdAt"] },
-    "title",
-    "body",
-    "customer",
-    "order",
-    { "اطلاعات فنی": ["actionUrl", "routeKey", "eventKey", "metadata"] },
-  ],
   "payment-attempts": [
     { sidebar: ["status", "submittedAt", "reviewedBy", "reviewedAt"] },
     "reviewActions",
@@ -164,9 +157,10 @@ const outlines = {
     { sidebar: ["active", "sortOrder"] },
     { معرفی: ["title", ["code", "provider"], "description", "deliveryEstimate"] },
     { هزینه: [["price", "freeAbove"], "paymentMode"] },
+    { "محدوده‌های پیک روی نقشه": [{ courierZones: ["originLat", "originLng", "rings"] }] },
     {
       "محدودیت‌ها": [
-        "provinces",
+        "cities",
         ["minimumOrderAmount", "maximumOrderAmount"],
         "minimumItemCount",
       ],
@@ -217,18 +211,18 @@ const globalOutlines = {
       ],
     },
     { shipping: ["freeShippingThreshold"] },
-    { reviews: ["buyersOnly", "approvalRequired"] },
     { cart: ["maxQuantityPerLine"] },
     { inventory: ["lowStockThreshold"] },
   ],
-  "contact-channels": ["channels", "bannerText"],
-  "home-page": ["sections", "bannerImage"],
+  "contact-info": [
+    { "راه‌های تماس": [["phone", "mobile"], "email", "hours", "address"] },
+    { "کادر تبلیغ": ["promoTitle", "promoText"] },
+  ],
+  "home-page": ["slides", "bandText"],
   "legal-pages": [
     { "قوانین و مقررات": [{ terms: legalPage }] },
     { "حریم خصوصی": [{ privacy: legalPage }] },
-    { "بازگرداندن کالا": [{ returns: legalPage }] },
   ],
-  navigation: ["items"],
   "sms-settings": [
     { sidebar: ["enabled"] },
     { "گیرنده‌ها": ["adminPhones", "dailyLimitPerPhone"] },
@@ -239,6 +233,7 @@ const globalOutlines = {
         "paymentConfirmed",
         "orderProcessing",
         "orderShipped",
+        "orderReady",
         "orderDelivered",
         "orderCancelled",
         "orderExpired",
@@ -261,7 +256,6 @@ const globalOutlines = {
     { فروشگاه: ["storeName"] },
     { سفارش: [["orderNumberPrefix", "paymentTimeoutMinutes"]] },
     { tax: ["enabled", "rateBasisPoints", "pricesIncludeTax"] },
-    { productPage: ["purchaseNotes", "careGuide"] },
     { trust: ["enamadId", "enamadCode", "samandehiId", "samandehiCode"] },
   ],
 };
@@ -290,7 +284,6 @@ for (const [slug, expected] of Object.entries(globalOutlines)) {
 
 // Appendix B. Without `search`, Payload searches the title.
 const lists: Record<string, { columns: string[]; search?: string[]; sort?: string; tabs?: string[] }> = {
-  notifications: { columns: ["title", "type", "customer", "readAt", "createdAt"], sort: "-createdAt" },
   "payment-attempts": {
     columns: ["id", "status", "methodSnapshot.title", "payableAmount.amount", "createdAt"],
     search: ["trackingCode"],
@@ -351,7 +344,6 @@ test("the limit of the low stock can be set, with the words of the copy file", (
 test("a setting without an effect is stored, but stands nowhere in the panel", () => {
   const removed = [
     ["commerce-policy", "cancellation.reasonRequired"],
-    ["commerce-policy", "reviews.storeReviewsEnabled"],
     ["commerce-policy", "cart.cartLifetimeDays"],
     ["store-settings", "defaultSeoTitle"],
     ["store-settings", "defaultSeoDescription"],
@@ -399,15 +391,8 @@ test("the buttons of the packages keep the conditions of the packages", () => {
   assert.equal(shows("sms-messages", "retryAction", { sensitive: true, status: "failed" }), false);
 });
 
-test("nobody types when a customer got or saw a message", () => {
-  for (const name of ["createdAt", "readAt"]) {
-    assert.equal(adminOf("notifications", name)?.readOnly, true, name);
-    assert.equal(fieldOf("notifications", name).index, true, name);
-  }
-});
-
 test("a legal page has no heading of its own under its tab", () => {
-  for (const name of ["terms", "privacy", "returns"]) {
+  for (const name of ["terms", "privacy"]) {
     assert.equal(fieldsOf("legal-pages").get(name)?.type, "group");
     assert.equal(fieldOf("legal-pages", name).label, false, name);
   }

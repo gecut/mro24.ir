@@ -15,8 +15,7 @@ export type ListStorefrontProductsInput = {
   page: number;
   pageSize: number;
   query?: string | undefined;
-  sort: "best-selling" | "newest" | "price-asc" | "price-desc";
-  tags: string[];
+  sort: "best-selling" | "newest" | "popular" | "price-asc" | "price-desc";
 };
 
 const MAX_TOKENS = 8;
@@ -50,7 +49,6 @@ export function toProductSearchRequest(input: ListStorefrontProductsInput): Prod
     filter: [
       ...(input.category ? [`categorySlugs = ${quoteFilterValue(input.category)}`] : []),
       ...(input.brands.length > 0 ? [`brandSlug IN [${input.brands.map(quoteFilterValue).join(", ")}]`] : []),
-      ...input.tags.map((tag) => `tagSlugs = ${quoteFilterValue(tag)}`),
       ...priceFilter(input.minimumPrice, input.maximumPrice),
       ...(input.inStock ? ["inStock = true"] : []),
       ...(input.onSale ? ["onSale = true"] : [])
@@ -60,6 +58,7 @@ export function toProductSearchRequest(input: ListStorefrontProductsInput): Prod
     sort: match(input.sort)
       .with("newest", () => [])
       .with("best-selling", () => ["salesScore:desc", "createdAt:desc"])
+      .with("popular", () => ["popularityScore:desc", "salesScore:desc", "createdAt:desc"])
       .with("price-asc", () => ["minPrice:asc"])
       .with("price-desc", () => ["minPrice:desc"])
       .exhaustive(),

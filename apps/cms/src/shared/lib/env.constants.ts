@@ -24,18 +24,31 @@ const siteUrlSchema = z.string()
 
 const enforce = enforceSecrets(process.env);
 
+const flag = z.enum(["true", "false"]).default("false").transform((value) => value === "true");
+
+// With the fixed login code anyone can sign in to any account, so a production process starts with it only on a server that
+// says of itself that it is a test server.
+const testOtpSchema = flag.refine(
+  (enabled) => !enabled || !enforce || process.env.CMS_TEST_ENVIRONMENT === "true",
+  "CMS_TEST_OTP_ENABLED must be false in production; a test server also sets CMS_TEST_ENVIRONMENT=true",
+);
+
 const env = createEnv({
   experimental__runtimeEnv: {},
   server: {
     CDN_URL: z.string().default(""),
     CMS_HEALTHCHECK_TOKEN: z.string().default(""),
     CUSTOMER_ASSERTION_SECRET: secretSchema(enforce),
+    // Says that this server has no real customers. It does nothing but allow the next one in production.
+    CMS_TEST_ENVIRONMENT: flag,
     // Test environments only: no login code is sent by SMS, and every code is 111111.
-    CMS_TEST_OTP_ENABLED: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
+    CMS_TEST_OTP_ENABLED: testOtpSchema,
     DATABASE_URL: z.string().default("postgres://postgres:postgres@localhost:5432/nexload_commerce"),
     MEILISEARCH_API_KEY: z.string().default(""),
     // Empty disables search; otherwise an http(s) URL, so a missing scheme fails here and not on the first search.
     MEILISEARCH_URL: z.union([z.literal(""), z.url({ protocol: /^https?$/ })]).default(""),
+    // The key of the map in the storefront, here only to know that customers have a map. Rings of the courier need it.
+    NESHAN_WEB_KEY: z.string().default(""),
     NEXLOAD_SEAL_PUBLIC_KEY: z.string().min(1),
     NODE_ENV: z.string().default("development"),
     PAYLOAD_SECRET: secretSchema(enforce),
@@ -53,6 +66,7 @@ export const cmsEnv = {
   cdnUrl: env.CDN_URL,
   databaseUrl: env.DATABASE_URL,
   customerAssertionSecret: env.CUSTOMER_ASSERTION_SECRET,
+  hasNeshanMap: env.NESHAN_WEB_KEY !== "",
   healthcheckToken: env.CMS_HEALTHCHECK_TOKEN,
   meilisearchApiKey: env.MEILISEARCH_API_KEY,
   meilisearchUrl: env.MEILISEARCH_URL,

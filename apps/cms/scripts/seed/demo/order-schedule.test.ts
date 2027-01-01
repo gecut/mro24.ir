@@ -12,14 +12,12 @@ test("a moment of the demo is a day before the run at an hour of Tehran", () => 
   assert.equal(iso(tehranMoment(now, 0, 0)), "2026-12-26T20:30:00.000Z");
 });
 
-test("the shop works on an order in the daytime after its placement, and the parcel takes as long as its carrier", () => {
+test("the shop works on an order in the daytime after its placement, and the courier delivers the next day", () => {
   const placedAt = tehranMoment(now, 10, 21);
-  const post = orderTimes(placedAt, "post");
+  const courier = orderTimes(placedAt, "courier");
 
-  assert.equal(iso(post.paid), "2026-12-17T17:36:00.000Z");
-  assert.equal(iso(post.processing), iso(tehranMoment(now, 9, 9.75)));
-  assert.equal(iso(post.shipped), iso(tehranMoment(now, 9, 15.25)));
-  assert.equal(iso(post.delivered), iso(tehranMoment(now, 6, 12.5)));
-  assert.equal(iso(orderTimes(placedAt, "tipax").delivered), iso(tehranMoment(now, 7, 12.5)));
-  assert.equal(iso(orderTimes(placedAt, "courier").delivered), iso(tehranMoment(now, 9, 18.5)));
+  assert.equal(iso(courier.paid), "2026-12-17T17:36:00.000Z");
+  assert.equal(iso(courier.processing), iso(tehranMoment(now, 9, 9.75)));
+  assert.equal(iso(courier.shipped), iso(tehranMoment(now, 9, 15.25)));
+  assert.equal(iso(courier.delivered), iso(tehranMoment(now, 9, 18.5)));
 });

@@ -1,17 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { loginRedirect, withAuthReturn } from "./login-redirect.util";
+import { loginRedirect } from "./login-redirect.util";
 
-test("withAuthReturn adds the encoded local return path to an auth page", () => {
-  assert.equal(withAuthReturn("/auth/complete-profile", "/profile/orders?page=2"), "/auth/complete-profile?return=%2Fprofile%2Forders%3Fpage%3D2");
-  assert.equal(withAuthReturn("/auth", "/checkout"), "/auth?return=%2Fcheckout");
-});
-
-test("withAuthReturn replaces a foreign return path with /", () => {
-  assert.equal(withAuthReturn("/auth/complete-profile", "https://evil.example"), "/auth/complete-profile?return=%2F");
-});
-
-test("loginRedirect to the checkout is the login page that returns to the checkout", () => {
+test("the login page returns to the page and the query it was asked for", () => {
   assert.equal(loginRedirect("/checkout"), "/auth?return=%2Fcheckout");
+  assert.equal(loginRedirect("/profile?tab=orders&order=2"), "/auth?return=%2Fprofile%3Ftab%3Dorders%26order%3D2");
+});
+
+test("a foreign return path becomes the home page", () => {
+  assert.equal(loginRedirect("https://evil.example"), "/auth?return=%2F");
 });

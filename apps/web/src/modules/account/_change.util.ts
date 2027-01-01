@@ -20,9 +20,6 @@ export type ChangeErrors = Partial<Record<ChangePlace, string>>;
 
 const WRONG_PASSWORD = "رمز فعلی درست نیست.";
 
-/** What a new password must be, to read before it is typed. */
-export const newPasswordRule = `دست‌کم ${formatNumber(passwordLength.min)} نویسه.`;
-
 /** Why the number cannot be the new one. The API answers the current number with a general message, so it is caught here. */
 export function newPhoneError(
   value: string,

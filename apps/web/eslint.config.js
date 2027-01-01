@@ -59,7 +59,6 @@ const featureFiles = [
 // What the look may take from `@/shared/lib/client`: features that are ready to show, and nothing that calls the shop.
 const readyForTheLook = [
   "AccountGateContext",
-  "AccountGateReason",
   "AccountGateRequest",
   "CardPrices",
   "OpenAccountGate",

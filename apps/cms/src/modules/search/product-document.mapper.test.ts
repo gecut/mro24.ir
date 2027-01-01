@@ -37,11 +37,10 @@ const categories = [
   { parentSlug: "clothes", slug: "caps", title: "کپ" },
   { parentSlug: null, slug: "clothes", title: "پوشاک" },
 ];
-const tags = [{ slug: "new", title: "جدید" }];
 
-test("searchText joins title, variants, skus, categories and tags", () => {
+test("searchText joins title, variants, skus, and categories", () => {
   const variants = [variant({}), variant({ id: 2, sku: "SKU-2", title: "آبی" })];
-  const document = toProductSearchDocument({ categories, product, tags, variants });
+  const document = toProductSearchDocument({ categories, product, variants });
   assert.equal(
     document.searchText,
     toSearchIndexText(
@@ -53,7 +52,6 @@ test("searchText joins title, variants, skus, categories and tags", () => {
       "کلاه",
       "کپ",
       "پوشاک",
-      "جدید",
     ),
   );
 });
@@ -62,7 +60,6 @@ test("every normalized query word is a word of searchText", () => {
   const document = toProductSearchDocument({
     categories: [],
     product,
-    tags: [],
     variants: [],
   });
   // The index text keeps both "نقاب دار" and "نقابدار", so the whole query is not contiguous.
@@ -77,7 +74,6 @@ test("prices hold only active variants and minPrice is their minimum", () => {
   const document = toProductSearchDocument({
     categories: [],
     product,
-    tags: [],
     variants: [
       variant({ price: 500 }),
       variant({ id: 2, price: 100 }),
@@ -93,7 +89,6 @@ test("minPrice is null without an active variant", () => {
   const document = toProductSearchDocument({
     categories: [],
     product,
-    tags: [],
     variants: [variant({ active: false })],
   });
   assert.deepEqual(document.prices, []);
@@ -101,16 +96,14 @@ test("minPrice is null without an active variant", () => {
 });
 
 test("categorySlugs adds each parent once", () => {
-  const document = toProductSearchDocument({ categories, product, tags, variants: [] });
+  const document = toProductSearchDocument({ categories, product, variants: [] });
   assert.deepEqual(document.categorySlugs, ["hats", "clothes", "caps"]);
-  assert.deepEqual(document.tagSlugs, ["new"]);
 });
 
 test("id, skus and createdAt come from the records", () => {
   const document = toProductSearchDocument({
     categories: [],
     product,
-    tags: [],
     variants: [variant({}), variant({ id: 2, sku: "SKU-2" })],
   });
   assert.equal(document.id, 7);
@@ -126,7 +119,6 @@ test("a running sale makes the price, and only a variant with stock puts the pro
       categories: [],
       now,
       product,
-      tags: [],
       variants: [variant({ ...sale, stockQuantity }), variant({ id: 2, price: 90, stockQuantity: 0 })],
     });
 
@@ -143,12 +135,11 @@ test("the brand can be filtered and searched, and the sales order the best selle
     brand: { slug: "nex", title: "نکسلود" },
     categories: [],
     product,
-    tags: [],
     variants: [],
   });
 
   assert.equal(document.brandSlug, "nex");
   assert.ok(document.searchText.split(" ").includes(toSearchIndexText("نکسلود")));
   assert.equal(document.salesScore, 12);
-  assert.equal(toProductSearchDocument({ categories: [], product, tags: [], variants: [] }).brandSlug, null);
+  assert.equal(toProductSearchDocument({ categories: [], product, variants: [] }).brandSlug, null);
 });

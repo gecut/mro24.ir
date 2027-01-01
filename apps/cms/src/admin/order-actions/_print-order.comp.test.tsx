@@ -12,19 +12,17 @@ const receipt: Receipt = {
   address: {
     addressLine: "خیابان آزادی",
     city: "ری",
-    fullAddress: "خیابان آزادی، پلاک 12",
     phone: "+989121234567",
     plaque: "12",
+    position: null,
     postalCode: "1234567890",
     province: "تهران",
     receiverName: "علی رضایی",
-    recipientFirstName: "علی",
-    recipientLastName: "رضایی",
-    recipientPhone: "+989121234567",
     unit: null,
   },
   buyer: { name: "سارا احمدی", phone: "+989351112233" },
   createdAt: "2026-12-23T11:00:00.000Z",
+  customerNote: null,
   discountAmount: 100_000,
   finalAmount: 1_270_000,
   lines: [
@@ -66,6 +64,13 @@ void test("the packing slip has what a packer needs", () => {
   // One box to tick on each line.
   assert.equal(html.split("<tr").length - 1, 1 + receipt.lines.length);
   assert.equal(html.split("1.5px solid").length - 1, receipt.lines.length);
+});
+
+void test("both papers carry the note of the customer, and no empty line without one", () => {
+  for (const kind of ["invoice", "packing-slip"] as const) {
+    assert.ok(textOf(paper(kind, { customerNote: "زنگ نزنید." })).includes("زنگ نزنید."), kind);
+    assert.equal(textOf(paper(kind)).includes("یادداشت مشتری"), false, kind);
+  }
 });
 
 void test("the packing slip has no price, whatever the order holds", () => {

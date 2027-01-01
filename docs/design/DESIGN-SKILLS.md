@@ -9,6 +9,9 @@ and 2026-12-06. Faralist supplies the commerce limits on motion. Choobinooo (liv
 is a shop on our stack and a source to imitate for commerce patterns (§6); it is not an authority,
 and its own rules do not bind this storefront.
 
+> **The approved demo is the source of the storefront** (owner, 2026-12-31): [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md#the-demo-is-the-source).
+> Where a rule or a pattern below differs from the demo, the demo wins. The skills polish what the demo shows; they add nothing to it.
+
 ## 1. Precedence
 
 1. The user's explicit request.
@@ -27,10 +30,9 @@ Set by the owner on 2026-12-06. They hold on every page, in every state and in e
 skill, reference project or later design pass changes them; only the owner can.
 
 1. **The page background is pure white, `#ffffff`, always.** No off-white, tinted or grey canvas, no
-   alternating section bands, no full-width coloured section behind content. Colour lives in
-   components (buttons, chips, cards, images, the one call-to-action band, and the accent-filled
-   featured-products band that the owner approved as an exception on 2026-12-06), never in the page
-   ground.
+   alternating section bands. Colour lives in components (buttons, chips, cards, images) and in the
+   green bands that carry products: the timed offers and the `band` variant of the shelves. The
+   owner approved such a band on 2026-12-06 and again with the demo of this shop.
 2. **There is no dark mode.** One light theme; `color-scheme: light`. No theme switch, no
    `prefers-color-scheme` listener, no `dark:` styles.
 3. **The palette must make the site feel alive.** A white page is never a grey page: one saturated
@@ -39,8 +41,8 @@ skill, reference project or later design pass changes them; only the owner can.
 
 Added by the owner on 2026-12-08, after the cart and sign-in redesigns:
 
-4. **No lines and no shadows on resting UI, form fields included.** A field is a white fill on its
-   form card, with no edge, no separator beside a prefix or suffix icon and no resting shadow. Only
+4. **No lines and no shadows on resting UI, form fields included.** A field is a grey fill on the
+   white page and a white one on its form card, with no edge, no separator beside a prefix or suffix icon and no resting shadow. Only
    the focus ring (2px accent outline) and the floating-layer shadow remain (§5, Depth and shape).
 5. **A form sits in one card.** The whole form (title, fields, messages, actions and the links
    under it) is enclosed in one flat card, so the visitor knows where to look. The page around it
@@ -50,8 +52,14 @@ Added by the owner on 2026-12-08, after the cart and sign-in redesigns:
    colour marks its moments.
 
 `apps/web/src/styles/globals.css` sets `--background` and `--background-secondary` to `#ffffff`
-(2026-12-06), so `bg-background-secondary` can no longer tint a band. The approved accent areas are the home hero,
-the footer and the `band` variant of the products section on the home page.
+(2026-12-06), so `bg-background-secondary` can no longer tint a band. The approved accent areas are
+the text hero and the green bands of the home page. The footer is black.
+
+Added with the look of this shop on 2026-12-31, from the demo that the owner approved:
+
+7. **Green, black and one red.** The brand green leads. Black is the second button, the counter, the
+   bottom navigation and the footer. The sale red marks a discount and the count on the cart, and
+   nothing else.
 
 ## 2. Installed design skills
 
@@ -124,7 +132,8 @@ it against `scripts/engine-checksums.txt`.
 
 ## 5. Rules from the approved designs
 
-These rules come from Kartbook and Faralist. The owner's review can change any of them. Values stand
+These rules come from Kartbook, Faralist and the approved demo of this shop. Where they differ, the
+demo won. The owner's review can change any of them. Values stand
 in `docs/design/DESIGN-SYSTEM.md`.
 
 ### Honesty (anti-slop)
@@ -142,10 +151,13 @@ in `docs/design/DESIGN-SYSTEM.md`.
   neutrals, and they hold content, never a whole section.
 - One saturated brand accent carries every filled action and every "this is ours" mark. It is used
   with confidence: strong enough to be seen at once on white.
-- One event colour, bright and clearly different from the accent, marks moments only: a discount, a
-  product just added to the cart, something new, a "copied" or "saved" confirmation. It is never a
-  button, a surface or a section (Kartbook's yellow follows this rule).
-- Everything else is ink, muted text and light neutrals. No third colour, no decorative
+- Black (`tone-ink`) is the second filled colour of a button. The sale red (`tone-sale`) marks a
+  discount and the count on the cart. A thing just added or saved shows it by its state (the button
+  turns into the counter), not by a colour of its own.
+- One event colour, bright and clearly different from the accent, marks the few moments that are
+  neither success nor sale: a sale that ends soon, a payment that is still open. It is never a
+  button, a surface or a section.
+- Everything else is ink, muted text and light neutrals. No other colour, no decorative
   gradient. Status colours (success, warning, danger) appear only with their status.
 - One type family.
 - A calm scale: hierarchy comes from weight, colour and space before size. Main headings are one step
@@ -156,9 +168,10 @@ in `docs/design/DESIGN-SYSTEM.md`.
 ### Layout
 
 - One container, one reading measure and one spacing scale on every page.
-- Content aligns to the start edge. A section is not centred; the home hero is the one exception.
-- Text is not boxed. Lists, plans, questions and steps stand in space on the page; spacing
-  separates them, not hairlines. A filled surface holds a picture, a product, a demo or a tool.
+- Content aligns to the start edge. A section is not centred; the text hero and sign-in are the exceptions.
+- A group that belongs together stands on one grey panel (`surface-secondary`, `rounded-surface`): the
+  product with its purchase, the filters, an article, a legal text, a form, an order. Boxes do not nest:
+  inside a panel, white or pale green tiles separate the parts, not hairlines.
 - One emphasised thing per section.
 - The phone shows the same structure as the desktop. It shows less at once; it does not shrink.
 - Edges that touch the screen use safe-area tokens, never raw `env(safe-area-inset-*)` in a component.
@@ -167,8 +180,8 @@ in `docs/design/DESIGN-SYSTEM.md`.
 
 Owner decision 2026-12-07.
 
-- **Flat.** Depth comes from three colour planes: page white, then `surface-secondary`, then the
-  accent. Resting UI has no shadow and no border. Separation between list rows and sections comes
+- **Flat.** Depth comes from three colour planes: page white, then `surface-secondary`, then
+  green or black. Resting UI has no shadow and no border. Separation between list rows and sections comes
   from spacing, not hairlines.
 - **The four exceptions** (the list is complete):
   1. Floating layers over content (popover, menu, drawer, sheet, toast, the sticky purchase bar)
@@ -187,9 +200,8 @@ Owner decision 2026-12-07.
   soft style (`surface-secondary` fill). Status messages keep their tinted fill and drop the border.
   Decorative patterns (checker grids) are removed.
 - **Radius, two families chosen by what an element is.** Pressables (buttons, single-line fields,
-  the search bar, chips, segmented controls, the hero arrow) are soft, not pills: a radius in
-  proportion to their height (`rounded-soft-sm` / `rounded-soft` / `rounded-soft-lg` by height; `.button`
-  computes it from its own height). `rounded-full` only for truly round things (dots, progress,
+  the search bar, segmented controls) have the one soft corner of `rounded-soft`; chips and tags take
+  `rounded-soft-sm`. `rounded-full` only for truly round things (dots, progress,
   swatches). Containers use `--radius-card` when small or medium (thumbnails,
   cards, product tiles, popovers, menus) and `--radius-surface` when large (panels, sheets,
   drawers, section-sized blocks). A multi-line textarea keeps `--radius-control`.
@@ -207,17 +219,16 @@ Learned in the cart and sign-in redesigns (2026-12-07 and 2026-12-08). A task pa
 visitor finishes a job: cart, checkout, sign-in, profile forms, contact.
 
 - **One card per form.** Wrap the form in `.form-card` (`globals.css`) on `surface-secondary`, at
-  `rounded-surface`, `p-6 sm:p-8`. `.form-card` strips every field edge, prefix separator and field
+  `rounded-surface`. `.form-card` strips every field edge, prefix separator and field
   shadow, fills fields white and gives focus a 2px accent outline. Never nest a second card inside.
-- **Brand panel for gateway forms.** A form that is a door into the store (sign-in, sign-up) is a
-  two-tone card: a solid accent panel with what the visitor gains and the brand's real cutouts
-  beside the form half (`apps/web/src/modules/auth/_brand-panel.comp.tsx`). Below lg the panel folds into a short
-  band above the form. Ordinary forms (contact, address, profile) use the plain card.
+- **A door into the shop is one narrow column.** Sign-in and its steps stand in the middle of a white
+  page: logo, «ورود به {shop}», one field, one wide button and the way back
+  (`apps/web/src/modules/auth/shell.layout.tsx`). No header and no brand panel beside it.
 - **The submit is never washed out.** A primary submit stays solid accent while fields are empty
   or invalid; pressing it explains what is missing (a native required check or a `StatusMessage`).
   It is disabled only while a request is pending. A pale disabled button reads as a broken page.
 - **Heading inside the card:** the step title as `h1` (`type-section-title`) and one muted line. No
-  icon tile beside a brand panel, no eyebrow, no breadcrumb on a task page.
+  icon tile, no eyebrow, no breadcrumb on a task page.
 - **Messages sit with their field.** Put `StatusRegion` inside the field's block and add spacing only
   when a message exists, so an empty live region adds no gap.
 - **Loading mirrors the form.** The Suspense fallback of a form is the form itself without the late
@@ -234,7 +245,7 @@ visitor finishes a job: cart, checkout, sign-in, profile forms, contact.
 
 - **No eyebrow.** No small label above a heading, on any page. The heading carries the page; a
   category or date sits under the title as muted meta, if at all.
-- **No boxed intro.** A page head is the `h1` and at most one line, on white, start-aligned.
+- **One head, one line.** A page head is the `h1` and at most one line, on white, start-aligned.
 
 ### Motion
 
@@ -262,25 +273,21 @@ not copy its tokens, its shapes or its motion. Where a pattern here meets a rule
 
 - **Product card shape:** no arch. The card and its image use the named card radius role. The arch
   stays Choobinooo's own signature.
-- **Primary action:** the brand accent is the only filled button colour, on every surface. No black
-  or other filled buttons. Secondary actions are soft or ghost (the `outline` variant renders as the
-  soft style, §5 "Depth and shape"). One exception, decided 2026-12-07: on accent-coloured ground
-  (the home hero) a button is white with accent text. It applies only on accent ground.
-- **Home hero** (decided 2026-12-07): full accent blue, at least 90% of the viewport tall on a
-  desktop (staff may pick a compact variant), with no grid pattern. Centred copy (heading, one line,
-  actions), product cutouts floating beside it, and a soft white curve at the foot with a
-  high-contrast arrow pointing down. It is not a photo banner or a product grid.
+- **Primary action:** the brand green. With the demo of this shop (2026-12-31) black became the second
+  filled button. Other secondary actions are soft or ghost (the `outline` variant renders as the soft
+  style, §5 "Depth and shape"). On green ground a button is white with accent text, or black.
+- **Home hero** (2026-12-31): slides of the staff, on rounded corners inside the container. A shop
+  without slides shows words on a green panel with two cutouts. No full-height hero, no curve and no
+  arrow any more.
 - **Customer reviews:** on the product page only. The home page has no reviews section and no
   review marquee.
 
 ### Adopted patterns
 
-- **Neutrals carry the brand hue.** Surfaces, lines and text are neutrals tinted a little toward
-  the brand hue (Choobinooo: every token on hue `77.08` in oklch), so the page reads as one material.
-  The page background is not tinted: it stays pure white (§1.1).
-- **Product card anatomy**, in this order: image with a placeholder fill while it loads, the discount
-  as a small chip in the event soft tone and a square wishlist icon button on it; name; current price
-  with the Toman mark; the previous price struck through, muted; then the view action.
+- **Product card anatomy**, in this order: photo on a pale green tile with the discount or
+  «ناموجود» on it; name in two lines; current price with the Toman mark and the previous price struck
+  through; then the button that buys, counts or asks to be told. The heart stands in the quick view and
+  on the product page, not on the card.
 - **Section head:** title and one line of description on the start side, a single "see all" action
   on the end side. On a phone the action moves under the line.
 - **Product page:** gallery on the start side, details on the end side; the
@@ -298,6 +305,5 @@ not copy its tokens, its shapes or its motion. Where a pattern here meets a rule
 - Mixed radii without roles (`xl`, `2xl`, `3xl`, `4xl`, `lg`, `full` side by side).
 - All nine font weights loaded and headings at 800.
 - A section hidden on a phone (`hidden lg:block`) instead of shown in less space.
-- Text in bordered boxes (product description, FAQ).
 - Floating badges over content on a phone. The contact button is the one floating button.
 - A filled call to action for an empty state (no reviews yet).

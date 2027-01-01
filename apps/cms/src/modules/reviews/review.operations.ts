@@ -1,59 +1,29 @@
-import type { PayloadRequest } from "payload";
-
+import { sql } from "@payloadcms/db-postgres/drizzle";
 import { type cmsOperations } from "@repo/contracts/cms";
+import { reviewBounds } from "@repo/schema/reviews/review";
 
 import type { CMSOperationHandlers } from "@nexload-sdk/payload-operations/server";
 
 import { requireCustomer } from "@/modules/auth";
-import { readCommercePolicy } from "@/modules/settings";
-import { isStaff, isUniqueViolation, relationId } from "@/shared/lib";
+import { isStaff, readPostgres } from "@/shared/lib";
 import { withTransaction } from "@nexload-sdk/payload-hooks";
 
-import { ratingSummary } from "./aggregates.util";
+import { toOwnReview, toPublicReview } from "./review.mapper";
 
 type ReviewHandlers = CMSOperationHandlers<typeof cmsOperations>["reviews"];
 
-function customerName(customer: {
-  firstName?: string | null
-  lastName?: string | null
-}): string | null {
-  const value = [customer.firstName, customer.lastName].filter(Boolean).join(" ").trim();
-
-  return value || null;
-}
-
-/**
- * The display names of the reviewers on one page of approved reviews. The public list is read by
- * anonymous callers, who cannot read the customers collection, so this one read overrides access:
- * it selects only the name fields and only for customers whose approved review the caller already
- * read with access applied. No other customer field leaves this function.
- */
-async function reviewerNames(req: PayloadRequest, customerIds: number[]): Promise<Map<number, string | null>> {
-  if (customerIds.length === 0) return new Map();
-  const customers = await req.payload.find({
-    collection: "customers",
-    depth: 0,
-    overrideAccess: true,
-    pagination: false,
-    req,
-    select: { firstName: true, lastName: true, },
-    where: { id: { in: [...new Set(customerIds)], }, },
-  });
-
-  return new Map(customers.docs.map((customer) => [customer.id, customerName(customer)]));
-}
+/** A customer can judge an order once its goods are on the way to the shelf: before that there is nothing to say. */
+const REVIEWABLE_STATUSES = ["paid", "processing", "shipped", "delivered"];
 
 export const reviewHandlers: ReviewHandlers = {
   async listForProduct({ input, req, }) {
-    const products = await req.payload.find({
-      collection: "products",
-      depth: 0,
-      limit: 1,
-      overrideAccess: false,
-      req,
-      where: { id: { equals: input.productId, }, },
-    });
-    const product = products.docs[0];
+    // The orders stay inside: the public reads only the reviews that the access rule lets through.
+    const orders = await readPostgres<{ id: number }>(req.payload, sql`
+      SELECT DISTINCT review.order_id AS id
+      FROM reviews AS review
+      JOIN order_items AS item ON item.order_id = review.order_id
+      WHERE review.status = 'approved' AND item.product_id = ${Number(input.productId)}
+    `);
     const result = await req.payload.find({
       collection: "reviews",
       depth: 0,
@@ -61,34 +31,13 @@ export const reviewHandlers: ReviewHandlers = {
       overrideAccess: false,
       page: input.page,
       req,
-      sort: "-createdAt",
-      where: {
-        and: [
-          { product: { equals: input.productId, }, },
-          { status: { equals: "approved", }, }
-        ],
-      },
+      sort: ["-createdAt", "-id"],
+      where: { order: { in: orders.map(({ id, }) => id), }, status: { equals: "approved", }, },
     });
-    const names = await reviewerNames(req, result.docs.map((review) => relationId(review.customer)));
 
     return {
-      items: result.docs.map((review) => {
-        const customerId = relationId(review.customer);
-
-        return {
-          body: review.body,
-          id: review.id,
-          rating: review.rating,
-          reviewer: {
-            displayName: names.get(customerId) ?? null,
-            id: customerId,
-          },
-          title: review.title ?? null,
-          verifiedPurchase: review.verifiedPurchase === true,
-        };
-      }),
+      items: result.docs.map(toPublicReview),
       page: result.page ?? input.page,
-      rating: product ? ratingSummary(product.reviewCount, product.ratingSum) : null,
       totalItems: result.totalDocs,
       totalPages: result.totalPages,
     };
@@ -114,68 +63,61 @@ export const reviewHandlers: ReviewHandlers = {
     return { reviewId: review.id, status: input.status, };
   },
 
-  async submit({ errors, input, req, }) {
-    await requireCustomer(req, errors, input.customer);
-    const { buyersOnly, } = (await readCommercePolicy(req)).reviews;
-    const orderItems = await req.payload.find({
-      collection: "order-items",
+  async submitForOrder({ errors, input, req, }) {
+    const customer = await requireCustomer(req, errors, input.customerId);
+    const found = await req.payload.find({
+      collection: "orders",
       depth: 0,
       limit: 1,
       overrideAccess: false,
       req,
-      sort: "id",
-      where: {
-        and: [
-          { "order.customer": { equals: input.customer, }, },
-          { "order.status": { in: ["paid", "processing", "shipped", "delivered"], }, },
-          { product: { equals: input.product, }, }
-        ],
-      },
+      where: { customer: { equals: input.customerId, }, id: { equals: input.orderId, }, },
     });
-    const verifiedItem = orderItems.docs[0];
+    const order = found.docs[0];
 
-    if (buyersOnly && !verifiedItem) throw errors.FORBIDDEN();
+    if (!order) throw errors.NOT_FOUND();
+    if (!REVIEWABLE_STATUSES.includes(order.status ?? "")) throw errors.CONFLICT();
+    const { totalDocs, } = await req.payload.count({
+      collection: "reviews",
+      overrideAccess: true,
+      req,
+      where: { order: { equals: order.id, }, },
+    });
 
-    let review;
+    if (totalDocs >= reviewBounds.perOrder.maximum) throw errors.CONFLICT();
 
-    try {
-      // The reviews collection derives `verifiedPurchase` and the initial status (POL-6).
-      review = await withTransaction(req, () => req.payload.create({
-        collection: "reviews",
-        data: {
-          body: input.body,
-          customer: Number(input.customer),
-          orderItem: verifiedItem?.id ?? null,
-          product: Number(input.product),
-          rating: input.rating,
-          title: input.title ?? null,
-        },
-        overrideAccess: false,
-        req,
-        user: req.user,
-      }));
-    } catch (error) {
-      if (isUniqueViolation(error, { collection: "reviews", path: "product", })) throw errors.CONFLICT({ cause: error, });
-      throw error;
-    }
-    const customer = await req.payload.findByID({
-      collection: "customers",
-      depth: 0,
-      id: input.customer,
+    return toOwnReview(await withTransaction(req, () => req.payload.create({
+      collection: "reviews",
+      data: {
+        authorName: [customer.firstName, customer.lastName].filter(Boolean).join(" ")
+          .trim() || "مشتری",
+        body: input.body,
+        customer: customer.id,
+        order: order.id,
+        rating: input.rating,
+        source: "order",
+      },
       overrideAccess: false,
       req,
-    });
+      user: req.user,
+    })));
+  },
 
-    return {
-      body: review.body,
-      id: review.id,
-      rating: review.rating,
-      reviewer: {
-        displayName: customerName(customer),
-        id: customer.id,
+  async submitForShop({ input, req, }) {
+    await withTransaction(req, () => req.payload.create({
+      collection: "reviews",
+      data: {
+        authorName: input.authorName,
+        body: input.body,
+        city: input.city || null,
+        rating: input.rating,
+        source: "site",
       },
-      title: review.title ?? null,
-      verifiedPurchase: review.verifiedPurchase === true,
-    };
+      overrideAccess: false,
+      req,
+      user: req.user,
+    }));
+
+    return { received: true, };
   },
 };

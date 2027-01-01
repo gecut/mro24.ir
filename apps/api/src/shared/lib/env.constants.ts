@@ -19,6 +19,8 @@ const env = createEnv({
     CMS_URL: z.string().default("http://localhost:3001"),
     CUSTOMER_ASSERTION_SECRET: secretSchema(enforce),
     HOSTNAME: z.string().default("0.0.0.0"),
+    // Optional: without it a point on the map gives no address, and the customer writes it.
+    NESHAN_API_KEY: z.string().default(""),
     NEXLOAD_SEAL_PRIVATE_KEY: z.string().min(1),
     NODE_ENV: z.string().default("development"),
     // Required in production, like the secrets: a localhost default would send customers and Zibal nowhere.
@@ -44,6 +46,7 @@ export const apiEnv = {
   customerAssertionSecret: env.CUSTOMER_ASSERTION_SECRET,
   healthcheckToken: env.API_HEALTHCHECK_TOKEN,
   hostname: env.HOSTNAME,
+  neshanApiKey: env.NESHAN_API_KEY,
   nodeEnv: env.NODE_ENV,
   paymentCallbackUrl: env.PAYMENT_CALLBACK_URL,
   paymentResultUrl: env.PAYMENT_RESULT_URL,

@@ -221,28 +221,14 @@ if (!payload) {
     assert.deepEqual(await idsOf({ brands, category: child.slug, }), []);
   });
 
-  test("a product needs every asked tag, and an unknown tag finds nothing", async () => {
+  test("the popular order starts with what most wish lists hold, then with what sells best", async () => {
     const { add, brands } = await shelf();
-    const both = await add();
-    const one = await add();
-    const slugs = [`tag-${randomUUID()}`, `tag-${randomUUID()}`] as const;
+    const plain = await add({ product: { salesScore: 9, }, });
+    const wished = await add({ product: { popularityScore: 2, }, });
+    const sold = await add({ product: { popularityScore: 1, salesScore: 5, }, });
+    const quiet = await add({ product: { popularityScore: 1, salesScore: 1, }, });
 
-    for (const slug of slugs) {
-      const tag = await database.create({
-        collection: "tags",
-        context,
-        data: { group: "other", slug, slugLock: false, title: "برچسب", },
-        overrideAccess: true,
-      });
-
-      for (const product of slug === slugs[0] ? [both, one] : [both]) {
-        await database.create({ collection: "product-tags", context, data: { product, tag: tag.id, }, overrideAccess: true, });
-      }
-    }
-
-    assert.deepEqual(await idsOf({ brands, tags: [slugs[0]], }), [one, both]);
-    assert.deepEqual(await idsOf({ brands, tags: [...slugs, slugs[0]], }), [both]);
-    assert.deepEqual(await idsOf({ brands, tags: [slugs[0], "no-such-tag"], }), []);
+    assert.deepEqual(await idsOf({ brands, sort: "popular", }), [wished, sold, quiet, plain]);
   });
 
   test("a word search matches a part of the name and takes wildcards literally", async () => {

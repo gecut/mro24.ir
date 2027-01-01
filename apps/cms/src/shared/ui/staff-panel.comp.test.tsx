@@ -25,6 +25,7 @@ const receiver: StaffReceiver = {
   address: "تهران، ری، خیابان آزادی، پلاک 12",
   mobile: "+989121234567",
   name: "سارا احمدی",
+  position: null,
   postalCode: "1234567890",
 };
 
@@ -104,8 +105,15 @@ void test("the receiver has four rows, and only a card with a receiver shows the
   for (const label of ["گیرنده", "نام", "شماره موبایل", "نشانی", "کد پستی"]) assert.ok(textOf(html).includes(`|${label}|`), label);
   assert.ok(html.includes('<bdi dir="ltr">0912 123 4567</bdi>'));
   assert.ok(html.includes('<bdi dir="ltr">1234567890</bdi>'));
-  assert.ok(html.includes(receiver.name) && html.includes(receiver.address));
+  assert.ok(html.includes(receiver.name) && html.includes(receiver.address ?? "؟"));
   assert.equal(renderToStaticMarkup(<NextStepCard {...card} />).includes("گیرنده"), false);
+});
+
+void test("the receiver of a pickup has a name and a number, and no empty address", () => {
+  const html = renderToStaticMarkup(<NextStepCard {...card} receiver={{ ...receiver, address: null, position: null, postalCode: null }} />);
+
+  assert.ok(textOf(html).includes("|شماره موبایل|"));
+  for (const label of ["نشانی", "کد پستی"]) assert.equal(textOf(html).includes(`|${label}|`), false, label);
 });
 
 void test("a notice of the card is an alert, and a card without one has no alert", () => {

@@ -2,56 +2,61 @@
 
 import { Button } from "@heroui/react";
 
-import { resultSummary } from "./_result-summary.util";
-import { catalogSortOptions } from "./_sort-options.constants";
-import {
-  useCatalogCommands,
-  useCatalogData,
-  useCatalogStatus,
-} from "./listing.feature.client";
+import { formatNumber } from "@/shared/lib";
 
-/** The results head: the count, summarising the quantity and category steps above, on the start side; sort as chips on the end side. It shares its height with the filter column head; space, not a hairline, sets it off from the grid. */
-export function CatalogToolbar() {
-  const { facets, quantityOptions, totalItems } = useCatalogData();
-  const { filters } = useCatalogStatus();
-  const { commit } = useCatalogCommands();
-  const summary = resultSummary({
-    categoryTitle:
-      facets.categories.find((category) => category.slug === filters.category)
-        ?.title ?? null,
-    quantity: filters.qty,
-    stops: quantityOptions,
-    totalItems,
-  });
+import type { CatalogState } from "./_state.util";
+
+import { lastSpanClass } from "./_column-span.util";
+import { useCatalogListing } from "./listing.feature.client";
+
+const sortOptions: ReadonlyArray<{ label: string; value: CatalogState["sort"] }> = [
+  { label: "جدیدترین", value: "newest" },
+  { label: "محبوب‌ترین", value: "popular" },
+  { label: "پرفروش‌ترین", value: "best-selling" },
+  { label: "ارزان‌ترین", value: "price-asc" },
+  { label: "گران‌ترین", value: "price-desc" },
+];
+
+/** Above the products: the filters of a phone, the order and the number of products. */
+export function ListingToolbar({ totalItems }: { totalItems: number }) {
+  const { commit, filters, setFiltersOpen } = useCatalogListing();
 
   return (
-    <div className="min-h-control flex items-center justify-between gap-3 pb-3">
-      <h2 className="type-body min-w-0 tabular-nums outline-none" data-focus-key="results" tabIndex={-1}>
-        <span className="font-semibold">{summary.count}</span>
-        {summary.detail ? (
-          <span className="text-muted"> · {summary.detail}</span>
-        ) : null}
-      </h2>
-      <nav
-        aria-label="مرتب‌سازی محصولات"
-        className="hidden shrink-0 items-center gap-1 lg:flex xl:gap-2"
-      >
-        <span className="text-muted type-caption me-2 hidden xl:inline">مرتب‌سازی:</span>
-        {catalogSortOptions.map((option) => (
-          <Button
-            key={option.value}
-            aria-pressed={filters.sort === option.value}
-            // The focus finds the same button in the next page of the listing (_navigation.provider.client.tsx).
-            data-focus-key={`sort:${option.value}`}
-            className="text-muted aria-pressed:bg-accent-soft aria-pressed:text-accent rounded-soft type-caption px-3 font-semibold xl:px-4"
-            onPress={() => commit({ type: "sort", sort: option.value })}
-            size="sm"
-            variant="ghost"
-          >
-            {option.label}
-          </Button>
-        ))}
-      </nav>
+    <div className="flex flex-col gap-3 rounded-2xl bg-default/60 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+        <Button
+          className="w-full rounded-lg px-4 py-2.5 text-xs font-bold sm:w-auto lg:hidden"
+          data-focus-key="filters"
+          onPress={() => setFiltersOpen(true)}
+          size="sm"
+          variant="primary"
+        >
+          فیلترها
+        </Button>
+
+        <span className="hidden text-xs font-bold text-muted sm:inline">مرتب‌سازی:</span>
+        {sortOptions.map(({ label, value }, index) => {
+          const isActive = filters.sort === value;
+
+          return (
+            <Button
+              key={value}
+              aria-pressed={isActive}
+              className={`w-full rounded-lg px-3.5 py-2 text-xs font-bold sm:w-auto sm:py-1.5 ${lastSpanClass(index + 1, 1 + sortOptions.length)} ${
+                isActive ? "" : "bg-background text-foreground"
+              }`}
+              data-focus-key={`sort:${value}`}
+              onPress={() => commit({ sort: value, type: "sort" })}
+              size="sm"
+              variant={isActive ? "danger" : "tertiary"}
+            >
+              {label}
+            </Button>
+          );
+        })}
+      </div>
+
+      <span className="text-xs font-extrabold text-primary" role="status">{formatNumber(totalItems)} کالا</span>
     </div>
   );
 }

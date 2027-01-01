@@ -11,6 +11,8 @@ const searchedCollections: readonly SearchableCollection[] = [
   "order-returns",
   "customers",
   "inquiries",
+  // A product is also found by the codes of its models, so the models have no row of their own.
+  "products",
 ];
 
 /**

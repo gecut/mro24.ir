@@ -3,6 +3,7 @@ import type { PayloadRequest } from "payload";
 
 import { match, P } from "ts-pattern";
 
+import { isPickup } from "@/modules/orders";
 import {
   buildSmsTokens,
   isUnderSmsDailyLimit,
@@ -16,7 +17,6 @@ import { enqueueSms } from "@nexload-sdk/sms/payload";
 
 import {
   type EventContext,
-  notificationCopy,
   planEventMessages,
   type PlannedMessage,
 } from "./message-plan.util";
@@ -66,10 +66,10 @@ async function orderContext(
 
   return {
     carrier: order.shippingMethodSnapshot.title,
-    customerId,
     customerPhone: customer.phone,
     finalAmount: order.finalAmount,
     id: order.id,
+    isPickup: isPickup(order),
     number: order.number,
     trackingCode: order.trackingCode ?? null,
     wasPaid: (payments.docs[0]?.paidAmount ?? 0) > 0,
@@ -179,49 +179,6 @@ export async function ensureSmsMessage(
   return "skipped";
 }
 
-async function ensureCustomerNotification(
-  req: PayloadRequest,
-  eventId: number,
-  eventType: string,
-  message: Extract<PlannedMessage, { audience: "customer" }>,
-  target: { id: number; number: string; trackingCode?: string | null },
-): Promise<number> {
-  const eventKey = `outbox:${eventId}`;
-  const existing = await req.payload.find({
-    collection: "notifications",
-    depth: 0,
-    limit: 1,
-    overrideAccess: true,
-    req,
-    where: { eventKey: { equals: eventKey, }, },
-  });
-
-  if (existing.docs[0]) return existing.docs[0].id;
-  const copy = notificationCopy(message.notificationType, target);
-  const created = await req.payload.create({
-    collection: "notifications",
-    data: {
-      actionUrl: copy.actionUrl,
-      body: copy.body,
-      customer: message.customerId,
-      eventKey,
-      metadata: {
-        outboxEventId: eventId,
-        outboxEventType: eventType,
-      },
-      order: message.orderId,
-      readAt: null,
-      routeKey: copy.routeKey,
-      title: copy.title,
-      type: message.notificationType,
-    },
-    overrideAccess: true,
-    req,
-  });
-
-  return created.id;
-}
-
 /**
  * A new-inquiry alert goes to each admin phone at most once per hour, so public inquiries cannot flood admin
  * phones; later inquiries in the same hour stay visible in the admin panel. A low-stock alert goes out at most once
@@ -273,9 +230,6 @@ export async function projectNotificationEvent(
 
     await match(message)
       .with({ audience: "customer", }, async (customer) => {
-        if (!context.order) throw new Error("NOTIFICATION_CONTEXT_MISSING");
-        await ensureCustomerNotification(req, eventId, event.type, customer, context.order);
-
         if (sends) await ensureSmsMessage(req, `outbox:${eventId}:sms:customer`, customer, settings);
       })
       .with({ audience: "admin", }, async (admin) => {

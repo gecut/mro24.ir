@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "type": "module",
   "private": true,
-  "sideEffects": ["*.css"],
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
     "dev": "NODE_OPTIONS='--max-old-space-size=2048' next dev",
     "clean": "rm -rf .next",
@@ -29,6 +31,7 @@
     "@heroui/react": "3.2.8",
     "@heroui/styles": "3.2.8",
     "@internationalized/date": "^3.12.4",
+    "@neshan-maps-platform/maplibre-sdk": "6.16.0",
     "@nexload-sdk/healthcheck": "6.0.0",
     "@nexload-sdk/healthcheck-next": "4.0.0",
     "@nexload-sdk/healthcheck-node": "4.0.0",
@@ -82,7 +85,6 @@
     "baseline-browser-mapping": "^2.11.41",
     "canvas-confetti": "^1.9.4",
     "embla-carousel": "^8.6.0",
-    "embla-carousel-autoplay": "^8.6.0",
     "eslint": "^10.17.0",
     "happy-dom": "20.9.0",
     "monaco-editor": "0.54.0",

@@ -2,7 +2,8 @@ import * as z from "zod";
 
 import { defineEntity, field } from "@nexload-sdk/payload-schema";
 
-import { canonicalSlug, inverseJoinField, searchKeyFromField } from "../fields/index";
+import { canonicalJalaliDate, canonicalSlug, inverseJoinField, searchKeyFromField } from "../fields/index";
+import { staffFieldOnly } from "./_field-access.util";
 
 const { slug, slugLock, } = canonicalSlug({
   source: "title",
@@ -42,23 +43,16 @@ const lexicalDocumentSchema = z
 
 const serverOnly = () => false;
 
+/** What the spreadsheet of the warehouse said about a product, kept as it was written. Only the import writes it. */
+const productSourceFields = {
+  name: field.text({ nullable: true, payload: { label: "نام در انبار", }, }),
+  group: field.text({ nullable: true, payload: { label: "گروه در انبار", }, }),
+  unit: field.text({ nullable: true, payload: { label: "واحد در انبار", }, }),
+  importedAt: canonicalJalaliDate("importedAt", { nullable: true, overrides: { label: "آخرین ورود از انبار", }, }),
+} as const;
+
 /** The storefront shows the order of the best sellers, never how many units were sold. */
 const signedInOnly = ({ req, }: { req: { user?: unknown } }) => Boolean(req.user);
-
-/** An approved-review aggregate: only the reviews collection hooks change it, through one SQL increment. */
-function reviewAggregateField(label: string) {
-  return field.number({
-    defaultValue: 0,
-    integer: true,
-    minimum: 0,
-    payload: {
-      access: { create: serverOnly, update: serverOnly, },
-      admin: { readOnly: true, },
-      label,
-    },
-    required: true,
-  });
-}
 
 export const productEntity = defineEntity({
   name: "Product",
@@ -142,14 +136,15 @@ export const productEntity = defineEntity({
       "تصویرها",
       "تصویرهای محصول را اضافه کنید و یکی را «تصویر اصلی» کنید."
     ),
-    tags: inverseJoinField(
-      "product-tags",
-      "product",
-      "برچسب‌ها",
-      "برچسب‌ها به مشتری کمک می‌کنند محصول را راحت‌تر پیدا کند."
-    ),
-    reviewCount: reviewAggregateField("تعداد نظرهای تأییدشده"),
-    ratingSum: reviewAggregateField("مجموع امتیازها"),
+    source: field.group({
+      fields: productSourceFields,
+      nullable: true,
+      payload: {
+        access: { create: serverOnly, read: staffFieldOnly, update: serverOnly, },
+        admin: { description: "از فایل انبار آمده است و این‌جا عوض نمی‌شود. مشتری آن را نمی‌بیند.", readOnly: true, },
+        label: "مشخصات انبار",
+      },
+    }),
     // Units sold in the last 30 days, for the order «پرفروش‌ترین». Only the job of the catalog writes it.
     salesScore: field.number({
       defaultValue: 0,
@@ -160,6 +155,19 @@ export const productEntity = defineEntity({
         admin: { hidden: true, },
         index: true,
         label: "فروش ۳۰ روز گذشته",
+      },
+      required: true,
+    }),
+    // How many customers keep the product in their favourites, for the order «محبوب‌ترین». The same job writes it.
+    popularityScore: field.number({
+      defaultValue: 0,
+      integer: true,
+      minimum: 0,
+      payload: {
+        access: { create: serverOnly, read: signedInOnly, update: serverOnly, },
+        admin: { hidden: true, },
+        index: true,
+        label: "تعداد علاقه‌مندی‌ها",
       },
       required: true,
     }),

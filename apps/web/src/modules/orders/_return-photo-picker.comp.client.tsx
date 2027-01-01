@@ -1,14 +1,14 @@
 "use client";
 
-import { Button, Spinner } from "@heroui/react";
+import { Spinner } from "@heroui/react";
 import { orderReturnBounds } from "@repo/contracts/return-labels";
 import { CloseCircle } from "@solar-icons/react-perf/category/ui/Linear";
 import { CameraAdd } from "@solar-icons/react-perf/category/video/Linear";
 import { useId } from "react";
-import { FileTrigger } from "react-aria-components";
+import { Button, FileTrigger } from "react-aria-components";
 
 import { formatNumber } from "@/shared/lib";
-import { CdnImage, StatusRegion } from "@/shared/ui";
+import { CdnImage } from "@/shared/ui";
 
 import type { ReturnPhotos } from "./_return.types";
 
@@ -18,72 +18,52 @@ export type ReturnPhotoPickerProps = {
 };
 
 /** Up to three photos with their previews. The three places keep their size, so nothing moves while a photo is prepared. */
-export function ReturnPhotoPicker({
-  isDisabled,
-  photos: { add, canAdd, notice, photos, remove },
-}: ReturnPhotoPickerProps) {
+export function ReturnPhotoPicker({ isDisabled, photos: { add, canAdd, notice, photos, remove } }: ReturnPhotoPickerProps) {
   const labelId = useId();
 
   return (
-    <div aria-labelledby={labelId} className="grid gap-2" role="group">
-      <span className="type-label" id={labelId}>
-        عکس{" "}
-        <span className="text-muted font-normal">
-          (اختیاری، تا {formatNumber(orderReturnBounds.photos)} عکس)
-        </span>
-      </span>
-      <ul className="grid max-w-md grid-cols-3 gap-3">
+    <div aria-labelledby={labelId} className="space-y-1.5" role="group">
+      <p className="text-xs font-bold text-foreground" id={labelId}>
+        عکس (اختیاری، تا {formatNumber(orderReturnBounds.photos)} عکس)
+      </p>
+      <ul className="grid grid-cols-3 gap-2">
         {photos.map(({ id, ready }, index) => (
-          <li
-            aria-busy={ready === null}
-            className="bg-surface rounded-control relative grid aspect-square place-items-center overflow-hidden"
-            key={id}
-          >
+          <li key={id} aria-busy={ready === null} className="relative grid aspect-square place-items-center overflow-hidden rounded-lg bg-default/60">
             {ready ? (
-              <CdnImage
-                alt={`عکس ${formatNumber(index + 1)}`}
-                className="object-cover"
-                fill
-                sizes="9rem"
-                src={ready.previewUrl}
-              />
+              <CdnImage alt={`عکس ${formatNumber(index + 1)}`} className="object-cover" fill sizes="9rem" src={ready.previewUrl} />
             ) : (
               <Spinner aria-label="در حال آماده‌سازی عکس" size="sm" />
             )}
-            <Button
+            <button
               aria-label={`حذف عکس ${formatNumber(index + 1)}`}
-              className="bg-surface/90 text-foreground size-control absolute end-0 top-0 z-10"
-              isDisabled={isDisabled}
-              isIconOnly
-              onPress={() => remove(id)}
+              className="absolute end-1 top-1 z-10 flex size-8 cursor-pointer items-center justify-center rounded-lg bg-background/95 text-foreground disabled:opacity-60"
+              disabled={isDisabled}
+              onClick={() => remove(id)}
               type="button"
-              variant="ghost"
             >
-              <CloseCircle className="size-5" />
-            </Button>
+              <CloseCircle size={18} />
+            </button>
           </li>
         ))}
         {canAdd ? (
           <li className="aspect-square">
-            <FileTrigger
-              acceptedFileTypes={["image/*"]}
-              allowsMultiple
-              onSelect={(files) => add([...(files ?? [])])}
-            >
+            <FileTrigger acceptedFileTypes={["image/*"]} allowsMultiple onSelect={(files) => add([...(files ?? [])])}>
               <Button
-                className="bg-surface text-foreground rounded-control data-[hovered=true]:bg-surface-tertiary h-full w-full flex-col gap-1 font-normal"
+                className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-lg bg-default/60 text-[11px] font-bold text-foreground transition-colors hover:bg-default/30"
                 isDisabled={isDisabled}
-                type="button"
-                variant="secondary"
               >
-                <CameraAdd aria-hidden="true" className="text-accent size-6" />
-                <span className="type-caption">افزودن عکس</span>
+                <CameraAdd className="text-primary" size={22} />
+                افزودن عکس
               </Button>
             </FileTrigger>
           </li>
         ) : null}
       </ul>
-      <StatusRegion message={notice} />
+      {notice ? (
+        <p className="text-xs font-bold text-danger" role="alert">
+          {notice.text}
+        </p>
+      ) : null}
     </div>
   );
 }

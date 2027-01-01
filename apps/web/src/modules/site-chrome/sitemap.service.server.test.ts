@@ -40,7 +40,6 @@ mock.module("@/modules/catalog/server", () => ({
   getCatalogFacets: async () => ({
     categories: [],
     priceRange: { maximumPrice: 0, minimumPrice: 0 },
-    tags: [],
   }),
 }));
 mock.module("@/modules/content/server", () => ({
@@ -50,13 +49,10 @@ mock.module("@/modules/content/server", () => ({
 
 const { generateSitemap } = await import("./sitemap.service.server");
 
-test("generateSitemap includes the /cooperation entry", async () => {
+test("the sitemap names the fixed pages of the shop", async () => {
   const entries: MetadataRoute.Sitemap = await generateSitemap();
 
-  assert.equal(
-    entries.some((entry) => entry.url === "https://shop.example/cooperation"),
-    true,
-  );
+  assert.deepEqual(entries.map(({ url }) => new URL(url).pathname), ["/", "/shop", "/blogs", "/contact"]);
 });
 
 test("a CMS that does not answer is an error, never a sitemap without products", async () => {

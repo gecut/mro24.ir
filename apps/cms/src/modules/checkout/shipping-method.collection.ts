@@ -5,6 +5,8 @@ import { shippingMethodEntity } from "@repo/schema/checkout/shipping-method";
 import { nobody, publishedOrStaff, staffOnly } from "@/shared/lib";
 import { payloadFields } from "@nexload-sdk/payload-schema/payload";
 
+import { validateCourierArea } from "./_shipping-area.before-validate";
+
 export const ShippingMethods: CollectionConfig = {
   slug: "shipping-methods",
   labels: { plural: "روش‌های ارسال", singular: "روش ارسال", },
@@ -16,8 +18,9 @@ export const ShippingMethods: CollectionConfig = {
     update: staffOnly,
   },
   admin: {
-    description: "روش‌هایی که مشتری برای ارسال سفارش انتخاب می‌کند، با هزینه و استان‌های هر کدام.",
+    description: "روش‌هایی که مشتری برای ارسال سفارش انتخاب می‌کند، با هزینه و محدوده هر کدام.",
     useAsTitle: "title",
   },
   fields: payloadFields(shippingMethodEntity).all(),
+  hooks: { beforeValidate: [validateCourierArea], },
 };

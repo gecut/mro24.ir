@@ -1,6 +1,11 @@
 import { field } from "@nexload-sdk/payload-schema";
 
-type LimitedTextOptions<TRequired extends boolean,> = { label: string; required?: TRequired; };
+type LimitedTextOptions<TRequired extends boolean,> = { description?: string; label: string; required?: TRequired; };
+
+/** The label and the help of a field; a field without help has no `admin`, so the panel draws no empty line. */
+function labelAndHelp(options: { description?: string; label: string } | undefined,) {
+  return { label: options?.label, ...(options?.description ? { admin: { description: options.description, }, } : {}), };
+}
 
 type ImageFieldOptions<TRequired extends boolean,> = { label: string; required?: TRequired; };
 
@@ -37,7 +42,7 @@ export function limitedText<const TRequired extends boolean = false,>(
   return field.text<NullableUnlessRequired<TRequired>, TRequired>({
     maxLength,
     nullable: nullableUnlessRequired(required,),
-    payload: { label: options?.label, },
+    payload: labelAndHelp(options,),
     required: required ?? (false as TRequired),
     trim: true,
   },);
@@ -52,7 +57,7 @@ export function limitedTextarea<const TRequired extends boolean = false,>(
   return field.textarea<NullableUnlessRequired<TRequired>, TRequired>({
     maxLength,
     nullable: nullableUnlessRequired(required,),
-    payload: { label: options?.label, },
+    payload: labelAndHelp(options,),
     required: required ?? (false as TRequired),
     trim: true,
   },);

@@ -8,10 +8,8 @@ import { payloadFields } from "@nexload-sdk/payload-schema/payload";
 
 import { categoryEntity } from "../catalog/category.entity";
 import { productEntity } from "../catalog/product.entity";
-import { tagEntity } from "../catalog/tag.entity";
 import { articleCategoryEntity } from "../content/article-category.entity";
 import { articleEntity } from "../content/article.entity";
-import { pageEntity } from "../content/page.entity";
 import { canonicalSlug } from "./canonical-slug.util";
 
 const linkEntity = defineEntity({ name: "Link", fields: canonicalSlug({ overrides: { slug: { required: true, }, }, }), });
@@ -134,7 +132,7 @@ test("a link typed by hand is kept", async () => {
   assert.equal(await save(defaultSlug, { ...stored, slug: "My Cap", slugLock: false, }, stored), "My-Cap");
 });
 
-for (const entity of [articleEntity, pageEntity]) {
+for (const entity of [articleEntity]) {
   test(`${entity.name}: nobody can type the publish time`, () => {
     const publishedAt = payloadFields(entity).all()
       .find((field) => "name" in field && field.name === "publishedAt");
@@ -149,10 +147,8 @@ const followsHelp = "تا اولین انتشار از عنوان ساخته م�
 const screens = [
   { fields: payloadFields(productEntity).all(), help: staysHelp, label: "لینک صفحه", screen: productEntity.name, },
   { fields: payloadFields(categoryEntity).all(), help: staysHelp, label: "لینک صفحه", screen: categoryEntity.name, },
-  { fields: payloadFields(tagEntity).all(), help: staysHelp, label: "لینک صفحه", screen: tagEntity.name, },
   { fields: payloadFields(articleEntity).all(), help: followsHelp, label: "لینک صفحه", screen: articleEntity.name, },
   { fields: payloadFields(articleCategoryEntity).all(), help: staysHelp, label: "لینک صفحه", screen: articleCategoryEntity.name, },
-  { fields: payloadFields(pageEntity).all(), help: staysHelp, label: "لینک صفحه", screen: pageEntity.name, },
 ];
 
 for (const { fields, help, label, screen, } of screens) {

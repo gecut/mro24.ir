@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { match } from "ts-pattern";
 
 import { formatStaffDateTime, formatStaffMobile } from "@/shared/lib/staff-format.util";
+import { streetLine } from "@/shared/lib/street-line.util";
 import { PrintSection, PrintSheet } from "@/shared/ui/print-sheet.comp";
 import { toPersianDigits } from "@nexload-sdk/persian/digits";
 
@@ -69,16 +70,23 @@ export const OrderSheet = ({ children, head, name, order }: OrderSheetProps) => 
 
 type ReceiverSectionProps = { receipt: Receipt };
 
-/** Who gets the parcel, where, and how it goes there. */
-export const ReceiverSection = ({ receipt: { address, shippingMethod } }: ReceiverSectionProps) => (
-  <PrintSection isUnbroken title="گیرنده">
-    <PrintLine label="نام"><strong style={{ fontSize: "14pt" }}>{address.receiverName}</strong></PrintLine>
-    <PrintLine label="شماره موبایل"><PrintPhone value={address.phone} /></PrintLine>
-    <PrintLine label="نشانی">
-      {toPersianDigits([address.province, address.city, address.fullAddress].join("، "))}
-    </PrintLine>
-    <PrintLine label="کد پستی"><bdi dir="ltr">{toPersianDigits(address.postalCode)}</bdi></PrintLine>
+/** Who gets the parcel, where, and how it goes there. The buyer takes a pickup. */
+export const ReceiverSection = ({ receipt: { address, buyer, customerNote, shippingMethod } }: ReceiverSectionProps) => (
+  <PrintSection isUnbroken title={address === null ? "تحویل حضوری به" : "گیرنده"}>
+    <PrintLine label="نام"><strong style={{ fontSize: "14pt" }}>{address?.receiverName ?? buyer.name}</strong></PrintLine>
+    <PrintLine label="شماره موبایل"><PrintPhone value={address?.phone ?? buyer.phone} /></PrintLine>
+    {address !== null && (
+      <>
+        <PrintLine label="نشانی">
+          {toPersianDigits([address.province, address.city, streetLine(address)].filter(Boolean).join("، "))}
+        </PrintLine>
+        {address.postalCode !== null && (
+          <PrintLine label="کد پستی"><bdi dir="ltr">{toPersianDigits(address.postalCode)}</bdi></PrintLine>
+        )}
+      </>
+    )}
     <PrintLine label="روش ارسال">{shippingMethod.title}</PrintLine>
+    {customerNote !== null && <PrintLine label="یادداشت مشتری"><bdi>{customerNote}</bdi></PrintLine>}
   </PrintSection>
 );
 

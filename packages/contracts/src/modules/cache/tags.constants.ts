@@ -14,28 +14,28 @@ export const CACHE_TAGS = {
   productById: (id: number | string,) => `product-id:${id}`,
   /** The card of one product, on every list that shows it. */
   productCard: (id: number | string,) => `product-card:${id}`,
-  /** Which products the lists hold and in which order: a product came, went, or moved to another category, brand or tag. */
+  /** Which products the lists hold and in which order: a product came, went, or moved to another category or brand. */
   products: "products",
   /** The same for a list that is ordered or narrowed by price. */
   productPrices: "product-prices",
   /** The same for a list of products in stock: a product sold out or came back. */
   productStock: "product-stock",
-  /** The same for the order of the best sellers. */
+  /** The same for the orders of the best sellers and of the favourites. */
   productSales: "product-sales",
+  /** The approved reviews under one product: those of the orders that hold it. */
   reviews: (productId: number | string,) => `reviews:${productId}`,
+  /** The reviews that staff chose for the home page. */
+  testimonials: "testimonials",
 
   brands: "brands",
   categories: "categories",
-  tags: "tags",
 
   articles: "articles",
   article: (slug: string,) => `article:${slug}`,
   articleCategories: "article-categories",
-  page: (slug: string,) => `page:${slug}`,
   faqs: "faqs",
 
-  contactChannels: "contact-channels",
-  navigation: "navigation",
+  contactInfo: "contact-info",
   smsSettings: "sms-settings",
   storeSettings: "store-settings",
   global: (slug: string,) => `global:${slug}`,

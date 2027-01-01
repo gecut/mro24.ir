@@ -50,7 +50,7 @@ Afterwards check from outside: the public pages answer 200, every picture addres
 
 ## Test environment
 
-On a test environment set `CMS_TEST_OTP_ENABLED=true` on the CMS: no login-code SMS is sent and every code is `111111` (details in `SMS.md`). Leave it unset or `false` on the public production site.
+On a test environment set `CMS_TEST_OTP_ENABLED=true` and `CMS_TEST_ENVIRONMENT=true` on the CMS: no login-code SMS is sent and every code is `111111` (details in `SMS.md`). Leave both unset or `false` on the public production site: with only the first one a production CMS does not start.
 
 ## Local development
 

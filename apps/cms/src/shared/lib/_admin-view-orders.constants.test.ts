@@ -20,6 +20,7 @@ const address = {
 const receiver = {
   "گیرنده و ارسال": [
     address,
+    "customerNote",
     {
       shippingMethodSnapshot: [
         ["title", "price"],

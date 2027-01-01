@@ -10,23 +10,15 @@ export const contentViews: Record<string, AdminView> = {
   },
   articles: {
     form: [
-      { sidebar: ["category", "author", "publishedAt", "publishedBy"] },
-      { fields: ["title", "excerpt", "featuredImage", "content"], section: "متن" },
+      { sidebar: ["featured", "category", "author", "publishedAt", "publishedBy"] },
+      { fields: ["title", "excerpt", "featuredImage", "content", "hashtags"], section: "متن" },
       { fields: ["slug", "seoTitle", "seoDescription"], section: "لینک و گوگل" },
     ],
-    list: { columns: ["title", "_status", "category", "publishedAt"], search: ["title", "slug", "excerpt"] },
+    list: { columns: ["title", "_status", "featured", "category", "publishedAt"], search: ["title", "slug", "excerpt"] },
   },
   faqs: {
-    form: [{ sidebar: ["published", "sortOrder"] }, "question", "answer", "category"],
-    list: { columns: ["question", "published", "category"], search: ["question"] },
-  },
-  pages: {
-    form: [
-      { fields: ["title", "content"], section: "متن" },
-      { fields: ["slug", "seoTitle", "seoDescription"], section: "لینک و گوگل" },
-      { removed: ["publishedAt"] },
-    ],
-    list: { columns: ["title", "_status", "updatedAt"], search: ["title", "slug"] },
+    form: [{ sidebar: ["published", "sortOrder"] }, "question", "answer"],
+    list: { columns: ["question", "published", "sortOrder"], search: ["question"] },
   },
 };
 
@@ -41,8 +33,10 @@ const legalPageTab = (key: LegalPageKey) => ({
 });
 
 export const contentGlobalViews: Record<string, FormEntry[]> = {
-  // The list of the sections draws the shape of the first one, too.
-  "home-page": [{ offForm: ["heroVariant"] }, "sections", "bannerImage"],
+  "contact-info": [
+    { fields: [["phone", "mobile"], "email", "hours", "address"], section: "راه‌های تماس" },
+    { fields: ["promoTitle", "promoText"], section: "کادر تبلیغ" },
+  ],
+  "home-page": ["slides", "bandText"],
   "legal-pages": [{ tabs: legalPageKeys.map(legalPageTab) }],
-  navigation: ["items"],
 };

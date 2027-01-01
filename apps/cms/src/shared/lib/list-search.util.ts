@@ -1,9 +1,9 @@
 import type { Where } from "payload";
 
 import { toEnglishDigits } from "@nexload-sdk/persian/digits";
-import { stripInvisible } from "@nexload-sdk/persian/text";
+import { stripInvisible, toSearchIndexText } from "@nexload-sdk/persian/text";
 
-export type SearchableCollection = "customers" | "inquiries" | "order-returns" | "orders";
+export type SearchableCollection = "customers" | "inquiries" | "order-returns" | "orders" | "product-variants" | "products";
 
 const MOBILE_DIGITS = 10;
 const WHOLE_MOBILE = /^(?:\+98|0098|98|0)?9\d{9}$/;
@@ -20,12 +20,20 @@ const orderSearchFields = [
   "trackingCode",
 ] as const;
 
-/** The fields that a search looks at. */
+/** The fields that the search of a list names. */
 export const listSearchFields: Record<SearchableCollection, readonly string[]> = {
   customers: ["firstName", "lastName", "phone"],
-  inquiries: ["fullName", "phone", "email", "businessName"],
+  inquiries: ["fullName", "phone"],
   "order-returns": ["order.number", "customer.phone", "customer.firstName", "customer.lastName"],
   orders: orderSearchFields,
+  "product-variants": ["sku", "barcodes", "title", "product.title"],
+  products: ["title", "slug", "variants.sku", "variants.barcodes"],
+};
+
+/** Where the words of a catalog search stand: names in the key that is written without Arabic letters and signs. */
+const catalogQueryFields: Partial<Record<SearchableCollection, readonly string[]>> = {
+  "product-variants": ["sku", "barcodes", "title", "product.searchKey"],
+  products: ["searchKey", "slug", "variants.sku", "variants.barcodes"],
 };
 
 /** The ten digits of a whole mobile number in any form, or null. */
@@ -64,11 +72,13 @@ export function searchWords(text: string): string[] {
 
 /** The query of a typed text: every word must match at least one field. `null` when there is nothing to search. */
 export function searchWhere(collection: SearchableCollection, text: string): Where | null {
-  const words = searchWords(text);
+  const catalogFields = catalogQueryFields[collection];
+  const fields = catalogFields ?? listSearchFields[collection];
+  const words = searchWords(catalogFields ? toSearchIndexText(text) : text);
 
   if (words.length === 0) return null;
 
   return {
-    and: words.map((word) => ({ or: listSearchFields[collection].map((field) => ({ [field]: { like: word } })) })),
+    and: words.map((word) => ({ or: fields.map((field) => ({ [field]: { like: word } })) })),
   };
 }

@@ -16,6 +16,8 @@ export const customerHandlers: CustomerHandlers = {
     const customer = await req.payload.update({
       collection: "customers",
       data: {
+        // Absent leaves the address as it is; an empty field takes it off.
+        ...(input.email === undefined ? {} : { email: input.email || null, }),
         firstName: input.firstName,
         lastName: input.lastName,
       },
@@ -36,7 +38,10 @@ export const customerHandlers: CustomerHandlers = {
 
     return {
       displayName: customerDisplayName(customer),
+      email: customer.email ?? null,
+      firstName: customer.firstName ?? null,
       hasPassword: Boolean(customer.passwordHash),
+      lastName: customer.lastName ?? null,
       phone: customer.phone,
       profileComplete: isCustomerProfileComplete(customer),
       userId: customer.id,
@@ -45,32 +50,13 @@ export const customerHandlers: CustomerHandlers = {
 
   async createAddress({ errors, input, req, }) {
     await requireCustomer(req, errors, input.customer);
-    const mapped = toAddressData(input);
-
-    if (
-      !mapped.addressLine
-      || !mapped.plaque
-      || !mapped.recipientFirstName
-      || !mapped.recipientLastName
-      || !mapped.recipientPhone
-      || !input.postalCode
-    ) {
-      throw errors.BAD_REQUEST();
-    }
     const address = await req.payload.create({
       collection: "addresses",
       data: {
-        ...mapped,
-        addressLine: mapped.addressLine,
+        ...toAddressData(input),
+        addressLine: input.addressLine,
         city: input.city,
         customer: Number(input.customer),
-        label: input.label,
-        plaque: mapped.plaque,
-        postalCode: input.postalCode,
-        province: input.province,
-        recipientFirstName: mapped.recipientFirstName,
-        recipientLastName: mapped.recipientLastName,
-        recipientPhone: mapped.recipientPhone,
       },
       overrideAccess: false,
       req,
@@ -181,13 +167,7 @@ export const customerHandlers: CustomerHandlers = {
 
     const updated = await req.payload.update({
       collection: "addresses",
-      data: {
-        ...toAddressData(input.data),
-        ...(input.data.city !== undefined ? { city: input.data.city, } : {}),
-        ...(input.data.label !== undefined ? { label: input.data.label, } : {}),
-        ...(input.data.postalCode != null ? { postalCode: input.data.postalCode, } : {}),
-        ...(input.data.province !== undefined ? { province: input.data.province, } : {}),
-      },
+      data: toAddressData(input.data),
       id: input.addressId,
       overrideAccess: false,
       req,

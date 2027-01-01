@@ -81,6 +81,13 @@ export const customerEntity = defineEntity({
       payload: { label: "نام خانوادگی", },
       trim: true,
     }),
+    email: field.text({
+      lowercase: true,
+      maxLength: 320,
+      nullable: true,
+      payload: { label: "ایمیل", admin: { className: "ltr-field", rtl: false, }, },
+      trim: true,
+    }),
     fullName: virtualFullNameField(),
     status: field.select({
       defaultValue: "active",

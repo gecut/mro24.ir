@@ -54,3 +54,4 @@ public/**/*.jpeg
 public/**/*.webp
 public/**/*.gif
 graphify-out/
+# The archived demo is a visual reference only.

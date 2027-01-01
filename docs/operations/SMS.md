@@ -121,7 +121,7 @@ The space limits are an owner input: confirm them against the template rules in 
 1. Read <https://kavenegar.com/rest.html> and confirm sections 3 to 5 (token rules, status table, `localid` absent from `verify/lookup`).
 2. Confirm the `token10` and `token20` space limits in the template editor of the Kavenegar panel.
 3. Confirm that each template text is approved by the provider before the template is enabled.
-4. Confirm that the provider accepts the templates of `back-in-stock`, `admin-low-stock` and `admin-new-inquiry` without a `%token` placeholder. The shop always sends `token` (a dash when the text does not use it), and the adapter treats `432` as an unknown template.
+4. Check that each text in the Kavenegar panel holds `%token`. It is required: a template without it is refused with `432`, which the adapter reports as an unknown template. In `back-in-stock`, `admin-low-stock` and `admin-new-inquiry` its value is `-`, and it stands at the start of the line (section 11).
 
 ## 8. Ownership and the two paths
 
@@ -146,7 +146,7 @@ The master switch and the event switches (section 9) gate event messages only. T
 
 With no active provider the worker claims nothing to send and event messages stay `queued`; they go out once a provider is activated. Event messages have no time to live; only `otp` has one (10 minutes, the SDK default for a `sensitive` template).
 
-**Test OTP mode.** With `CMS_TEST_OTP_ENABLED=true` the CMS sends no login-code SMS: every code is `111111` (login, password reset and account change), and the CMS returns no code to send, so the API answers `skipped` in any `NODE_ENV`, production included. Each such request logs `auth.login_code.test_mode_used` at `warn`. The 60-second and daily limits still apply. Use it only on a test environment: on the public site anyone could sign in to any account.
+**Test OTP mode.** With `CMS_TEST_OTP_ENABLED=true` the CMS sends no login-code SMS: every code is `111111` (login, password reset and account change), and the CMS returns no code to send, so the API answers `skipped` in any `NODE_ENV`, production included. Each such request logs `auth.login_code.test_mode_used` at `warn`. The 60-second and daily limits still apply. Use it only on a test environment: on the public site anyone could sign in to any account. So with `NODE_ENV=production` the CMS refuses to start with it, unless `CMS_TEST_ENVIRONMENT=true` says that the server has no real customers.
 
 ### Codes of an account change
 
@@ -184,6 +184,7 @@ Environment (`apps/cms/.env.example`, `apps/api/.env.example`):
 | `NEXLOAD_SEAL_PRIVATE_KEY` | API only | The matching private key (PKCS#8 PEM). Never give it to the CMS. |
 | `SMS_SERVICE_TOKEN` | CMS and API | Shared bearer token for the SMS operations (at least 32 characters, the SDK rule). |
 | `CMS_TEST_OTP_ENABLED` | CMS | Test environments only (section 8). |
+| `CMS_TEST_ENVIRONMENT` | CMS | `true` on a test server only; lets a production process start with the row above. |
 
 The provider host is the fixed `https://api.kavenegar.com`. There is no on/off environment variable and no provider key in the environment.
 
@@ -214,40 +215,211 @@ Delivery is at-least-once: a timed-out send may have reached the provider and is
 
 ## 11. Templates
 
-Register one template per key, with the key as its name. The texts are drafts; put the name of the shop in place of `<نام فروشگاه>`. The provider must approve each one. A changed text is safe while its variables stay the same. Variables are `%token`, `%token2`, `%token3`, `%token10` and `%token20`. `token`, `token2` and `token3` hold no spaces; `token10` and `token20` hold a limited number of spaces (section 6). An empty value is sent as `-`. The source writes `\n` for a line break; which form the provider accepts is not recorded, so use a real line break in the template editor.
+Register one template per key, with the key as its name. The provider must approve each one. A changed text is safe while its variables stay the same and these rules hold:
+
+- **Every text holds `%token`.** Kavenegar refuses a template that was defined without it (`432`). `back-in-stock`, `admin-low-stock` and `admin-new-inquiry` have no value for it: the shop sends `-`, and `%token` opens the line, so the message starts with a dash.
+- Every text ends with the signature «هایپر مارکت مستر اُ». Only `otp` has something after it: an empty line and the line of the domain.
+- **The last line of `otp` is exactly `@mro24.ir #%token`.** Chrome on Android reads the code from it (WebOTP, `apps/web/src/modules/auth/web-otp.feature.client.ts`), and it works only while the storefront is open on that host: `SITE_URL` must be `https://mro24.ir`. Another host, `www` included, needs another line.
+- Variables are `%token`, `%token2`, `%token3`, `%token10` and `%token20`. `token`, `token2` and `token3` hold no spaces; `token10` and `token20` hold a limited number of spaces (section 6). An empty value is sent as `-`.
+
+The tables say when a message goes out and what it carries; the texts stand below them.
 
 ### Customer templates
 
-| Key | Event | Tokens | Draft text |
-| --- | --- | --- | --- |
-| `otp` | Every code: login, sign-up, password reset, account change (direct path, not a notification) | `token` = code | <نام فروشگاه>\nکد ورود شما: %token |
-| `order-placed` | Order created, waiting for payment | `token` = order number | <نام فروشگاه>\nسفارش %token ثبت شد. برای نهایی شدن، پرداخت را کامل کنید. |
-| `payment-confirmed` | Payment captured and booked (`payment.verified`, succeeded) | `token` = order number | <نام فروشگاه>\nپرداخت سفارش %token تأیید شد. |
-| `order-processing` | Staff started preparation | `token` = order number | <نام فروشگاه>\nسفارش %token در حال آماده‌سازی است. |
-| `order-shipped` | Order handed to the carrier | `token` = order number, `token2` = tracking code, `token10` = carrier | <نام فروشگاه>\nسفارش %token با %token10 ارسال شد.\nکد رهگیری: %token2 |
-| `order-delivered` | Order delivered | `token` = order number | <نام فروشگاه>\nسفارش %token تحویل شد. نظر شما برای ما مهم است. |
-| `order-cancelled` | Order cancelled | `token` = order number | <نام فروشگاه>\nسفارش %token لغو شد. |
-| `order-expired` | Payment deadline passed | `token` = order number | <نام فروشگاه>\nمهلت پرداخت سفارش %token تمام شد و سفارش لغو شد. |
-| `payment-not-accepted` | A captured payment the order could not take, or a wrong amount (`payment.rejected`, `docs/operations/PAYMENTS.md` section 2) | `token` = order number | <نام فروشگاه>\nپرداخت سفارش %token ثبت نشد. مبلغ به‌صورت خودکار به حساب شما برمی‌گردد. |
-| `refund-issued` | Refund settled by an admin, or recorded while a return is closed (`refund.settled`) | `token` = order number, `token2` = amount in Toman | <نام فروشگاه>\nمبلغ %token2 تومان بابت سفارش %token به حساب شما بازگردانده شد. |
-| `return-approved` | An admin approved a return request (`return.decided`) | `token` = order number | <نام فروشگاه>\nدرخواست بازگرداندن کالای سفارش %token تأیید شد. پاسخ فروشگاه را در صفحه سفارش بخوانید. |
-| `return-rejected` | An admin rejected a return request (`return.decided`) | `token` = order number | <نام فروشگاه>\nدرخواست بازگرداندن کالای سفارش %token رد شد. دلیل آن را در صفحه سفارش بخوانید. |
-| `back-in-stock` | A variant the customer waits for can be bought again (section 10) | `token` = `-`, `token10` = product title, `token20` = variant title | <نام فروشگاه>\n%token10، مدل %token20 دوباره موجود شد. این پیام به معنی رزرو کالا نیست. |
-| `account-changed` | The password or the phone of the account changed; sent to the number before the change | `token` = `رمز` or `شماره` | <نام فروشگاه>\n%token ورود به حساب شما تغییر کرد. اگر این کار شما نبود، فوری با پشتیبانی تماس بگیرید. |
+| Key | Event | Tokens |
+| --- | --- | --- |
+| `otp` | Every code: login, sign-up, password reset, account change (direct path, not a notification) | `token` = code |
+| `order-placed` | Order created, waiting for payment | `token` = order number |
+| `payment-confirmed` | Payment captured and booked (`payment.verified`, succeeded) | `token` = order number |
+| `order-processing` | Staff started preparation | `token` = order number |
+| `order-shipped` | Order handed to the carrier | `token` = order number, `token2` = tracking code, `token10` = carrier |
+| `order-ready` | A pickup order is ready at the shop; it takes the place of `order-shipped` | `token` = order number |
+| `order-delivered` | Order delivered | `token` = order number |
+| `order-cancelled` | Order cancelled | `token` = order number |
+| `order-expired` | Payment deadline passed | `token` = order number |
+| `payment-not-accepted` | A payment that arrived too late for the order: expired, cancelled or already paid (`payment.rejected`, settlement kind `late`, `docs/operations/PAYMENTS.md` section 2). A wrong amount (`mismatch`) sends the customer nothing. In both cases a refund opens and waits: an admin transfers the money and settles it, nothing goes back by itself | `token` = order number |
+| `refund-issued` | Refund settled by an admin, or recorded while a return is closed (`refund.settled`) | `token` = order number, `token2` = amount in Toman |
+| `return-approved` | An admin approved a return request (`return.decided`) | `token` = order number |
+| `return-rejected` | An admin rejected a return request (`return.decided`) | `token` = order number |
+| `back-in-stock` | A variant the customer waits for can be bought again (section 10) | `token` = `-`, `token10` = product title, `token20` = variant title |
+| `account-changed` | The password or the phone of the account changed; sent to the number before the change | `token` = `رمز` or `شماره` |
 
-`order-shipped` sends the order tracking code as `token2`. An order without a code (a carrier that needs none, such as pickup, or an order shipped without one) sends `-`.
+`order-shipped` sends the order tracking code as `token2`. An order without a code (a carrier that needs none, or an order shipped without one) sends `-`. A pickup sends `order-ready` instead.
 
 ### Admin templates
 
-| Key | Event | Tokens | Draft text |
-| --- | --- | --- | --- |
-| `admin-new-order` | A payment was captured for an order (`payment.verified`) | `token` = order number, `token2` = amount in Toman | سفارش جدید %token\nمبلغ: %token2 تومان |
-| `admin-order-cancelled` | A paid order was cancelled (`order.cancelled`, only when a payment had been captured) | `token` = order number | سفارش %token لغو شد. |
-| `admin-refund-required` | A refund record was opened | `token` = order number, `token2` = amount in Toman | سفارش %token نیاز به بازگشت وجه دارد.\nمبلغ: %token2 تومان |
-| `admin-low-stock` | A sale took the stock of a model to `commerce-policy.inventory.lowStockThreshold` or below (`inventory.low-stock`; at most once per day for each model and admin phone; a number that staff type in the panel sends nothing) | `token` = `-`, `token10` = product and variant title, `token2` = quantity left | موجودی %token10 به %token2 عدد رسید. |
-| `admin-sms-failing` | Repeated delivery failures | `token` = failed count | ارسال %token پیامک ناموفق بود. تنظیمات پیامک را بررسی کنید. |
-| `admin-new-inquiry` | Contact or supplier form submitted (at most once per hour per admin phone) | `token` = `-`, `token10` = sender name | پیام جدید از %token10 در فرم سایت ثبت شد. |
-| `admin-new-return` | A customer asked to return an item (`return.requested`) | `token` = order number | درخواست بازگرداندن کالا برای سفارش %token ثبت شد. |
+| Key | Event | Tokens |
+| --- | --- | --- |
+| `admin-new-order` | A payment was captured for an order (`payment.verified`) | `token` = order number, `token2` = amount in Toman |
+| `admin-order-cancelled` | A paid order was cancelled (`order.cancelled`, only when a payment had been captured) | `token` = order number |
+| `admin-refund-required` | A refund record was opened | `token` = order number, `token2` = amount in Toman |
+| `admin-low-stock` | A sale took the stock of a model to `commerce-policy.inventory.lowStockThreshold` or below (`inventory.low-stock`; at most once per day for each model and admin phone; a number that staff type in the panel sends nothing) | `token` = `-`, `token10` = product and variant title, `token2` = quantity left |
+| `admin-sms-failing` | Repeated delivery failures | `token` = failed count |
+| `admin-new-inquiry` | Contact form submitted (at most once per hour per admin phone). The shop has no supplier form | `token` = `-`, `token10` = sender name |
+| `admin-new-return` | A customer asked to return an item (`return.requested`) | `token` = order number |
+
+### Texts
+
+Copy them as they stand, with the line breaks.
+
+`otp`
+
+```text
+کد تأیید شما: %token
+هایپر مارکت مستر اُ
+
+@mro24.ir #%token
+```
+
+`account-changed`
+
+```text
+%token ورود به حساب شما تغییر کرد. اگر کار شما نبود، فوری با پشتیبانی تماس بگیرید.
+هایپر مارکت مستر اُ
+```
+
+`order-placed`
+
+```text
+سفارش %token ثبت شد. برای نهایی شدن، پرداخت را کامل کنید.
+هایپر مارکت مستر اُ
+```
+
+`payment-confirmed`
+
+```text
+پرداخت سفارش %token تأیید شد.
+هایپر مارکت مستر اُ
+```
+
+`order-processing`
+
+```text
+سفارش %token در حال آماده‌سازی است.
+هایپر مارکت مستر اُ
+```
+
+`order-shipped`
+
+```text
+سفارش %token با %token10 ارسال شد.
+کد رهگیری: %token2
+هایپر مارکت مستر اُ
+```
+
+`order-ready`
+
+```text
+سفارش %token آماده‌ی تحویل در فروشگاه است.
+هایپر مارکت مستر اُ
+```
+
+`order-delivered`
+
+```text
+سفارش %token تحویل شد. از خرید شما سپاسگزاریم.
+هایپر مارکت مستر اُ
+```
+
+`order-cancelled`
+
+```text
+سفارش %token لغو شد.
+هایپر مارکت مستر اُ
+```
+
+`order-expired`
+
+```text
+مهلت پرداخت سفارش %token تمام شد و سفارش لغو شد.
+هایپر مارکت مستر اُ
+```
+
+`payment-not-accepted`
+
+```text
+پرداخت سفارش %token ثبت نشد. مبلغ پرداختی به شما بازگردانده می‌شود.
+هایپر مارکت مستر اُ
+```
+
+`refund-issued`
+
+```text
+مبلغ %token2 تومان بابت سفارش %token به حساب شما بازگردانده شد.
+هایپر مارکت مستر اُ
+```
+
+`return-approved`
+
+```text
+درخواست مرجوعی سفارش %token تأیید شد. پاسخ فروشگاه در صفحه‌ی سفارش است.
+هایپر مارکت مستر اُ
+```
+
+`return-rejected`
+
+```text
+درخواست مرجوعی سفارش %token رد شد. دلیل آن در صفحه‌ی سفارش است.
+هایپر مارکت مستر اُ
+```
+
+`back-in-stock`
+
+```text
+%token %token10، مدل %token20 دوباره موجود شد. این پیام به معنی رزرو کالا نیست.
+هایپر مارکت مستر اُ
+```
+
+`admin-new-order`
+
+```text
+سفارش جدید %token
+مبلغ: %token2 تومان
+هایپر مارکت مستر اُ
+```
+
+`admin-order-cancelled`
+
+```text
+سفارش %token لغو شد.
+هایپر مارکت مستر اُ
+```
+
+`admin-refund-required`
+
+```text
+سفارش %token نیاز به بازگشت وجه دارد.
+مبلغ: %token2 تومان
+هایپر مارکت مستر اُ
+```
+
+`admin-low-stock`
+
+```text
+%token موجودی %token10 به %token2 عدد رسید.
+هایپر مارکت مستر اُ
+```
+
+`admin-sms-failing`
+
+```text
+ارسال %token پیامک ناموفق بود. تنظیمات پیامک را بررسی کنید.
+هایپر مارکت مستر اُ
+```
+
+`admin-new-inquiry`
+
+```text
+%token پیام جدید از %token10 در فرم سایت ثبت شد.
+هایپر مارکت مستر اُ
+```
+
+`admin-new-return`
+
+```text
+درخواست مرجوعی برای سفارش %token ثبت شد.
+هایپر مارکت مستر اُ
+```
 
 Not in the list: marketing messages.
 
@@ -266,7 +438,7 @@ The provider key and the settings stand only in the database. After a reset of t
 2. Set `SMS_SERVICE_TOKEN` to the same random value (at least 32 characters) on the CMS and the API.
 3. Complete section 7, items 1 and 2: confirm the status table and the `token10` and `token20` space limits.
 4. Sign in to the Kavenegar panel, open the template (verify) section, and create one template for each key in section 11. Use the key as the template name: the shop maps every key to the pattern of the same name and has no per-event template setting.
-5. Paste the draft text, keeping the `%token` placeholders exactly as listed. A template with a variable the request lacks is refused (`428`, a permanent failure). Submit each template for approval; an unapproved template is refused (`424`).
+5. Paste the text of section 11, keeping the `%token` placeholders exactly as listed. A template with a variable the request lacks is refused (`428`, a permanent failure). Submit each template for approval; an unapproved template is refused (`424`).
 6. In the admin panel create a provider in `sms-providers`: type `kavenegar`, a title, the API key as credentials (sealed in the browser), then activate it. The key must be entered again after a change of the seal key pair.
 7. Open the SMS settings global: add the admin phones, check the daily limit, turn on the master switch and the `admin-sms-failing` switch.
 8. Use Test send to queue one message (the `admin-sms-failing` template with a count of 0) to your own number. The API worker sends it within about 10 seconds. Check the `sms-messages` list for the `sent` row and the remaining credit line in the global (it fills within 15 minutes of the API start). Then enable the other events, the return and back-in-stock events included, one at a time while watching the `Commerce queue backlog snapshot` logs for failed counts.

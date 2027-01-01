@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { defaultHomePage } from "@repo/contracts/cms";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { renderToReadableStream } from "react-dom/server";
 
@@ -22,7 +21,6 @@ const realContent = await import("@/modules/content/server");
 
 mock.module("@/modules/content/server", () => ({
   ...realContent,
-  getSiteChrome: async () => ({ contactChannels: [] }),
   getLandingPreview: async (token: string) => {
     tokens.push(token);
 
@@ -53,24 +51,25 @@ async function render(searchParams: Record<string, string | string[]>): Promise<
   return new Response(stream).text();
 }
 
-test("a good token shows the draft in its own order", async () => {
+test("a good token shows the draft", async () => {
   tokens.length = 0;
   answer = {
     landing: {
-      brands: [],
+      bestSellers: [],
       categories: [],
       faqs: [],
-      featuredProducts: [],
-      home: { ...defaultHomePage, sections: [{ key: "banner", variant: "overlay" }, { key: "about", variant: "story" }] },
+      firstShelf: null,
+      home: { bandText: "ارسال رایگان", slides: [] },
       latestArticles: [],
+      offers: [],
+      testimonials: [],
     },
     state: "ready",
   };
   const html = await render({ token: "signed" });
 
   assert.deepEqual(tokens, ["signed"]);
-  assert.ok(html.indexOf('id="banner"') > 0);
-  assert.ok(html.indexOf('id="banner"') < html.indexOf('id="about"'));
+  assert.match(html, /ارسال رایگان/);
 });
 
 test("a page without a token never asks the CMS and says what to do", async () => {
@@ -82,12 +81,12 @@ test("a page without a token never asks the CMS and says what to do", async () =
 });
 
 for (const state of ["denied", "unavailable"] as const) {
-  test(`${state}: a message on the hero ground instead of the default page`, async () => {
+  test(`${state}: a message instead of the home page of the site`, async () => {
     answer = { state };
     const html = await render({ token: "signed" });
 
-    assert.match(html, /data-landing-hero/);
-    assert.doesNotMatch(html, /id="about"|id="banner"/);
+    assert.match(html, state === "denied" ? /زمان این پیش‌نمایش تمام شده است/ : /پیش‌نمایش الان آماده نیست/);
+    assert.doesNotMatch(html, /ارسال و ثبت نظر/);
   });
 }
 

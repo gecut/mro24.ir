@@ -48,6 +48,7 @@ export const safeKeySet = new Set([
   "signal",
   "source",
   "stage",
+  "staffId",
   "status",
   "tagCount",
   "to",

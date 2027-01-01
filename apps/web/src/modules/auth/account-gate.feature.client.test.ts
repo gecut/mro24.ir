@@ -5,14 +5,14 @@ import { runFeature } from "@test/run-feature";
 
 import { useAccountGateRequest } from "./account-gate.feature.client";
 
-const run = (url?: string) => runFeature(() => useAccountGateRequest(), { url });
+const run = () => runFeature(() => useAccountGateRequest());
 
 test("the gate opens with the reason of the press and goes on with that press after the sign-in", async () => {
   const done: string[] = [];
   const page = await run();
 
   assert.equal(page.now.isOpen, false);
-  assert.equal(page.now.reason, null);
+  assert.equal(page.now.reason, undefined);
   await page.act(({ open }) => open({ onSignedIn: () => void done.push("wish"), reason: "wishlist" }));
   assert.equal(page.now.isOpen, true);
   assert.equal(page.now.reason, "wishlist");
@@ -51,12 +51,26 @@ test("the next press replaces the one that was given up", async () => {
   await page.close();
 });
 
-test("the way with a password leads to the sign-in page, which returns to this page and its filters", async () => {
-  const page = await run("http://localhost:3000/shop?tag=a");
+test("without a press to go on with, the wanted page opens and an unsafe one does not", async () => {
+  const page = await run();
 
-  await page.act(({ signInWithPassword }) => signInWithPassword());
+  await page.act(({ open }) => open({ goTo: "/profile?tab=orders" }));
+  await page.act(({ signedIn }) => signedIn());
+  await page.act(({ open }) => open({ goTo: "//evil.example" }));
+  await page.act(({ signedIn }) => signedIn());
 
-  assert.deepEqual(page.left, ["/auth?return=%2Fshop%3Ftag%3Da"]);
+  assert.deepEqual(page.router, ["refresh", "push /profile?tab=orders", "refresh", "push /profile"]);
+  await page.close();
+});
+
+test("a gate that was opened by itself leaves the visitor where they are", async () => {
+  const page = await run();
+
+  await page.act(({ open }) => open());
+  await page.act(({ signedIn }) => signedIn());
+
+  assert.equal(page.now.isOpen, false);
+  assert.deepEqual(page.router, []);
   await page.close();
 });
 

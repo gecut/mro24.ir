@@ -35,11 +35,6 @@
       "sku": "SMP-101",
       "slug": "zip-hoodie-loose",
       "stock": 48,
-      "tags": [
-        "نخ پنبه",
-        "پاییز",
-        "یونی‌سکس"
-      ],
       "title": "هودی نخی آزاد",
       "wholesaleTiers": [
         {
@@ -86,10 +81,6 @@
       "sku": "SMP-102",
       "slug": "wireless-headphones",
       "stock": 36,
-      "tags": [
-        "بی‌سیم",
-        "پرفروش"
-      ],
       "title": "هدفون بی‌سیم روگوشی",
       "wholesaleTiers": [
         {
@@ -136,10 +127,6 @@
       "sku": "SMP-103",
       "slug": "pocket-power-bank",
       "stock": 64,
-      "tags": [
-        "بی‌سیم",
-        "سفر"
-      ],
       "title": "پاوربانک جیبی",
       "wholesaleTiers": [
         {
@@ -187,11 +174,6 @@
       "sku": "SMP-104",
       "slug": "folding-umbrella",
       "stock": 100,
-      "tags": [
-        "ضدآب",
-        "سفر",
-        "پاییز"
-      ],
       "title": "چتر تاشو",
       "wholesaleTiers": [
         {
@@ -243,11 +225,6 @@
       "sku": "SMP-105",
       "slug": "plain-cotton-tshirt",
       "stock": 55,
-      "tags": [
-        "نخ پنبه",
-        "تابستان",
-        "یونی‌سکس"
-      ],
       "title": "تی‌شرت نخی ساده",
       "wholesaleTiers": [
         {
@@ -298,10 +275,6 @@
       "sku": "SMP-106",
       "slug": "linen-cushion",
       "stock": 60,
-      "tags": [
-        "کتان",
-        "چیدمان خانه"
-      ],
       "title": "کوسن کتان",
       "wholesaleTiers": [
         {
@@ -349,11 +322,6 @@
       "sku": "SMP-107",
       "slug": "ceramic-mug",
       "stock": 65,
-      "tags": [
-        "سرامیک",
-        "پرفروش",
-        "هدیه"
-      ],
       "title": "ماگ سرامیکی",
       "wholesaleTiers": [
         {
@@ -401,9 +369,6 @@
       "sku": "SMP-108",
       "slug": "round-wall-clock",
       "stock": 70,
-      "tags": [
-        "چیدمان خانه"
-      ],
       "title": "ساعت دیواری گرد",
       "wholesaleTiers": [
         {
@@ -451,10 +416,6 @@
       "sku": "SMP-109",
       "slug": "hardcover-notebook",
       "stock": 75,
-      "tags": [
-        "کاغذ",
-        "پرفروش"
-      ],
       "title": "دفتر یادداشت جلد سخت",
       "wholesaleTiers": [
         {
@@ -502,11 +463,6 @@
       "sku": "SMP-110",
       "slug": "desk-pencil-set",
       "stock": 80,
-      "tags": [
-        "چوب",
-        "کودک",
-        "هدیه"
-      ],
       "title": "مداد رنگی با جامدادی رومیزی",
       "wholesaleTiers": [
         {
@@ -552,10 +508,6 @@
       "sku": "SMP-111",
       "slug": "striped-socks",
       "stock": 85,
-      "tags": [
-        "نخ پنبه",
-        "یونی‌سکس"
-      ],
       "title": "جوراب نخی راه‌راه",
       "wholesaleTiers": [
         {
@@ -603,11 +555,6 @@
       "sku": "SMP-112",
       "slug": "steel-water-bottle",
       "stock": 95,
-      "tags": [
-        "استیل",
-        "سفر",
-        "پرفروش"
-      ],
       "title": "قمقمه استیل",
       "wholesaleTiers": [
         {
@@ -655,11 +602,6 @@
       "sku": "SMP-113",
       "slug": "flower-vase",
       "stock": 125,
-      "tags": [
-        "سرامیک",
-        "هدیه",
-        "چیدمان خانه"
-      ],
       "title": "گلدان سرامیکی",
       "wholesaleTiers": [
         {
@@ -705,9 +647,6 @@
       "sku": "SMP-114",
       "slug": "usb-charging-cable",
       "stock": 155,
-      "tags": [
-        "سفر"
-      ],
       "title": "کابل شارژ بافته‌شده",
       "wholesaleTiers": [
         {
@@ -753,11 +692,6 @@
       "sku": "SMP-115",
       "slug": "soft-winter-scarf",
       "stock": 165,
-      "tags": [
-        "پشم",
-        "زمستان",
-        "هدیه"
-      ],
       "title": "شال‌گردن نرم",
       "wholesaleTiers": [
         {
@@ -803,11 +737,6 @@
       "sku": "SMP-116",
       "slug": "canvas-sneakers",
       "stock": 170,
-      "tags": [
-        "کتان",
-        "تابستان",
-        "یونی‌سکس"
-      ],
       "title": "کفش پارچه‌ای",
       "wholesaleTiers": [
         {
@@ -855,9 +784,6 @@
       "sku": "SMP-117",
       "slug": "ceramic-bowl",
       "stock": 175,
-      "tags": [
-        "سرامیک"
-      ],
       "title": "کاسه سرامیکی",
       "wholesaleTiers": [
         {
@@ -904,11 +830,6 @@
       "sku": "SMP-118",
       "slug": "folding-sunglasses",
       "stock": 180,
-      "tags": [
-        "تابستان",
-        "سفر",
-        "یونی‌سکس"
-      ],
       "title": "عینک آفتابی تاشو",
       "wholesaleTiers": [
         {
@@ -956,10 +877,6 @@
       "sku": "SMP-119",
       "slug": "canvas-tote-bag",
       "stock": 185,
-      "tags": [
-        "کتان",
-        "پرفروش"
-      ],
       "title": "کیف پارچه‌ای خرید",
       "wholesaleTiers": [
         {
@@ -1007,10 +924,6 @@
       "sku": "SMP-120",
       "slug": "ribbon-gift-box",
       "stock": 195,
-      "tags": [
-        "کاغذ",
-        "هدیه"
-      ],
       "title": "جعبه هدیه با روبان",
       "wholesaleTiers": [
         {
@@ -1056,10 +969,6 @@
       "sku": "SMP-121",
       "slug": "illustrated-cookbook",
       "stock": 75,
-      "tags": [
-        "کاغذ",
-        "هدیه"
-      ],
       "title": "کتاب آشپزی خانگی",
       "wholesaleTiers": [
         {
@@ -1105,9 +1014,6 @@
       "sku": "SMP-122",
       "slug": "potted-green-plant",
       "stock": 90,
-      "tags": [
-        "چیدمان خانه"
-      ],
       "title": "گیاه رومیزی",
       "wholesaleTiers": [
         {
@@ -1155,10 +1061,6 @@
       "sku": "SMP-123",
       "slug": "scented-candle",
       "stock": 115,
-      "tags": [
-        "هدیه",
-        "چیدمان خانه"
-      ],
       "title": "شمع معطر",
       "wholesaleTiers": [
         {
@@ -1206,10 +1108,6 @@
       "sku": "SMP-124",
       "slug": "classic-wrist-watch",
       "stock": 145,
-      "tags": [
-        "استیل",
-        "هدیه"
-      ],
       "title": "ساعت مچی کلاسیک",
       "wholesaleTiers": [
         {
@@ -1256,9 +1154,6 @@
       "sku": "SMP-125",
       "slug": "reading-desk-lamp",
       "stock": 180,
-      "tags": [
-        "چیدمان خانه"
-      ],
       "title": "چراغ مطالعه",
       "wholesaleTiers": [
         {
@@ -1306,11 +1201,6 @@
       "sku": "SMP-126",
       "slug": "daily-backpack",
       "stock": 185,
-      "tags": [
-        "ضدآب",
-        "سفر",
-        "پرفروش"
-      ],
       "title": "کوله‌پشتی روزانه",
       "wholesaleTiers": [
         {
@@ -1358,9 +1248,6 @@
       "sku": "SMP-127",
       "slug": "portable-speaker",
       "stock": 60,
-      "tags": [
-        "بی‌سیم"
-      ],
       "title": "بلندگوی قابل‌حمل",
       "wholesaleTiers": [
         {

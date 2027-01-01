@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { defaultHomePage } from "@repo/contracts/cms";
+import { runLook } from "@test/run-look";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { HomeSection } from "./_composition.util";
+import { CartProvider } from "@/modules/carts/features";
+import { OverlayProvider } from "@/shared/ui";
+
 import type { LandingData } from "./_data.types";
 
 import { LandingView } from "./_view.comp";
@@ -19,125 +21,106 @@ const router = {
   refresh: () => {},
   replace: () => {},
 };
-const logo = { alt: "نشان", height: 100, id: 1, url: "/media/logo.webp", width: 200 };
-const category = {
-  description: null,
-  image: null,
-  parentId: null,
-  seoDescription: null,
-  seoTitle: null,
-  showOnHome: true,
-};
-const prices = {
-  basePrice: null,
-  discountPercent: null,
-  maximumPrice: 480_000,
-  minimumPrice: 480_000,
-  minimumTierPrice: null,
-  quantityPrices: [],
-};
+const image = { alt: "", height: 100, id: 1, url: "/media/slide.webp", width: 210 };
+const createdAt = "2026-01-01T00:00:00.000Z";
 
-const landing: LandingData = {
-  brands: [1, 2, 3].map((id) => ({ id, logo, slug: `brand-${id}`, title: `برند ${id}` })),
-  categories: [{ ...category, id: 1, slug: "caps", title: "کپ" }],
-  faqs: [{ answer: { root: { children: [] } }, category: "general", id: 1, question: "چطور سفارش بدهم؟" }],
-  featuredProducts: [
-    {
-      brand: null,
-      createdAt: "2026-01-01T00:00:00.000Z",
-      hasTierPricing: false,
-      hoverImage: null,
-      id: 1,
-      image: null,
-      inStock: true,
-      priceChange: null,
-      prices,
-      rating: null,
-      slug: "cap",
-      title: "کپ کتان",
-    },
-  ],
-  home: defaultHomePage,
+const card = (id: number, title: string): LandingData["bestSellers"][number] => ({
+  brand: null,
+  createdAt,
+  hasTierPricing: false,
+  hoverImage: null,
+  id,
+  image: null,
+  inStock: true,
+  priceChange: null,
+  prices: { basePrice: null, discountPercent: null, maximumPrice: 480_000, minimumPrice: 480_000, minimumTierPrice: null, quantityPrices: [] },
+  slug: `product-${id}`,
+  soleVariant: null,
+  title,
+});
+const category = (id: number, title: string): LandingData["categories"][number] =>
+  ({ description: null, id, image: null, parentId: null, seoDescription: null, seoTitle: null, showOnHome: true, slug: `family-${id}`, title });
+
+const empty: LandingData = {
+  bestSellers: [],
+  categories: [],
+  faqs: [],
+  firstShelf: null,
+  home: { bandText: null, slides: [] },
+  latestArticles: [],
+  offers: [],
+  testimonials: [],
+};
+const full: LandingData = {
+  bestSellers: [card(1, "برنج")],
+  categories: [category(1, "لبنیات"), category(2, "خواربار")],
+  faqs: [{ answer: { root: { children: [] } }, id: 1, question: "چطور سفارش بدهم؟" }],
+  firstShelf: { categorySlug: "family-1", products: [card(2, "شیر")], totalItems: 1 },
+  home: { bandText: "ارسال هم رایگان است", slides: [{ alt: "اسلاید ۱", image, link: "/shop" }, { alt: "اسلاید ۲", image: { ...image, id: 2 }, link: null }] },
   latestArticles: [
     {
       category: { description: null, id: 1, slug: "guide", title: "راهنما" },
       excerpt: "چند نکته",
+      featured: false,
       featuredImage: null,
       id: 1,
       publishedAt: null,
+      readingMinutes: 3,
       slug: "guide",
-      title: "نگهداری کلاه",
+      title: "نگهداری لبنیات",
     },
   ],
+  offers: [{ ...card(3, "روغن"), saleEndsAt: "2999-01-01T00:00:00.000Z" }],
+  testimonials: [1, 2, 3].map((id) => ({ authorName: `خریدار ${id}`, isBuyer: id === 1, body: "تازه بود", city: id === 1 ? "ساری" : null, createdAt, id, rating: 4 })),
 };
 
-function render(changes: Partial<LandingData> = {}, sections: HomeSection[] = landing.home.sections) {
-  return renderToStaticMarkup(
-    <AppRouterContext.Provider value={router}>
-      <LandingView
-        contactChannels={[]}
-        landing={{ ...landing, ...changes, home: { ...landing.home, sections } }}
-      />
-    </AppRouterContext.Provider>,
-  );
-}
+const page = (landing: LandingData) => (
+  <AppRouterContext.Provider value={router}><CartProvider><OverlayProvider><LandingView landing={landing} /></OverlayProvider></CartProvider></AppRouterContext.Provider>
+);
+const sections = (landing: LandingData) =>
+  [...renderToStaticMarkup(page(landing)).matchAll(/<section\b[^>]*?aria-label="([^"]+)"/g)].map(([, name]) => name);
 
-const sectionIds = (html: string) =>
-  [...html.matchAll(/<section\b[^>]*?\bid="([^"]+)"/g)].map(([, id]) => id);
-
-test("the default page draws every default section in order, each under its own key", () => {
-  assert.deepEqual(sectionIds(render()), [
-    "about",
-    "brands",
-    "categories",
-    "products",
-    "banner",
-    "articles",
-    "faq",
+test("the page has its fixed order, under one h1", () => {
+  assert.deepEqual(sections(full), [
+    "بنرهای معرفی هایپرمارکت مستر اُ",
+    "دسته‌بندی‌ها",
+    "آفر موقت و تخفیف‌های ویژه",
+    "قفسه محصولات فروشگاه",
+    "داستان فروشگاه مستر اُ",
+    "محصولات پرفروش اخیر",
+    "مجله و مقالات مستر اُ",
+    "نظرات مشتریان",
+    "سوالات متداول",
+    "ثبت نظر مشتری",
   ]);
+  assert.equal((renderToStaticMarkup(page(full)).match(/<h1\b/g) ?? []).length, 1);
 });
 
-const secondVariants: HomeSection[] = [
-  { key: "faq", variant: "hub" },
-  { key: "articles", variant: "grid" },
-  { key: "banner", variant: "overlay" },
-  { key: "products", variant: "grid" },
-  { key: "categories", variant: "grid" },
-];
-
-test("the order and the second variants of staff reach the page, and the arrow leads to the first section", () => {
-  const html = render({}, secondVariants);
-
-  assert.deepEqual(sectionIds(html), secondVariants.map(({ key }) => key));
-  assert.match(html, /aria-label="ادامه صفحه"[^>]*href="#faq"/);
+test("a section without content is not on the page, and the form for a review always is", () => {
+  assert.deepEqual(sections(empty), ["ثبت نظر مشتری"]);
 });
 
-test("every heading that names a section exists once on the page, with one h1", () => {
-  const html = render();
-  const names = [...html.matchAll(/<section\b[^>]*?aria-labelledby="([^"]+)"/g)].map(([, id]) => id);
+test("the reviews move in two rows, and a screen reader hears each of them once a row", () => {
+  const html = renderToStaticMarkup(page(full));
 
-  assert.equal(names.length, 6);
-  for (const name of names) assert.equal(html.split(`id="${name}"`).length, 2, name);
-  assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
+  assert.deepEqual([...html.matchAll(/data-marquee-direction="(\w+)"/g)].map(([, direction]) => direction), ["ltr", "rtl"]);
+  assert.equal(html.split("خریدار 1</p>").length - 1, 4);
+  assert.equal(html.split('aria-hidden="true" class="flex shrink-0"').length - 1, 6);
+  assert.match(html, /مشتری مستر اُ/);
 });
 
-test("while the CMS does not answer, the page is our own sections and a banner with our photo", () => {
-  const html = render({
-    brands: [],
-    categories: [],
-    faqs: [],
-    featuredProducts: [],
-    latestArticles: [],
-  });
+test("a press on another category changes the shelf in place", async () => {
+  const listing = { items: [card(9, "ماکارونی")], page: 1, pageSize: 10, totalItems: 1, totalPages: 1 };
+  const look = await runLook(
+    <CartProvider><OverlayProvider><LandingView landing={{ ...empty, categories: full.categories, firstShelf: full.firstShelf }} /></OverlayProvider></CartProvider>,
+    { answers: { "GET /catalog/products": listing } },
+  );
 
-  assert.deepEqual(sectionIds(html), ["about", "banner"]);
-  assert.match(html, /banner-default/);
-});
+  assert.match(look.text(), /شیر/);
+  await look.press("خواربار");
 
-test("the blue band keeps clear of the blue footer only when it comes last", () => {
-  const band: HomeSection = { key: "products", variant: "band" };
-  const about: HomeSection = { key: "about", variant: "story" };
-
-  assert.match(render({}, [about, band]), /class="[^"]*\bmb-section\b[^"]*" id="products"/);
-  assert.doesNotMatch(render({}, [about, band, { key: "faq", variant: "hub" }]), /\bmb-section\b/);
+  assert.match(look.text(), /ماکارونی/);
+  assert.doesNotMatch(look.text(), /شیر/);
+  assert.deepEqual(look.router, []);
+  await look.close();
 });

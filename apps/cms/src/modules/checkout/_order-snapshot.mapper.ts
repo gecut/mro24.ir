@@ -1,32 +1,40 @@
 import type { RequiredDataFromCollectionSlug } from "payload";
 
-import type { Address } from "../../generated/payload-types";
+import type { Address, Customer } from "../../generated/payload-types";
 import type { CheckoutHandlers } from "./order-placement.types";
 import type { ResolvedCheckout, ResolvedItem, ShippingOption } from "./resolution.types";
 
 type PlaceOrderInput = Parameters<CheckoutHandlers["placeOrder"]>[0]["input"];
 
 type OrderTotals = {
-  address: Address;
+  /** Null for a pickup. */
+  address: Address | null;
   finalAmount: number;
   number: string;
   shipping: ShippingOption;
   shippingAmount: number;
 };
 
-/** The address as an order keeps it. */
-export function toAddressSnapshot(address: Address) {
+/** The address as an order keeps it: an address has no receiver of its own, so the customer takes the goods. */
+export function toAddressSnapshot(address: Address, receiver: Pick<Customer, "firstName" | "lastName" | "phone">) {
   return {
     addressLine: address.addressLine,
     city: address.city,
-    plaque: address.plaque,
-    postalCode: address.postalCode,
-    province: address.province,
-    recipientFirstName: address.recipientFirstName,
-    recipientLastName: address.recipientLastName,
-    recipientPhone: address.recipientPhone,
+    lat: address.lat ?? null,
+    lng: address.lng ?? null,
+    plaque: address.plaque ?? null,
+    postalCode: address.postalCode ?? null,
+    province: address.province ?? null,
+    recipientFirstName: receiver.firstName ?? "",
+    recipientLastName: receiver.lastName ?? "",
+    recipientPhone: receiver.phone,
     unit: address.unit ?? null,
   };
+}
+
+/** The words of the customer for the courier, or null when there are none. */
+export function toCustomerNote(note: string | undefined): null | string {
+  return note?.trim() || null;
 }
 
 /** The order row of a resolved checkout, with its customer, discount, address and shipping snapshots. */
@@ -53,6 +61,7 @@ export function toOrderData(
       : undefined;
   const orderData = {
     customer: Number(input.customerId),
+    customerNote: toCustomerNote(input.note),
     customerSnapshot: {
       firstName: checkout.customer.firstName ?? "",
       lastName: checkout.customer.lastName ?? "",
@@ -66,7 +75,8 @@ export function toOrderData(
     paymentDeadline: new Date(
       Date.now() + settings.paymentTimeoutMinutes * 60_000,
     ).toISOString(),
-    shippingAddressSnapshot: toAddressSnapshot(address),
+    // Payload cannot read a group that is null, so a pickup leaves it out.
+    ...(address === null ? {} : { shippingAddressSnapshot: toAddressSnapshot(address, checkout.customer), }),
     shippingAmount,
     shippingMethodSnapshot: {
       code: shipping.method.code,

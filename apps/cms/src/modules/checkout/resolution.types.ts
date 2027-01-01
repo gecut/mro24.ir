@@ -40,6 +40,8 @@ export type ResolvedCheckout = {
   discount: Discount | null;
   discountResult: DiscountEvaluationResult;
   items: ResolvedItem[];
+  /** A courier with rings waits for the point of the address on the map. */
+  needsAddressPoint: boolean;
   settings: StoreSettings;
   shippingContext: ShippingContext;
   /** The methods the address and cart allow, sorted by sortOrder, then id. */

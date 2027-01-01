@@ -10,7 +10,7 @@
 .code-editor .monaco-editor,
 .code-editor .monaco-editor .monaco-editor-background,
 .code-editor .monaco-editor .margin {
-  background: var(--box-fill, var(--field-background));
+  background: var(--box-fill, var(--panel-field));
 }
 
 /* The code editor draws a frame around the line with the cursor. */

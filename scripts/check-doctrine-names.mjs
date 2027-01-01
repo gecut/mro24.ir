@@ -7,6 +7,7 @@ const doctrineCli = ".claude/skills/nexload-way/scripts/doctrine.mjs";
 const allWorkspaces = [
   "apps/api",
   "apps/cms",
+  "apps/license",
   "apps/web",
   "packages/contracts",
   "packages/observability",
@@ -27,6 +28,7 @@ export const enforcedWorkspaces = [
   "packages/observability",
   "apps/api",
   "apps/cms",
+  "apps/license",
   "apps/web",
 ];
 

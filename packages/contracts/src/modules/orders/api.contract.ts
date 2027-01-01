@@ -1,10 +1,10 @@
 import { oc } from "@orpc/contract";
-import { orderBounds, orderEntity, paymentRefundEntity, refundProjectionSchema } from "@repo/schema";
+import { orderBounds, orderEntity, orderStatuses, paymentRefundEntity, refundProjectionSchema } from "@repo/schema";
 import * as z from "zod";
 
 import { pageInputSchema } from "../../shared/lib/index";
 import { refundDestinationInputSchema } from "../refunds/index";
-import { orderDetailSchema, orderReceiptSchema, orderSummarySchema } from "./projection.schema";
+import { orderDetailSchema, orderSummarySchema } from "./projection.schema";
 
 export const ordersApiContract = {
   cancel: oc.route({ method: "POST", path: "/orders/{orderId}/cancel", })
@@ -19,7 +19,7 @@ export const ordersApiContract = {
     .input(z.object({ orderId: orderEntity.idSchema, }))
     .output(orderDetailSchema),
   list: oc.route({ method: "GET", path: "/orders", })
-    .input(pageInputSchema)
+    .input(pageInputSchema.extend({ status: z.enum(orderStatuses).optional(), }))
     .output(z.object({
       items: z.array(orderSummarySchema),
       page: z.number().int()
@@ -29,10 +29,6 @@ export const ordersApiContract = {
       totalPages: z.number().int()
         .nonnegative(),
     })),
-  /** Only for a paid order; any other order answers `CONFLICT`. */
-  receipt: oc.route({ method: "GET", path: "/orders/{orderId}/receipt", })
-    .input(z.object({ orderId: orderEntity.idSchema, }))
-    .output(orderReceiptSchema),
   submitRefundDestination: oc.route({ method: "POST", path: "/orders/{orderId}/refunds/{refundId}/destination", })
     .input(refundDestinationInputSchema.extend({
       orderId: orderEntity.idSchema,

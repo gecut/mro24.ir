@@ -636,3 +636,58 @@
     border: 1px solid var(--accent);
   }
 }
+
+/* What a file changes: every cell with its value before and after. A long file scrolls in its own box. */
+.import-plan {
+  display: grid;
+  gap: var(--space-12);
+  margin-block: var(--space-16);
+}
+
+.import-plan p {
+  margin: 0;
+}
+
+.import-plan__scroll {
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.import-plan__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.import-plan__table th {
+  position: sticky;
+  inset-block-start: 0;
+  background: var(--surface-secondary);
+}
+
+.import-plan__table :is(td, th) {
+  padding: var(--space-8) var(--space-12);
+  text-align: start;
+  vertical-align: top;
+  white-space: pre-line;
+}
+
+@media (width <= 768px) {
+  .import-plan__table :is(td, th) {
+    padding-inline: var(--space-4);
+  }
+}
+
+.import-plan__table tbody {
+  border-block-start: 1px solid var(--border);
+}
+
+.import-plan__problems {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding-inline-start: var(--space-16);
+  color: var(--danger);
+}

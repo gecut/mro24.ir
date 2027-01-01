@@ -15,7 +15,7 @@ import {
 const DEBOUNCE_MS = 180;
 const LOADING_AFTER_MS = 300;
 
-// Module-level on purpose: the cache outlives the panel and is shared by the desktop and mobile fields.
+// Module-level on purpose: the cache outlives the panel and is shared by the fields of the header and the drawer.
 const cache = createSuggestionCache(20);
 
 /**

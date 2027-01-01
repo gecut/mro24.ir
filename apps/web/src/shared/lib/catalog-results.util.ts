@@ -4,7 +4,7 @@
  */
 export const catalogResultsPath = "/shop/results";
 
-/** The address of the products that one search, brand or tag gives. */
-export function catalogResultsHref(filter: { brand: string } | { q: string } | { tag: string }): string {
+/** The address of the products that one search or brand gives. */
+export function catalogResultsHref(filter: { brand: string } | { q: string }): string {
   return `${catalogResultsPath}?${new URLSearchParams(filter).toString()}`;
 }

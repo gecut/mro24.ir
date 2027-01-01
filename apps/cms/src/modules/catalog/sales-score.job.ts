@@ -19,8 +19,8 @@ type SalesScoreTaskContract = {
 };
 
 /**
- * Writes the units that each product sold in the last 30 days, only where the number changed. It leaves `updated_at`
- * alone, because nobody edited the product. The rows are locked in id order, as checkout locks them.
+ * Writes the units that each product sold in the last 30 days and the number of wish lists that hold it, only where one
+ * of them changed. It leaves `updated_at` alone, because nobody edited the product. The rows are locked in id order, as checkout locks them.
  */
 export async function refreshSalesScores(
   req: PayloadRequest,
@@ -33,16 +33,19 @@ export async function refreshSalesScores(
         SELECT item.product_id, sum(item.quantity) AS quantity
         ${recentlySoldItems(now)} AND item.product_id IS NOT NULL
         GROUP BY item.product_id
+      ), wished AS (
+        SELECT product_id, count(*) AS wishes FROM wishlist_items GROUP BY product_id
       ), changed AS (
-        SELECT product.id, coalesce(sold.quantity, 0) AS quantity
+        SELECT product.id, coalesce(sold.quantity, 0) AS quantity, coalesce(wished.wishes, 0) AS wishes
         FROM products AS product
         LEFT JOIN sold ON sold.product_id = product.id
-        WHERE product.sales_score <> coalesce(sold.quantity, 0)
+        LEFT JOIN wished ON wished.product_id = product.id
+        WHERE product.sales_score <> coalesce(sold.quantity, 0) OR product.popularity_score <> coalesce(wished.wishes, 0)
         ORDER BY product.id
         FOR UPDATE OF product
       )
       UPDATE products
-      SET sales_score = changed.quantity
+      SET sales_score = changed.quantity, popularity_score = changed.wishes
       FROM changed
       WHERE products.id = changed.id
       RETURNING products.id
@@ -61,7 +64,7 @@ export async function refreshSalesScores(
   return { synced: changed.length, };
 }
 
-/** Counts what each product sold lately, for the order «پرفروش‌ترین». `synced` counts the products whose number changed. */
+/** Counts what each product sold lately and how many people want it, for «پرفروش‌ترین» and «محبوب‌ترین». `synced` counts the products whose number changed. */
 export const salesScoreJob: TaskConfig<SalesScoreTaskContract> = {
   slug: JOB,
   schedule: [{ cron: "0 * * * *", queue: "commerce-catalog", }],

@@ -12,7 +12,6 @@ const base: ListStorefrontProductsInput = {
   page: 1,
   pageSize: 12,
   sort: "newest",
-  tags: [],
 };
 
 test("blank query gives null", () => {
@@ -31,12 +30,6 @@ test("text keeps the first 8 tokens", () => {
   const request = toProductSearchRequest({ ...base, query: "a b c d e f g h i j", });
 
   assert.equal(request?.text.split(" ").length, 8);
-});
-
-test("each tag is its own filter entry", () => {
-  const request = toProductSearchRequest({ ...base, query: "x", tags: ["a", "b"], });
-
-  assert.deepEqual(request?.filter, ['tagSlugs = "a"', 'tagSlugs = "b"']);
 });
 
 test("category slug is quoted and escaped", () => {

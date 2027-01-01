@@ -3,11 +3,9 @@ import type { PayloadRequest } from "payload";
 
 import type { CMSOperationHandlers } from "@nexload-sdk/payload-operations/server";
 
-import { requireCustomer } from "@/modules/auth";
-import { readContactChannels } from "@/modules/content";
+import { readContactInfo } from "@/modules/content";
 import { customerOrderRefunds } from "@/modules/refunds";
 import { readStoreSettings } from "@/modules/settings";
-import { relationId } from "@/shared/lib";
 
 import type { Order } from "../../generated/payload-types";
 
@@ -28,11 +26,11 @@ function findOrder(req: PayloadRequest, orderId: number | string): Promise<null 
   });
 }
 
-/** The shop as it is today: its name and the first phone number of its contact channels. */
+/** The shop as it is today: its name and its phone number. */
 async function seller(req: PayloadRequest): Promise<OrderReceipt["seller"]> {
-  const [{ storeName }, { channels }] = await Promise.all([readStoreSettings(req), readContactChannels(req)]);
+  const [{ storeName }, contact] = await Promise.all([readStoreSettings(req), readContactInfo(req)]);
 
-  return { name: storeName, phone: channels.find(({ kind }) => kind === "phone")?.handle ?? null, };
+  return { name: storeName, phone: contact.phone ?? contact.mobile, };
 }
 
 /** The receipt of an order. The caller proves who may read the order. */
@@ -58,20 +56,7 @@ async function readReceipt(req: PayloadRequest, order: Order): Promise<OrderRece
   });
 }
 
-/** The receipt of a paid order for its customer. */
-export const getReceiptForCustomerHandler: OrderHandlers["getReceiptForCustomer"] = async ({ errors, input, req, }) => {
-  await requireCustomer(req, errors, input.customerId);
-  const order = await findOrder(req, input.orderId);
-
-  if (!order || relationId(order.customer) !== Number(input.customerId)) throw errors.NOT_FOUND();
-  const receipt = await readReceipt(req, order);
-
-  if (receipt.paidAt === null) throw errors.CONFLICT();
-
-  return receipt;
-};
-
-/** The same receipt for the panel. Staff may print an order that is not paid; its empty `paidAt` says so. */
+/** The receipt for the panel. Staff may print an order that is not paid; its empty `paidAt` says so. */
 export const getStaffReceiptHandler: OrderHandlers["getStaffReceipt"] = async ({ errors, input, req, }) => {
   const order = await findOrder(req, input.orderId);
 

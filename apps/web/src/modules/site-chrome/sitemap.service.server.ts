@@ -8,14 +8,7 @@ import { getSeoSite, seoLogger } from "@/shared/lib/server";
 import { toSeoDocument } from "@nexload-sdk/seo";
 import { createSitemap } from "@nexload-sdk/seo/next";
 
-const publicRoutes = [
-  "/",
-  "/shop",
-  "/blogs",
-  "/about-us",
-  "/contact",
-  "/cooperation",
-] as const;
+const publicRoutes = ["/", "/shop", "/blogs", "/contact"] as const;
 
 type SitemapItem = { id: number | string; slug: string; title: string };
 

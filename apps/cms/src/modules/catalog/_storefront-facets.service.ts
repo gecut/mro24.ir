@@ -6,7 +6,7 @@ import { readPostgres } from "@/shared/lib";
 
 import type { CatalogHandlers } from "./product.types";
 
-import { toCatalogCategory, toCatalogTag } from "./_taxonomy.mapper";
+import { toCatalogCategory } from "./_taxonomy.mapper";
 import { variantOffers } from "./_variant-offers.service";
 
 type StorefrontFacets = Awaited<ReturnType<CatalogHandlers["listStorefrontFacets"]>>;
@@ -15,7 +15,7 @@ type PriceFacet = { hasSale: boolean | null; maximumPrice: null | string; minimu
 
 /** What the filters of the shop offer: over all published products, not over the current filters. */
 export async function readStorefrontFacets(req: PayloadRequest, now: Date): Promise<StorefrontFacets> {
-  const [categories, tags, brands, [prices]] = await Promise.all([
+  const [categories, brands, [prices]] = await Promise.all([
     req.payload.find({
       collection: "categories",
       depth: 1,
@@ -24,14 +24,6 @@ export async function readStorefrontFacets(req: PayloadRequest, now: Date): Prom
       req,
       sort: ["sortOrder", "title"],
       where: { active: { equals: true, }, },
-    }),
-    req.payload.find({
-      collection: "tags",
-      depth: 0,
-      overrideAccess: false,
-      pagination: false,
-      req,
-      sort: "title",
     }),
     readPostgres<StorefrontFacets["brands"][number]>(req.payload, sql`
       SELECT brand.slug, brand.title, count(*)::int AS count
@@ -57,6 +49,5 @@ export async function readStorefrontFacets(req: PayloadRequest, now: Date): Prom
     priceRange: prices == null || prices.minimumPrice === null || prices.maximumPrice === null
       ? null
       : { maximumPrice: Number(prices.maximumPrice), minimumPrice: Number(prices.minimumPrice), },
-    tags: tags.docs.map(toCatalogTag),
   };
 }

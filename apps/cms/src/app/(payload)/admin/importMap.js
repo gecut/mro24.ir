@@ -4,6 +4,7 @@ import { JalaliDateFieldComponent as JalaliDateFieldComponent_865e05ac6eddcc6082
 import { JalaliDateFilter as JalaliDateFilter_99fee1c327281f03fcee988b65be5c3a } from '@nexload-sdk/payload-fields/admin/jalali-date-filter'
 import { FormattedCell as FormattedCell_d1190b1db5f7d5e22da493abf96a674d } from '@nexload-sdk/payload-fields/admin/formatted-cell'
 import { NumberCell as NumberCell_077f3d56f24cf2309a462484eefc2875 } from '@/admin/lists/number-cell.comp.client'
+import { ExportMenuItem as ExportMenuItem_1cbbad5166017941fcfead30011e9e26 } from '@/admin/data-exchange/export-menu-item.comp.client'
 import { FirstWrongField as FirstWrongField_2214d366d702932c8aab27b970fc1ae4 } from '@/admin/fields/first-wrong-field.comp.client'
 import { CustomerCell as CustomerCell_a0a253923e2e4e22c2bdbf1c66896a69 } from '@/admin/lists/customer-cell.comp.client'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -20,6 +21,7 @@ import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864
 import { HeadingFeatureClient as HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ParagraphFeatureClient as ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { SlugFieldComponent as SlugFieldComponent_e7b1554fa803596bbd486cec03b27156 } from '@nexload-sdk/payload-fields/admin/slug-field'
+import { ImportListMenuItem as ImportListMenuItem_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
 import { MoneyCell as MoneyCell_e50527327d8290904f3906a0777d1faa } from '@nexload-sdk/payload-fields/admin/money-cell'
 import { MoneyFieldComponent as MoneyFieldComponent_33ff63b637b1e5baea0d3e66f51e74df } from '@nexload-sdk/payload-fields/admin/money-field'
 import { MoneyFilter as MoneyFilter_60e155a55528b593288c0bf52fbe3130 } from '@nexload-sdk/payload-fields/admin/money-filter'
@@ -31,9 +33,21 @@ import { StatusTabs as StatusTabs_54c9e2a425b8e63a152a238373734d51 } from '@/adm
 import { OrderReturnPanel as OrderReturnPanel_f53162af93e038a3538fbb92b6361c33 } from '@/admin/order-returns/panel.comp'
 import { ModerationActions as ModerationActions_94a7aa479a0ebd24a40ae623d4364013 } from '@/admin/reviews/moderation-actions.comp.client'
 import { InquiryMenuRefresh as InquiryMenuRefresh_69e25bf1ac10801d4825c3219611285f } from '@/admin/inquiries/menu-refresh.comp.client'
+import { FormatField as FormatField_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
+import { LimitField as LimitField_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
+import { Page as Page_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
+import { SortBy as SortBy_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
+import { SortOrder as SortOrder_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
+import { SelectionToUseField as SelectionToUseField_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
+import { FieldsToExport as FieldsToExport_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
+import { CollectionField as CollectionField_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
+import { ExportPreview as ExportPreview_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
+import { ExportSaveButton as ExportSaveButton_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
 import { LogoCell as LogoCell_b479dc325cea18330e1fb5ade938ee33 } from '@/admin/lists/logo-cell.comp.client'
 import { WaitingCountCell as WaitingCountCell_09f2a9ed03cb7f1d1c720b9fb976bf5a } from '@/admin/stock-alerts/waiting-count.comp'
 import { WaitingCountField as WaitingCountField_09f2a9ed03cb7f1d1c720b9fb976bf5a } from '@/admin/stock-alerts/waiting-count.comp'
+import { ImportPreview as ImportPreview_b8f4c5aa016928d7b393e799bf7b0909 } from '@/admin/data-exchange/import-preview.comp.client'
+import { ImportButton as ImportButton_75bd5cb764544eadf110aa1ba117a94d } from '@/admin/data-exchange/import-button.comp.client'
 import { RefundOrderLinkCell as RefundOrderLinkCell_8f8d32bd8b4f983a65f2e0a15aea4f9a } from '@/admin/lists/refund-order-link.comp'
 import { RefundOrderLinkField as RefundOrderLinkField_8f8d32bd8b4f983a65f2e0a15aea4f9a } from '@/admin/lists/refund-order-link.comp'
 import { ValidatedTextFieldComponent as ValidatedTextFieldComponent_7aa0243da6d0ea36cb63dddc03222f49 } from '@nexload-sdk/payload-fields/admin/validated-text-field'
@@ -47,7 +61,6 @@ import { MessageRetryAction as MessageRetryAction_993c0f8ea9de85215eeab297474600
 import { SmsTemplateCell as SmsTemplateCell_278517101452ef4d45e55e27bac04a36 } from '@/admin/lists/sms-template-cell.comp.client'
 import { SmsTemplateField as SmsTemplateField_769d5b4662830cd0974109bbf137b76a } from '@/admin/fields/sms-template-field.comp.client'
 import { TaskRetryAction as TaskRetryAction_cbf3c1a61fa235860dfd5fbaab6ec672 } from '@nexload-sdk/payment/payload/client'
-import { SectionList as SectionList_d4354c8050d304709fa2bb74bc1f1d40 } from '@/admin/home-page/section-list.comp.client'
 import { PreviewWindow as PreviewWindow_fba9a99e8af5f6d11b97cc737c2d9413 } from '@/admin/home-page/preview-window.comp.client'
 import { SmsCredit as SmsCredit_0f9b33bcfe16dfaaf28da81e530c7656 } from '@/admin/sms-settings/credit.comp'
 import { SmsTestSend as SmsTestSend_6a0a7619ec647432b2ed99c6dc50de43 } from '@/admin/sms-settings/test-send.comp'
@@ -57,6 +70,7 @@ import { BrandLoginHelp as BrandLoginHelp_7e54226f94acfe6987c2f70d878f7355 } fro
 import { StartPageHeader as StartPageHeader_653d8a0f97bc29dbf3d19392ba25a4b5 } from '@/admin/start-page/header.comp'
 import { BrandLoginHeader as BrandLoginHeader_7e54226f94acfe6987c2f70d878f7355 } from '@/admin/brand/login-header.comp'
 import { DailyLinks as DailyLinks_3675232e090ac99d1726392c3904e3ea } from '@/admin/rail/daily-links.comp'
+import { ImportExportProvider as ImportExportProvider_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
 import { WaitingWorkWidget as WaitingWorkWidget_7d5d9a395dbe1ba9d6fd6219bf346715 } from '@/admin/widgets/waiting-work.comp'
 import { OngoingWorkWidget as OngoingWorkWidget_ab040c9ee51e608653874b090284c3c1 } from '@/admin/widgets/ongoing-work.comp'
 import { OldestOrdersWidget as OldestOrdersWidget_c755415ca487710ab6b5b5a7911f1870 } from '@/admin/widgets/oldest-orders.comp'
@@ -75,6 +89,7 @@ export const importMap = {
   "@nexload-sdk/payload-fields/admin/jalali-date-filter#JalaliDateFilter": JalaliDateFilter_99fee1c327281f03fcee988b65be5c3a,
   "@nexload-sdk/payload-fields/admin/formatted-cell#FormattedCell": FormattedCell_d1190b1db5f7d5e22da493abf96a674d,
   "@/admin/lists/number-cell.comp.client#NumberCell": NumberCell_077f3d56f24cf2309a462484eefc2875,
+  "@/admin/data-exchange/export-menu-item.comp.client#ExportMenuItem": ExportMenuItem_1cbbad5166017941fcfead30011e9e26,
   "@/admin/fields/first-wrong-field.comp.client#FirstWrongField": FirstWrongField_2214d366d702932c8aab27b970fc1ae4,
   "@/admin/lists/customer-cell.comp.client#CustomerCell": CustomerCell_a0a253923e2e4e22c2bdbf1c66896a69,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -91,6 +106,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#HeadingFeatureClient": HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ParagraphFeatureClient": ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@nexload-sdk/payload-fields/admin/slug-field#SlugFieldComponent": SlugFieldComponent_e7b1554fa803596bbd486cec03b27156,
+  "@payloadcms/plugin-import-export/rsc#ImportListMenuItem": ImportListMenuItem_cdf7e044479f899a31f804427d568b36,
   "@nexload-sdk/payload-fields/admin/money-cell#MoneyCell": MoneyCell_e50527327d8290904f3906a0777d1faa,
   "@nexload-sdk/payload-fields/admin/money-field#MoneyFieldComponent": MoneyFieldComponent_33ff63b637b1e5baea0d3e66f51e74df,
   "@nexload-sdk/payload-fields/admin/money-filter#MoneyFilter": MoneyFilter_60e155a55528b593288c0bf52fbe3130,
@@ -102,9 +118,21 @@ export const importMap = {
   "@/admin/order-returns/panel.comp#OrderReturnPanel": OrderReturnPanel_f53162af93e038a3538fbb92b6361c33,
   "@/admin/reviews/moderation-actions.comp.client#ModerationActions": ModerationActions_94a7aa479a0ebd24a40ae623d4364013,
   "@/admin/inquiries/menu-refresh.comp.client#InquiryMenuRefresh": InquiryMenuRefresh_69e25bf1ac10801d4825c3219611285f,
+  "@payloadcms/plugin-import-export/rsc#FormatField": FormatField_cdf7e044479f899a31f804427d568b36,
+  "@payloadcms/plugin-import-export/rsc#LimitField": LimitField_cdf7e044479f899a31f804427d568b36,
+  "@payloadcms/plugin-import-export/rsc#Page": Page_cdf7e044479f899a31f804427d568b36,
+  "@payloadcms/plugin-import-export/rsc#SortBy": SortBy_cdf7e044479f899a31f804427d568b36,
+  "@payloadcms/plugin-import-export/rsc#SortOrder": SortOrder_cdf7e044479f899a31f804427d568b36,
+  "@payloadcms/plugin-import-export/rsc#SelectionToUseField": SelectionToUseField_cdf7e044479f899a31f804427d568b36,
+  "@payloadcms/plugin-import-export/rsc#FieldsToExport": FieldsToExport_cdf7e044479f899a31f804427d568b36,
+  "@payloadcms/plugin-import-export/rsc#CollectionField": CollectionField_cdf7e044479f899a31f804427d568b36,
+  "@payloadcms/plugin-import-export/rsc#ExportPreview": ExportPreview_cdf7e044479f899a31f804427d568b36,
+  "@payloadcms/plugin-import-export/rsc#ExportSaveButton": ExportSaveButton_cdf7e044479f899a31f804427d568b36,
   "@/admin/lists/logo-cell.comp.client#LogoCell": LogoCell_b479dc325cea18330e1fb5ade938ee33,
   "@/admin/stock-alerts/waiting-count.comp#WaitingCountCell": WaitingCountCell_09f2a9ed03cb7f1d1c720b9fb976bf5a,
   "@/admin/stock-alerts/waiting-count.comp#WaitingCountField": WaitingCountField_09f2a9ed03cb7f1d1c720b9fb976bf5a,
+  "@/admin/data-exchange/import-preview.comp.client#ImportPreview": ImportPreview_b8f4c5aa016928d7b393e799bf7b0909,
+  "@/admin/data-exchange/import-button.comp.client#ImportButton": ImportButton_75bd5cb764544eadf110aa1ba117a94d,
   "@/admin/lists/refund-order-link.comp#RefundOrderLinkCell": RefundOrderLinkCell_8f8d32bd8b4f983a65f2e0a15aea4f9a,
   "@/admin/lists/refund-order-link.comp#RefundOrderLinkField": RefundOrderLinkField_8f8d32bd8b4f983a65f2e0a15aea4f9a,
   "@nexload-sdk/payload-fields/admin/validated-text-field#ValidatedTextFieldComponent": ValidatedTextFieldComponent_7aa0243da6d0ea36cb63dddc03222f49,
@@ -118,7 +146,6 @@ export const importMap = {
   "@/admin/lists/sms-template-cell.comp.client#SmsTemplateCell": SmsTemplateCell_278517101452ef4d45e55e27bac04a36,
   "@/admin/fields/sms-template-field.comp.client#SmsTemplateField": SmsTemplateField_769d5b4662830cd0974109bbf137b76a,
   "@nexload-sdk/payment/payload/client#TaskRetryAction": TaskRetryAction_cbf3c1a61fa235860dfd5fbaab6ec672,
-  "@/admin/home-page/section-list.comp.client#SectionList": SectionList_d4354c8050d304709fa2bb74bc1f1d40,
   "@/admin/home-page/preview-window.comp.client#PreviewWindow": PreviewWindow_fba9a99e8af5f6d11b97cc737c2d9413,
   "@/admin/sms-settings/credit.comp#SmsCredit": SmsCredit_0f9b33bcfe16dfaaf28da81e530c7656,
   "@/admin/sms-settings/test-send.comp#SmsTestSend": SmsTestSend_6a0a7619ec647432b2ed99c6dc50de43,
@@ -128,6 +155,7 @@ export const importMap = {
   "@/admin/start-page/header.comp#StartPageHeader": StartPageHeader_653d8a0f97bc29dbf3d19392ba25a4b5,
   "@/admin/brand/login-header.comp#BrandLoginHeader": BrandLoginHeader_7e54226f94acfe6987c2f70d878f7355,
   "@/admin/rail/daily-links.comp#DailyLinks": DailyLinks_3675232e090ac99d1726392c3904e3ea,
+  "@payloadcms/plugin-import-export/rsc#ImportExportProvider": ImportExportProvider_cdf7e044479f899a31f804427d568b36,
   "@/admin/widgets/waiting-work.comp#WaitingWorkWidget": WaitingWorkWidget_7d5d9a395dbe1ba9d6fd6219bf346715,
   "@/admin/widgets/ongoing-work.comp#OngoingWorkWidget": OngoingWorkWidget_ab040c9ee51e608653874b090284c3c1,
   "@/admin/widgets/oldest-orders.comp#OldestOrdersWidget": OldestOrdersWidget_c755415ca487710ab6b5b5a7911f1870,

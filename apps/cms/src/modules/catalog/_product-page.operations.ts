@@ -7,7 +7,7 @@ import type { Brand, ProductVariant } from "../../generated/payload-types";
 import type { CatalogHandlers } from "./product.types";
 
 import { announcedSale } from "./_announced-sale.util";
-import { toCatalogCategory, toCatalogTag } from "./_taxonomy.mapper";
+import { toCatalogCategory } from "./_taxonomy.mapper";
 import { toMedia } from "./media.mapper";
 import { toProductCard } from "./product-card.mapper";
 
@@ -61,7 +61,7 @@ export async function productPageAt({ errors, input, req, }: GetProductPageArgs,
 
   if (!product) throw errors.NOT_FOUND();
 
-  const [variantsResult, mediaResult, categoryLinks, tagLinks, brand, alertsOffered] = await Promise.all([
+  const [variantsResult, mediaResult, categoryLinks, brand, alertsOffered] = await Promise.all([
     req.payload.find({
       collection: "product-variants",
       depth: 0,
@@ -89,14 +89,6 @@ export async function productPageAt({ errors, input, req, }: GetProductPageArgs,
     }),
     req.payload.find({
       collection: "product-categories",
-      depth: 1,
-      limit: 100,
-      overrideAccess: false,
-      req,
-      where: { product: { equals: product.id, }, },
-    }),
-    req.payload.find({
-      collection: "product-tags",
       depth: 1,
       limit: 100,
       overrideAccess: false,
@@ -142,11 +134,6 @@ export async function productPageAt({ errors, input, req, }: GetProductPageArgs,
     seoDescription: product.seoDescription || null,
     seoTitle: product.seoTitle || null,
     stockAlertsOffered: alertsOffered,
-    tags: tagLinks.docs.flatMap((link) => {
-      const tag = populatedRelation(link.tag);
-
-      return tag ? [toCatalogTag(tag)] : [];
-    }),
     variants: variantsResult.docs.map((variant) => ({
       active: variant.active ?? true,
       id: variant.id,

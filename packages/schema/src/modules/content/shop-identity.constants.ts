@@ -6,17 +6,19 @@
  * `pnpm brand:check` holds them together. The whole way to a new shop: docs/operations/NEW-SHOP.md.
  */
 export const shopIdentity = {
-  name: "فروشگاه نمونه",
+  name: "مستر اُ",
+  /** The two Latin lines beside the logo at the top of the phone. */
+  latin: { kind: "HYPERMARKET", name: "Mr.O" },
   /** What the shop is, after its name in the title of the home page. */
-  tagline: "خرید اینترنتی",
+  tagline: "فروشگاه اینترنتی هایپرمارکتی",
   /** One sentence for search engines, link previews and the footer. */
-  description: "خرید آنلاین با موجودی واقعی، قیمت روشن و پیگیری سفارش تا تحویل.",
+  description: "خرید آنلاین مواد غذایی، لبنیات، نوشیدنی، تنقلات، محصولات بهداشتی و مایحتاج روزانه از مستر اُ.",
   /** The first letters of every order number; staff can change them later in the panel. */
-  orderNumberPrefix: "NX",
+  orderNumberPrefix: "MRO",
   colors: {
-    /** Buttons, links, the home hero, the rail of the panel and the browser bar: `--brand` and `--accent`. */
-    brand: "#001b65",
-    /** Sales, waiting work and the logo: `--event`. */
-    event: "#f46622",
+    /** Buttons, links, the logo, the ground of the app icon and the browser bar: `--brand` and `--accent`. */
+    brand: "#0c7e52",
+    /** Sales, waiting work and the mark on the tile of the panel: `--event`. White cannot be read on it. */
+    event: "#efb13b",
   },
 } as const;

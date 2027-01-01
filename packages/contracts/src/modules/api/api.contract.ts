@@ -8,7 +8,6 @@ import { checkoutApiContract } from "../checkout/index";
 import { contentApiContract } from "../content/index";
 import { customersApiContract } from "../customers/index";
 import { inquiriesApiContract } from "../inquiries/index";
-import { notificationsApiContract } from "../notifications/index";
 import { ordersApiContract } from "../orders/index";
 import { paymentsApiContract } from "../payments/index";
 import { returnsApiContract } from "../returns/index";
@@ -37,7 +36,6 @@ export const apiContract = oc
     content: contentApiContract,
     customers: customersApiContract,
     inquiries: inquiriesApiContract,
-    notifications: notificationsApiContract,
     orders: ordersApiContract,
     payments: paymentsApiContract,
     returns: returnsApiContract,

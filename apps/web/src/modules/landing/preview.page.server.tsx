@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { match } from "ts-pattern";
 
-import { getLandingPreview, getSiteChrome, type LandingPreview } from "@/modules/content/server";
+import { getLandingPreview, type LandingPreview } from "@/modules/content/server";
 
 import { PreviewBridge } from "./_preview-bridge.comp.client";
 import { PreviewNotice } from "./_preview-notice.comp";
@@ -28,10 +28,8 @@ async function readPreview({ searchParams }: HomePreviewPageProps): Promise<Land
 
 /** The draft, or why there is none. It never falls back to the default page: staff would take that for their draft. */
 async function HomePreview(props: HomePreviewPageProps) {
-  const [preview, { contactChannels }] = await Promise.all([readPreview(props), getSiteChrome()]);
-
-  return match(preview)
-    .with({ state: "ready" }, ({ landing }) => <LandingView contactChannels={contactChannels} landing={landing} />)
+  return match(await readPreview(props))
+    .with({ state: "ready" }, ({ landing }) => <LandingView landing={landing} />)
     .with({ state: "denied" }, () => (
       <PreviewNotice
         description="در پنل، صفحه اصلی را دوباره باز کنید تا پیش‌نمایش تازه شود."

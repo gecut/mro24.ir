@@ -8,7 +8,7 @@ import { type OrderStatus, staffActions } from "@/modules/orders/lifecycle.servi
 
 import { orderNextStep } from "./_next-step.util";
 
-const base = { hasOpenRefund: false, isAdmin: false, trackingRequired: false } as const;
+const base = { hasOpenRefund: false, isAdmin: false, isPickup: false, trackingRequired: false } as const;
 const roles = ["admin", "employee"] as const;
 
 /** The table of the copy file, §جمله کار بعدی: سفارش. */
@@ -34,6 +34,13 @@ test("every status says its sentence to both roles, with and without a required 
       );
     }
   }
+});
+
+test("a pickup is prepared and handed over, never sent", () => {
+  const pickup = { ...base, isAdmin: true, isPickup: true } as const;
+
+  assert.equal(orderNextStep({ ...pickup, status: "processing" }).sentence, "کالاها را آماده کنید و آماده‌بودن سفارش را ثبت کنید.");
+  assert.equal(orderNextStep({ ...pickup, status: "shipped" }).sentence, "وقتی مشتری سفارش را گرفت، تحویل را ثبت کنید.");
 });
 
 test("the main button is the one forward step that the server offers", () => {

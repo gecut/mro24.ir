@@ -47,8 +47,11 @@ export const authRouter = {
 
     return {
       displayName: profile.displayName,
+      email: profile.email,
+      firstName: profile.firstName,
       hasPassword: profile.hasPassword,
       id: profile.userId,
+      lastName: profile.lastName,
       phone: profile.phone,
       requiresProfileCompletion: !profile.profileComplete,
     };

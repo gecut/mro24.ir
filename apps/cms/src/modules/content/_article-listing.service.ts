@@ -2,10 +2,10 @@ import type { PayloadRequest, Where } from "payload";
 
 import { articleCardProjection } from "./_article.mapper";
 
-/** One page of the published articles of the active categories, the newest first. */
+/** One page of the published articles of the active categories: the newest first, for `popular` after the chosen ones. */
 export async function listPublishedArticles(
   req: PayloadRequest,
-  input: { categorySlug?: string; page: number; pageSize: number; query?: string },
+  input: { categorySlug?: string; page: number; pageSize: number; query?: string; sort: "newest" | "popular" },
 ) {
   const filters: Where[] = [
     { _status: { equals: "published", }, },
@@ -13,7 +13,7 @@ export async function listPublishedArticles(
       ? [{ "category.slug": { equals: input.categorySlug, }, } satisfies Where]
       : []),
     { "category.active": { equals: true, }, },
-    ...(input.query ? [{ title: { contains: input.query, }, } satisfies Where] : []),
+    ...(input.query ? [{ or: ["title", "excerpt", "hashtags"].map((name) => ({ [name]: { contains: input.query, }, })), } satisfies Where] : []),
   ];
   const result = await req.payload.find({
     collection: "articles",
@@ -22,7 +22,7 @@ export async function listPublishedArticles(
     overrideAccess: false,
     page: input.page,
     req,
-    sort: ["-publishedAt", "-id"],
+    sort: [...(input.sort === "popular" ? ["-featured"] : []), "-publishedAt", "-id"],
     where: { and: filters, },
   });
 

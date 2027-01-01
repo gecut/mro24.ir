@@ -4,13 +4,15 @@ import test from "node:test";
 import { keptPage, refusal, runFeature } from "@test/run-feature";
 import { createElement, type ReactNode } from "react";
 
-import { CartProvider } from "@/modules/carts/features";
+import type { ToastMessage } from "@/shared/lib";
+
+import { CartProvider, useCart } from "@/modules/carts/features";
 
 import type { CheckoutState } from "./_state.types";
 
-import { useCheckoutPanel } from "./panel.feature.client";
+import { type CheckoutCustomer, useCheckoutPanel } from "./panel.feature.client";
 
-const home = { city: "تهران", fullAddress: "خیابان یک", id: 11, label: "خانه", province: "تهران", receiverName: "علی" };
+const home = { addressLine: "خیابان یک", city: "تهران", id: 11, isDefault: true, label: "خانه", position: null };
 const office = { ...home, id: 12, label: "محل کار" };
 const post = { deliveryEstimate: "۲ روز", description: null, id: 31, paymentMode: "prepaid", price: 80_000, title: "پست" };
 const courier = { ...post, id: 32, price: 120_000, title: "پیک" };
@@ -41,8 +43,26 @@ function stateOf(preview = previewOf()): CheckoutState {
   } as unknown as CheckoutState;
 }
 
-const run = (answers: Record<string, unknown>, initial = stateOf()) =>
-  runFeature(() => useCheckoutPanel(initial), { answers: { "GET /cart": cart, ...answers }, cookie: "nexload_sid_set=1", within: CartProvider });
+const customer: CheckoutCustomer = { id: "3", name: "علی رضایی", phone: "+989121234567" };
+const me = { displayName: "علی رضایی", id: 3 };
+const signedOut = refusal(401, "UNAUTHORIZED", "وارد شوید.");
+
+type Setting = { cookie?: string; draft?: object; of?: CheckoutCustomer };
+
+/** The checkout of a member with a good session; `told` holds every short message. */
+async function run(answers: Record<string, unknown>, initial = stateOf(), { cookie = "nexload_sid_set=1", draft, of = customer }: Setting = {}) {
+  const told: ToastMessage[] = [];
+  let isFirst = draft !== undefined;
+  const page = await runFeature(() => {
+    // The browser of the test is new, so the draft of the visit before is put there with the first render.
+    if (isFirst) window.sessionStorage.setItem("checkout-draft", JSON.stringify(draft));
+    isFirst = false;
+
+    return useCheckoutPanel({ customer: of, initial, tell: (message) => void told.push(message) });
+  }, { answers: { "GET /auth/me": me, "GET /cart": cart, ...answers }, cookie, within: CartProvider });
+
+  return Object.assign(page, { told });
+}
 /** The amount that the button to pay shows. */
 const amountOf = ({ now }: Awaited<ReturnType<typeof run>>) => now.preview?.finalAmount ?? null;
 const bodiesOf = (calls: { body: unknown; path: string }[], path: string) => calls.filter((call) => call.path === path).map(({ body }) => body as Record<string, unknown>);
@@ -205,15 +225,14 @@ test("a late answer for an earlier address does not replace the last choice", as
   await page.close();
 });
 
-test("an address that nothing is sent to cannot be paid", async () => {
+test("an address that nothing is sent to cannot be paid: the press leads back to the details with the reason", async () => {
   const page = await run({}, stateOf(previewOf({ methods: [], shippingId: null })));
 
-  assert.deepEqual(page.now.can, { choose: true, pay: false });
-  assert.equal(page.now.shipping.selected, undefined);
   await page.act(({ pay }) => pay());
 
-  assert.deepEqual(page.now.notice, { text: "نشانی و روش ارسال را انتخاب کنید.", tone: "danger" });
   assert.deepEqual(bodiesOf(page.calls, "/checkout/orders"), []);
+  assert.equal(page.now.step.now, "details");
+  assert.deepEqual(page.told, [{ title: "به این آدرس ارسال نداریم؛ آدرس دیگری انتخاب کنید.", tone: "warning" }]);
   await page.close();
 });
 
@@ -224,23 +243,18 @@ test("a discount code is applied, ordered with, and taken off with the same butt
       (body.discountCode ? previewOf({ finalAmount: 980_000, status: "applied" }) : previewOf()),
   });
 
-  assert.equal(page.now.discount.action, "apply");
   await page.act(({ discount }) => discount.setInput(" OFF10 "));
   await page.act(({ discount }) => discount.submit());
   assert.equal(page.now.discount.input, "OFF10");
-  assert.equal(page.now.discount.notice, "کد تخفیف اعمال شد.");
-  assert.equal(page.now.discount.action, "remove");
+  assert.deepEqual(page.told, [{ title: "کد تخفیف اعمال شد", tone: "success" }]);
   assert.equal(amountOf(page), 980_000);
   await page.act(({ pay }) => pay());
   assert.equal(bodiesOf(page.calls, "/checkout/orders")[0]?.discountCode, "OFF10");
-  await page.act(({ discount }) => discount.setInput("OFF1"));
-  assert.equal(page.now.discount.action, "change");
-  await page.act(({ discount }) => discount.setInput("OFF10"));
+  await page.act(({ discount }) => discount.setInput(""));
   await page.act(({ discount }) => discount.submit());
 
   assert.equal(page.now.discount.input, "");
-  assert.equal(page.now.discount.notice, "کد تخفیف حذف شد.");
-  assert.equal(page.now.discount.action, "apply");
+  assert.deepEqual(page.told.at(-1), { title: "کد تخفیف حذف شد", tone: "info" });
   assert.equal(amountOf(page), 1_080_000);
   assert.deepEqual(bodiesOf(page.calls, "/checkout/preview"), [
     { addressId: 11, discountCode: "OFF10", shippingMethodId: 31 },
@@ -249,27 +263,24 @@ test("a discount code is applied, ordered with, and taken off with the same butt
   await page.close();
 });
 
-test("a code that the cart cannot use is refused at its field and keeps the amount", async () => {
+test("a code that the cart cannot use is refused and keeps the amount", async () => {
   const page = await run({ "POST /checkout/preview": previewOf({ finalAmount: 999, status: "rejected" }) });
 
   await page.act(({ discount }) => discount.setInput("OFF10"));
   await page.act(({ discount }) => discount.submit());
-  assert.equal(page.now.discount.error, "این کد برای سبد فعلی قابل استفاده نیست.");
+  assert.deepEqual(page.told, [{ description: "این کد برای سبد فعلی قابل استفاده نیست.", title: "کد تخفیف نامعتبر است", tone: "danger" }]);
   assert.equal(page.now.discount.input, "OFF10");
   assert.equal(amountOf(page), 1_080_000);
-  await page.act(({ discount }) => discount.setInput("OFF1"));
-
-  assert.equal(page.now.discount.error, undefined);
   await page.close();
 });
 
-test("a code that does not exist is refused at its field, not as a message of the page", async () => {
+test("a code that does not exist is refused as a code, not as a message of the page", async () => {
   const page = await run({ "POST /checkout/preview": refusal(404, "NOT_FOUND", "مورد درخواستی پیدا نشد.") });
 
   await page.act(({ discount }) => discount.setInput("NOPE"));
   await page.act(({ discount }) => discount.submit());
 
-  assert.equal(page.now.discount.error, "این کد تخفیف معتبر نیست.");
+  assert.deepEqual(page.told, [{ description: "این کد تخفیف پیدا نشد.", title: "کد تخفیف نامعتبر است", tone: "danger" }]);
   assert.equal(page.now.notice, null);
   await page.close();
 });
@@ -299,7 +310,7 @@ test("the cart is read again as soon as the order exists, because its goods left
 
   await page.act(({ pay }) => pay());
 
-  assert.deepEqual(paths(page.calls).filter((path) => path !== "POST /payments/attempts"), ["POST /checkout/orders", "GET /cart"]);
+  assert.deepEqual(paths(page.calls).filter((path) => path !== "POST /payments/attempts" && path !== "GET /auth/me"), ["POST /checkout/orders", "GET /cart"]);
   await page.close();
 });
 
@@ -376,7 +387,7 @@ test("a code that is typed or applied stays as it is while the payment is on its
   await page.act(({ discount }) => discount.submit());
   assert.deepEqual(bodiesOf(page.calls, "/checkout/preview"), []);
   assert.equal(amountOf(page), 1_080_000);
-  assert.equal(page.now.discount.notice, null);
+  assert.deepEqual(page.told, []);
 
   // Applied: a press does not take it off any more.
   await page.act(() => presses[0]?.answer(refusal(403, "FORBIDDEN", "اجازهٔ این کار را ندارید.")));
@@ -581,7 +592,7 @@ test("a visitor who comes back from the gateway can pay the same order again", a
   assert.equal(page.now.unpaidOrderId, 23);
   assert.deepEqual(page.now.can, { choose: false, pay: true });
   assert.deepEqual(page.now.notice, {
-    text: "سفارش شما ثبت شده است. اگر هنوز پرداخت نکرده‌اید، دوباره پرداخت را بزنید یا از صفحهٔ سفارش پرداخت کنید.",
+    text: "سفارش شما ثبت شده است. اگر هنوز پرداخت نکرده‌اید، دوباره پرداخت را بزنید یا از داشبورد پرداخت کنید.",
     tone: "warning",
   });
   await tryEveryChoice(page);
@@ -597,8 +608,9 @@ test("a visitor who comes back from the gateway can pay the same order again", a
 test("a visitor who was on another page when the gateway opened can pay the same order after the way back", async () => {
   const order = later();
   const { hide, Kept, show } = keptPage();
-  const page = await runFeature(() => useCheckoutPanel(stateOf()), {
+  const page = await runFeature(() => useCheckoutPanel({ customer, initial: stateOf(), tell: () => {} }), {
     answers: {
+      "GET /auth/me": me,
       "GET /cart": emptyCart,
       "POST /checkout/orders": () => order.value,
       "POST /payments/attempts": { redirectUrl: "https://gateway.test/27" },
@@ -633,7 +645,7 @@ test("an order that cannot be paid now leads to its page and does not ask for an
   assert.equal(page.now.isPending, false);
   assert.equal(page.now.unpaidOrderId, 28);
   assert.deepEqual(page.now.notice, {
-    text: "سفارش شما ثبت شده است، اما اکنون نمی‌توان آن را پرداخت کرد. وضعیت پرداخت را در صفحهٔ سفارش ببینید.",
+    text: "سفارش شما ثبت شده است، اما اکنون نمی‌توان آن را پرداخت کرد. وضعیت پرداخت را در داشبورد ببینید.",
     tone: "warning",
   });
   await page.close();
@@ -668,23 +680,20 @@ test("emptying the field of an applied code takes the code off", async () => {
   await page.act(({ discount }) => discount.setInput("OFF10"));
   await page.act(({ discount }) => discount.submit());
   await page.act(({ discount }) => discount.setInput(" "));
-  assert.equal(page.now.discount.action, "remove");
-  assert.equal(page.now.discount.canSubmit, true);
   await page.act(({ discount }) => discount.submit());
 
   assert.equal(amountOf(page), 1_080_000);
   assert.equal(page.now.discount.input, "");
-  assert.equal(page.now.discount.notice, "کد تخفیف حذف شد.");
+  assert.deepEqual(page.told.at(-1), { title: "کد تخفیف حذف شد", tone: "info" });
   await page.close();
 });
 
-test("an empty field without an applied code sends nothing and says nothing", async () => {
+test("an empty field without an applied code asks for a code and sends nothing", async () => {
   const page = await run({});
 
-  assert.equal(page.now.discount.canSubmit, false);
   await page.act(({ discount }) => discount.submit());
 
-  assert.equal(page.now.discount.notice, null);
+  assert.deepEqual(page.told, [{ description: "کد تخفیف را وارد کنید.", title: "کد تخفیف نامعتبر است", tone: "danger" }]);
   assert.deepEqual(bodiesOf(page.calls, "/checkout/preview"), []);
   await page.close();
 });
@@ -718,7 +727,7 @@ test("a code after a lost answer leads to the placed order too, and is not calle
   await page.act(({ discount }) => discount.submit());
 
   assert.equal(page.now.waitingOrderId, 7);
-  assert.equal(page.now.discount.error, undefined);
+  assert.deepEqual(page.told, []);
   await page.close();
 });
 
@@ -739,5 +748,236 @@ test("a cart that is empty for another reason leads to no order", async () => {
 
   assert.equal(page.now.cart.items.length, 0);
   assert.equal(page.now.waitingOrderId, null);
+  await page.close();
+});
+
+test("the note for the courier goes with the order, without the spaces around it", async () => {
+  const page = await run({ "POST /checkout/orders": refusal(409, "CONFLICT", "درخواست با وضعیت فعلی سازگار نیست.") });
+
+  await page.act(({ pay }) => pay());
+  await page.act(({ note }) => note.set("  زنگ را نزنید "));
+  await page.act(({ pay }) => pay());
+  await page.act(({ note }) => note.set("ن".repeat(600)));
+
+  const [without, withNote] = bodiesOf(page.calls, "/checkout/orders");
+  assert.equal(without !== undefined && "note" in without, false);
+  assert.equal(withNote?.note, "زنگ را نزنید");
+  // A press to pay after a change is another order than the one before.
+  assert.notEqual(withNote.idempotencyKey, without?.idempotencyKey);
+  assert.equal(page.now.note.input.length, page.now.note.maxLength);
+  await page.close();
+});
+
+const added = { ...home, id: 13, label: "تازه" };
+
+test("an address that was saved in the sheet is chosen at once, and the amounts are for it", async () => {
+  const page = await run({
+    "POST /checkout/preview": ({ body }: { body: { addressId: number } }) => ({ ...previewOf({ addressId: body.addressId, finalAmount: 1_300_000 }), addresses: [home, office, added] }),
+  });
+
+  await page.act(({ address }) => address.take(added));
+
+  assert.deepEqual(bodiesOf(page.calls, "/checkout/preview"), [{ addressId: 13, shippingMethodId: 31 }]);
+  assert.deepEqual([page.now.address.id, page.now.address.selected?.label, amountOf(page)], ["13", "تازه", 1_300_000]);
+  await page.close();
+});
+
+test("a cart that changes on this page has its amounts read again, once and only then", async () => {
+  const grown = { ...cart, items: [...cart.items, { id: 2, lineTotal: 50_000, quantity: 1, variant: { id: 8 } }], subtotal: 1_050_000 };
+  const page = await runFeature(() => ({ checkout: useCheckoutPanel({ customer, initial: stateOf(), tell: () => {} }), shop: useCart() }), {
+    answers: { "GET /auth/me": me, "GET /cart": cart, "POST /checkout/preview": previewOf({ finalAmount: 1_130_000 }), "PUT /cart/items/8": grown },
+    cookie: "nexload_sid_set=1",
+    within: CartProvider,
+  });
+
+  await page.act(({ shop }) => shop.refreshCart());
+  assert.deepEqual(bodiesOf(page.calls, "/checkout/preview"), []);
+  await page.act(({ shop }) => shop.addItem({ quantity: 1, variantId: 8 } as never));
+
+  assert.deepEqual(bodiesOf(page.calls, "/checkout/preview"), [{ addressId: 11, shippingMethodId: 31 }]);
+  assert.equal(page.now.checkout.preview?.finalAmount, 1_130_000);
+  await page.close();
+});
+
+const pickup = { ...post, id: 33, price: 0, provider: "pickup", title: "تحویل حضوری" };
+
+test("a pickup is ordered without an address, also by a customer who has none", async () => {
+  const start = previewOf({ methods: [pickup], shippingId: null });
+  const page = await run(
+    {
+      "GET /cart": emptyCart,
+      "POST /checkout/orders": { id: 21 },
+      "POST /checkout/preview": { ...previewOf({ finalAmount: 1_000_000, methods: [pickup], shippingId: 33 }), addresses: [], selectedAddressId: null },
+      "POST /payments/attempts": { redirectUrl: "https://gateway.test/21" },
+    },
+    { ...stateOf(start), addresses: [], addressId: "", preview: { ...start, addresses: [], selectedAddressId: null }, shippingMethodId: "" } as unknown as CheckoutState,
+  );
+
+  // Nobody chose the pickup for the customer.
+  assert.equal(page.now.shipping.isPickup, false);
+  await page.act(({ pay }) => pay());
+  assert.deepEqual(page.told.map(({ title }) => title), ["لطفاً پیش از پرداخت، آدرس تحویل را ثبت یا انتخاب کنید."]);
+  assert.deepEqual(bodiesOf(page.calls, "/checkout/orders"), []);
+  await page.act(({ shipping }) => shipping.choose("33"));
+  assert.equal(page.now.shipping.isPickup, true);
+  assert.deepEqual(bodiesOf(page.calls, "/checkout/preview"), [{ shippingMethodId: 33 }]);
+  await page.act(({ pay }) => pay());
+
+  const [order] = bodiesOf(page.calls, "/checkout/orders");
+
+  assert.deepEqual({ ...order, idempotencyKey: "" }, { expectedTotal: 1_000_000, idempotencyKey: "", shippingMethodId: 33 });
+  await page.close();
+});
+
+test("an address that only a pickup serves is one that the shop does not reach", async () => {
+  const page = await run({}, stateOf(previewOf({ methods: [pickup], shippingId: null })));
+
+  assert.equal(page.now.shipping.problem, "به این آدرس ارسال نداریم؛ آدرس دیگری انتخاب کنید.");
+  await page.close();
+  const reached = await run({});
+
+  assert.equal(reached.now.shipping.problem, null);
+  await reached.close();
+});
+
+test("the way to the payment step is open for a member with a name and an address, and back again", async () => {
+  const page = await run({});
+
+  assert.equal(page.now.step.now, "details");
+  await page.act(({ step }) => step.proceed());
+  assert.equal(page.now.step.now, "payment");
+  assert.deepEqual(paths(page.calls), ["GET /auth/me"]);
+  await page.act(({ step }) => step.edit());
+
+  assert.equal(page.now.step.now, "details");
+  assert.deepEqual(page.told, []);
+  await page.close();
+});
+
+const nameless: CheckoutCustomer = { ...customer, name: null };
+
+test("a member without a name gives it at the checkout, and it is saved in the profile", async () => {
+  const page = await run({ "PATCH /customers/profile": { customerId: 3, fullName: "علی رضایی" } }, stateOf(), { of: nameless });
+
+  await page.act(({ recipient }) => recipient.setInput("علی"));
+  await page.act(({ step }) => step.proceed());
+  assert.equal(page.now.step.now, "details");
+  assert.deepEqual(page.told, [{ title: "لطفاً نام و نام خانوادگی تحویل‌گیرنده را وارد کنید.", tone: "warning" }]);
+  await page.act(({ recipient }) => recipient.setInput("علی رضایی"));
+  await page.act(({ step }) => step.proceed());
+
+  assert.deepEqual(bodiesOf(page.calls, "/customers/profile"), [{ firstName: "علی", lastName: "رضایی" }]);
+  assert.deepEqual([page.now.step.now, page.now.recipient.name], ["payment", "علی رضایی"]);
+  await page.close();
+});
+
+test("a name that could not be saved stays in its field, and the step stays", async () => {
+  const page = await run({ "PATCH /customers/profile": refusal(503, "SERVICE_UNAVAILABLE", "بعداً تلاش کنید.") }, stateOf(), { of: nameless });
+
+  await page.act(({ recipient }) => recipient.setInput("علی رضایی"));
+  await page.act(({ step }) => step.proceed());
+
+  assert.deepEqual([page.now.step.now, page.now.recipient.name, page.now.recipient.input], ["details", null, "علی رضایی"]);
+  assert.deepEqual(page.told, [{ title: "ذخیره نام تحویل‌گیرنده ناموفق بود.", tone: "danger" }]);
+  await page.close();
+});
+
+const withoutAddress = (preview = previewOf({ methods: [], shippingId: null })) =>
+  ({ ...stateOf(preview), addresses: [], addressId: "", preview: { ...preview, addresses: [], selectedAddressId: null } }) as unknown as CheckoutState;
+
+test("without an address nobody reaches the payment step", async () => {
+  const page = await run({}, withoutAddress());
+
+  assert.equal(page.now.shipping.problem, "برای دیدن روش ارسال، ابتدا آدرس تحویل خود را ثبت کنید.");
+  await page.act(({ step }) => step.proceed());
+
+  assert.equal(page.now.step.now, "details");
+  assert.deepEqual(page.told, [{ title: "لطفاً یک آدرس تحویل انتخاب یا ثبت کنید.", tone: "warning" }]);
+  await page.close();
+});
+
+test("an address without a point is told apart from one that is too far", async () => {
+  const preview = { ...previewOf({ methods: [], shippingId: null }), needsAddressPoint: true };
+  const page = await run({}, stateOf(preview));
+
+  assert.match(page.now.shipping.problem ?? "", /نقطه‌ای روی نقشه ندارد/);
+  await page.close();
+});
+
+test("a session that ended asks to sign in at each step, and the sign-in leads to the payment step without paying", async () => {
+  const page = await run({ "GET /auth/me": signedOut });
+
+  await page.act(({ step }) => step.proceed());
+  await page.act(({ pay }) => pay());
+  assert.deepEqual(page.gates.map(({ reason }) => reason), [
+    "نشست کاربری شما منقضی شده است. برای ورود به مرحله پرداخت لطفاً دوباره وارد شوید.",
+    "اعتبار نشست شما منقضی شده است. پس از ورود مجدد، دقیقاً در همین مرحله پرداخت ادامه می‌دهید.",
+  ]);
+  assert.equal(page.now.step.now, "details");
+  await page.act(() => page.gates[1]?.onSignedIn?.());
+
+  assert.equal(page.now.step.now, "payment");
+  assert.equal(page.told[0]?.title, "نشست کاربری تمدید شد");
+  assert.deepEqual(bodiesOf(page.calls, "/checkout/orders"), []);
+  await page.close();
+});
+
+test("a shop that does not answer about the session changes nothing", async () => {
+  const page = await run({ "GET /auth/me": refusal(503, "SERVICE_UNAVAILABLE", "بعداً تلاش کنید.") });
+
+  await page.act(({ pay }) => pay());
+
+  assert.deepEqual(page.gates, []);
+  assert.equal(page.told[0]?.tone, "danger");
+  assert.deepEqual(bodiesOf(page.calls, "/checkout/orders"), []);
+  await page.close();
+});
+
+test("choices rest while the session is checked, so the order is the one that was confirmed", async () => {
+  const session = later();
+  const page = await run({
+    "GET /auth/me": () => session.value,
+    "GET /cart": emptyCart,
+    "POST /checkout/orders": { id: 30 },
+    "POST /payments/attempts": { redirectUrl: "https://gateway.test/30" },
+  });
+
+  await page.act(({ pay }) => pay());
+  assert.deepEqual([page.now.isChecking, page.now.can.choose], [true, false]);
+  await tryEveryChoice(page);
+  assertFirstChoice(page);
+  await page.act(({ pay }) => pay());
+  await page.act(() => session.answer(me));
+
+  assert.deepEqual(bodiesOf(page.calls, "/checkout/orders").map(({ addressId }) => addressId), [11]);
+  await page.close();
+});
+
+const draft = { appliedCode: "OFF10", codeInput: "OFF10", memberId: "3", note: "زنگ نزنید", recipientName: "", shippingMethodId: "31", step: "payment" };
+
+test("a reload finds the step, the note and the applied code again", async () => {
+  const page = await run({ "POST /checkout/preview": previewOf({ finalAmount: 980_000, status: "applied" }) }, stateOf(), { draft });
+
+  assert.deepEqual([page.now.step.now, page.now.note.input, page.now.discount.input, amountOf(page)], ["payment", "زنگ نزنید", "OFF10", 980_000]);
+  assert.deepEqual(bodiesOf(page.calls, "/checkout/preview"), [{ addressId: 11, discountCode: "OFF10", shippingMethodId: 31 }]);
+  await page.close();
+});
+
+test("nobody sees the draft of another member", async () => {
+  const page = await run({}, stateOf(), { draft: { ...draft, memberId: "4" } });
+
+  assert.deepEqual([page.now.step.now, page.now.note.input, page.now.discount.input], ["details", "", ""]);
+  await page.close();
+});
+
+test("the draft is kept while it is written, and gone with the order", async () => {
+  const page = await run({ "POST /checkout/orders": { id: 31 }, "POST /payments/attempts": { redirectUrl: "https://gateway.test/31" } });
+  const kept = () => JSON.parse(window.sessionStorage.getItem("checkout-draft") ?? "null") as null | { note: string };
+
+  await page.act(({ note }) => note.set("زنگ نزنید"));
+  assert.equal(kept()?.note, "زنگ نزنید");
+  await page.act(({ pay }) => pay());
+
+  assert.equal(kept(), null);
   await page.close();
 });

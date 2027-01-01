@@ -74,7 +74,6 @@ async function answerOf(field: RichTextField, value: unknown): Promise<unknown> 
 
 for (const [slug, path] of [
   ["articles", "content"],
-  ["pages", "content"],
   ["products", "description"],
   ["legal-pages", "terms.content"],
 ] as const) {

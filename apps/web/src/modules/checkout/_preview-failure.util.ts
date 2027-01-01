@@ -2,7 +2,7 @@ import { ORPCError } from "@orpc/client";
 
 import { readableApiError } from "@/shared/lib/client";
 
-/** Where a failed preview's text goes: under the discount field or into the page message. */
+/** What a failed preview is about: the discount code that was tried, or the page. */
 export type PreviewFailure = { target: "discount" | "page"; text: string };
 
 /**
@@ -17,6 +17,6 @@ export function previewFailure(error: unknown, { isNewDiscountCode }: { isNewDis
     (error.code === "CONFLICT" || error.code === "NOT_FOUND");
 
   return rejectsCode
-    ? { target: "discount", text: "این کد تخفیف معتبر نیست." }
+    ? { target: "discount", text: "این کد تخفیف پیدا نشد." }
     : { target: "page", text: readableApiError(error) };
 }

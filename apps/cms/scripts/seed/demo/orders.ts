@@ -107,11 +107,10 @@ function pay({ order, story, times }: OrderStory): Promise<void> {
 async function moveOn(
   { order, shop, story, times }: OrderStory,
   to: "delivered" | "processing" | "shipped",
-  trackingCode?: string,
 ): Promise<void> {
   await story.asStaff(times[to], shop.support, (req) => orderHandlers.transition({
     ...calls.moveOrder,
-    input: { orderId: order.id, status: to, ...(to === "shipped" && trackingCode ? { trackingCode, } : {}), },
+    input: { orderId: order.id, status: to, },
     req,
   }));
 }
@@ -178,7 +177,7 @@ async function playOrder(runtime: SeedRuntime, shop: DemoShop, scenario: OrderSc
         await pay(play);
         await moveOn(play, "processing");
         if (end.type === "processing") return;
-        await moveOn(play, "shipped", end.trackingCode);
+        await moveOn(play, "shipped");
         if (end.type === "delivered") await moveOn(play, "delivered");
       })
       .exhaustive();

@@ -19,11 +19,9 @@ import {
   ProductCategories,
   ProductMedia,
   Products,
-  ProductTags,
   ProductVariants,
   saleBoundariesJob,
   salesScoreJob,
-  Tags,
 } from "@/modules/catalog";
 import {
   checkoutHandlers,
@@ -36,23 +34,18 @@ import {
 import {
   ArticleCategories,
   Articles,
-  ContactChannelsGlobal,
+  ContactInfoGlobal,
   contentHandlers,
   Faqs,
   HomePageGlobal,
   LegalPagesGlobal,
-  Navigation,
-  Pages,
   StoreSettingsGlobal,
 } from "@/modules/content";
 import { Addresses, customerHandlers } from "@/modules/customers";
+import { createDataExchangePlugin } from "@/modules/data-exchange";
 import { Inquiries, inquiryHandlers } from "@/modules/inquiries";
 import { OutboxEvents } from "@/modules/integration";
-import {
-  notificationHandlers,
-  notificationProjectorJob,
-  Notifications,
-} from "@/modules/notifications";
+import { notificationProjectorJob } from "@/modules/notifications";
 import { OrderEvents, orderExpiryJob, orderHandlers, OrderItems, Orders } from "@/modules/orders";
 import {
   createShopPaymentPlugin,
@@ -116,7 +109,6 @@ const operationHandlers: CMSOperationHandlers<typeof cmsOperations> = {
   content: { ...contentHandlers, },
   customers: { ...customerHandlers, },
   inquiries: { ...inquiryHandlers, },
-  notifications: { ...notificationHandlers, },
   orders: { ...orderHandlers, },
   payments: { ...paymentHandlers, },
   returns: { ...returnHandlers, },
@@ -148,8 +140,6 @@ export const commerceCollections = [
   ProductVariants,
   ProductCategories,
   ProductMedia,
-  Tags,
-  ProductTags,
   Addresses,
   Carts,
   CartItems,
@@ -169,10 +159,8 @@ export const commerceCollections = [
   OrderReturns,
   ReturnPhotos,
   Reviews,
-  Notifications,
   ArticleCategories,
   Articles,
-  Pages,
   Faqs,
   Inquiries,
   OutboxEvents,
@@ -180,8 +168,7 @@ export const commerceCollections = [
 
 export const commerceGlobals = [
   HomePageGlobal,
-  Navigation,
-  ContactChannelsGlobal,
+  ContactInfoGlobal,
   StoreSettingsGlobal,
   CommercePolicyGlobal,
   SmsSettingsGlobal,
@@ -237,6 +224,7 @@ export default buildConfig({
     }),
     createShopSmsPlugin(),
     createShopPaymentPlugin({ events: paymentEventHandlers, }),
+    createDataExchangePlugin(),
     adminPresentationPlugin,
   ],
   secret: cmsEnv.payloadSecret,

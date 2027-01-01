@@ -87,9 +87,6 @@ export async function seedCustomers(runtime: SeedRuntime, clock: SeedClock, pass
       {
         ...person.address,
         customer: customer.id,
-        recipientFirstName: person.firstName,
-        recipientLastName: person.lastName,
-        recipientPhone: person.phone,
       },
       { isDefault: true, label: "خانه", },
     );

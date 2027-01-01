@@ -77,6 +77,9 @@ export const browserApiContract = {
     listing: procedure(
       "GET", "/catalog/products"
     ),
+    suggestions: procedure(
+      "GET", "/catalog/suggestions"
+    ),
   },
   checkout: {
     placeOrder: procedure(
@@ -104,6 +107,9 @@ export const browserApiContract = {
     listAddresses: procedure(
       "GET", "/customers/addresses"
     ),
+    locateAddress: procedure(
+      "POST", "/customers/address-at"
+    ),
     removeAddress: procedure(
       "DELETE", "/customers/addresses/{addressId}"
     ),
@@ -121,23 +127,6 @@ export const browserApiContract = {
     submitContact: procedure(
       "POST", "/inquiries/contact"
     ),
-    submitSupplierApplication: procedure(
-      "POST", "/inquiries/supplier"
-    ),
-  },
-  notifications: {
-    list: procedure(
-      "GET", "/notifications"
-    ),
-    markAllRead: procedure(
-      "POST", "/notifications/read-all"
-    ),
-    markRead: procedure(
-      "POST", "/notifications/{notificationId}/read"
-    ),
-    unreadCount: procedure(
-      "GET", "/notifications/unread-count"
-    ),
   },
   orders: {
     cancel: procedure(
@@ -148,9 +137,6 @@ export const browserApiContract = {
     ),
     list: procedure(
       "GET", "/orders"
-    ),
-    receipt: procedure(
-      "GET", "/orders/{orderId}/receipt"
     ),
     submitRefundDestination: procedure(
       "POST", "/orders/{orderId}/refunds/{refundId}/destination"
@@ -173,8 +159,11 @@ export const browserApiContract = {
     list: procedure(
       "GET", "/products/{productId}/reviews"
     ),
-    submit: procedure(
-      "POST", "/products/{productId}/reviews"
+    submitForOrder: procedure(
+      "POST", "/orders/{orderId}/reviews"
+    ),
+    submitForShop: procedure(
+      "POST", "/reviews"
     ),
   },
   stockAlerts: {

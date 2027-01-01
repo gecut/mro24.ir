@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 
 import { shopIdentity } from "../packages/schema/src/modules/content/shop-identity.constants.ts";
 
-// Draws every logo file and app icon of the shop from brand/mark.svg and the colours of shopIdentity.
+// Draws every logo file and app icon of the shop from brand/mark.svg and the colours of shopIdentity,
+// and packs the coloured logo of the storefront from brand/logo.png.
 // The mark is one square drawing that paints with `currentColor`. `--check` only compares,
 // and the colours are compared in both modes: CSS and the page for a broken panel cannot import shopIdentity.
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -31,7 +32,7 @@ const mark = (color) => svg(markSize, markSize, paint(color));
 function tile({ height = 512, radius = 0, share, width = 512 }) {
   const side = height * share;
   const place = `translate(${(width - side) / 2} ${(height - side) / 2}) scale(${side / Number(markSize)})`;
-  const ground = `<rect width="${width}" height="${height}" rx="${radius}" fill="${width === height ? event : brand}"/>`;
+  const ground = `<rect width="${width}" height="${height}" rx="${radius}" fill="${brand}"/>`;
 
   return svg(width, height, `${ground}<g transform="${place}">${paint("#ffffff")}</g>`);
 }
@@ -77,8 +78,10 @@ const files = {
   "apps/cms/public": { ...icons, "brand-mark.svg": mark(event) },
   "apps/web/public": { ...icons, "icon.svg": rounded },
   "apps/web/public/brand": {
+    // Drawn at 3rem at most, so 144 pixels are sharp on every screen.
+    "logo.webp": await sharp(join(root, "brand/logo.png")).resize({ width: 144 }).webp({ quality: 90 }).toBuffer(),
     "mark-black.svg": mark("#000000"),
-    "mark-color.svg": mark(event),
+    "mark-color.svg": mark(brand),
     "mark-white.svg": mark("#ffffff"),
     "tile.png": await png(rounded, 1024),
     "tile.svg": rounded,

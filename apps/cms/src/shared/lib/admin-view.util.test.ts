@@ -94,9 +94,9 @@ const lists = {
     tabs: undefined,
   },
   inquiries: {
-    columns: ["fullName", "status", "kind", "phone", "createdAt"],
+    columns: ["fullName", "status", "phone", "message", "createdAt"],
     description:
-      "پیام‌هایی که از فرم تماس یا فرم همکاری سایت رسیده است. بعد از جواب دادن، وضعیت را «رسیدگی‌شده» کنید.",
+      "پیام‌هایی که از فرم تماس سایت رسیده است. بعد از جواب دادن، وضعیت را «رسیدگی‌شده» کنید.",
     tabs: ["new", "in-review", "resolved"],
   },
   orders: {

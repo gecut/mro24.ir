@@ -7,7 +7,6 @@ import { Products } from "@/modules/catalog";
 import { cmsEnv } from "@/shared/lib";
 
 import { Articles } from "./article.collection";
-import { Pages } from "./page.collection";
 
 function previewOf(collection: CollectionConfig, slug: string): unknown {
   const preview = collection.admin?.preview;
@@ -24,7 +23,6 @@ test("staff preview links open the public storefront, not the internal WEB_URL",
   try {
     assert.equal(previewOf(Products, "red-cap"), "https://shop.example.ir/shop/red-cap");
     assert.equal(previewOf(Articles, "care-guide"), "https://shop.example.ir/blogs/care-guide");
-    assert.equal(previewOf(Pages, "about"), "https://shop.example.ir/about");
   } finally {
     Object.assign(cmsEnv, original);
   }

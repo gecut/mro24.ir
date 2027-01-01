@@ -14,7 +14,9 @@ import {
 // step 2). The expected values below are literals: never edit them to fit a
 // new implementation. Changed on purpose since then: products and categories
 // take their search title and description from the panel (shop features spec,
-// 2026-12-27), and the automatic texts stay as recorded when those are empty. The name
+// 2026-12-27), and the automatic texts stay as recorded when those are empty. The pages about the shop and about
+// cooperation are gone from the sitemap and the text of a category names no quantity prices, because the approved demo
+// has none of them. The name
 // of the shop is read from shopIdentity, because every shop made from this template has its own.
 
 type ModuleMocker = {
@@ -25,7 +27,7 @@ type ModuleMocker = {
 const bunTestSpecifier = "bun:test";
 const { mock } = (await import(bunTestSpecifier)) as { mock: ModuleMocker };
 
-const storeDescriptionSuffix = `در ${shopIdentity.name}؛ مشاهده مدل‌ها، موجودی و قیمت تکی و تعدادی.`;
+const storeDescriptionSuffix = `در ${shopIdentity.name}؛ مشاهده مدل‌ها، موجودی و قیمت روز.`;
 
 const feltHatImage = {
   alt: "کلاه شاپو نمدی مشکی",
@@ -171,6 +173,7 @@ mock.module("next/server", () => ({ ...realNextServer, connection: () => Promise
 // The robots and sitemap mounts load the site-chrome server door, whose root layout calls the Next.js font loader.
 mock.module("next/font/google", () => ({ Vazirmatn: () => ({ variable: "" }) }));
 mock.module("./env.constants.server", () => ({
+  licenseEnv: { enforce: false },
   webEnv: {
     cmsUrl: "https://cms.shop.example",
     nodeEnv: "test",
@@ -202,39 +205,20 @@ mock.module("@/modules/content/cms-reads.service.server", () => ({
     items: page === 1 ? [articleWithSeo, articleWithoutSeo] : [],
     totalPages: 1,
   }),
-  getContentPage: async () => null,
-  searchArticles: async () => ({ items: [], totalPages: 1 }),
   getLandingData: async () => null,
   getLandingPreview: async () => ({ state: "unavailable" }),
   getLegalPage: async () => null,
-  getSiteChrome: async () => ({
-    contactChannels: [
-      {
-        handle: "sampleshop",
-        href: "https://instagram.com/sampleshop",
-        kind: "instagram",
-        label: "اینستاگرام",
-        placements: ["footer"],
-      },
-      {
-        handle: "sampleshop",
-        href: "https://t.me/sampleshop",
-        kind: "telegram",
-        label: "تلگرام",
-        placements: [],
-      },
-    ],
-  }),
+  getSiteChrome: async () => ({ contactInfo: {} }),
 }));
 const realProductPage = await import("@/modules/catalog/product.page.server");
 mock.module("@/modules/catalog/product.page.server", () => ({
   ...realProductPage,
   ProductPage: () => null,
 }));
-const realPostPage = await import("@/modules/articles/post.page.server");
-mock.module("@/modules/articles/post.page.server", () => ({
-  ...realPostPage,
-  BlogPostPage: () => null,
+const realArticlePage = await import("@/modules/articles/detail.page.server");
+mock.module("@/modules/articles/detail.page.server", () => ({
+  ...realArticlePage,
+  ArticlePage: () => null,
 }));
 
 type GenerateMetadata = (props: {
@@ -418,7 +402,7 @@ test("a category without texts of its own gets the automatic ones", async () => 
       canonical:
         "/shop/c/%DA%A9%D9%84%D8%A7%D9%87-%D8%A8%D8%A7%D9%81%D8%AA%D9%86%DB%8C",
       description:
-        "محصولات دسته کلاه بافتنی با موجودی واقعی و قیمت تکی و تعدادی شفاف.",
+        "محصولات دسته کلاه بافتنی با موجودی و قیمت روز.",
       openGraphDescription: undefined,
       openGraphImages: undefined,
       openGraphTitle: undefined,
@@ -435,9 +419,7 @@ const expectedSitemapUrls = [
   "https://shop.example/",
   "https://shop.example/shop",
   "https://shop.example/blogs",
-  "https://shop.example/about-us",
   "https://shop.example/contact",
-  "https://shop.example/cooperation",
   "https://shop.example/shop/felt-fedora",
   "https://shop.example/shop/wool-beanie",
   "https://shop.example/blogs/hat-size-guide",
@@ -608,19 +590,4 @@ test("contentPageMetadata falls back to the title when the seo title is empty", 
   );
 
   assert.equal(metadata.title, "درباره");
-});
-
-test("the organization lists the shown social channels as sameAs", async () => {
-  const { getStorefrontSeoSite } =
-    await import("@/modules/content/seo-site.service.server");
-  const site = await getStorefrontSeoSite();
-  const jsonLd = productJsonLd(productWithSeo, site);
-  const organization = (
-    JSON.parse(jsonLd ?? "{}") as { "@graph": Array<Record<string, unknown>> }
-  )["@graph"].find((node) => node["@type"] === "Organization");
-
-  assert.deepEqual(site.organization.sameAs, [
-    "https://instagram.com/sampleshop",
-  ]);
-  assert.deepEqual(organization?.sameAs, ["https://instagram.com/sampleshop"]);
 });

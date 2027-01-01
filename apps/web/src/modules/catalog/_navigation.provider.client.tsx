@@ -3,65 +3,94 @@
 import type { ReactNode } from "react";
 
 import { useRouter } from "next/navigation";
-import { createContext, use, useOptimistic, useRef, useTransition } from "react";
+import { createContext, use, useCallback, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 
 import type { CatalogState } from "./_state.util";
 
-import { findShown, focusSelector, isShown, resultsHeadingSelector } from "./_focus-return.util";
+import { findShown, focusSelector, isShown, resultsSelector } from "./_focus-return.util";
 import { catalogHref } from "./_state.util";
 
 type LeftFocus = {
   /** The address that the press leads to. */
   href: string;
-  /** Another page of the results: the focus goes to their heading, also from a control that is still there. */
-  isNewPage: boolean;
   selector: string;
 };
 
 type ListingNavigation = {
-  /** Gives the focus back once the results of this address are on the screen. */
-  arrive: (href: string) => void;
+  /** The results of this address are on the screen, `total` of them on all pages. Gives the focus back. */
+  arrive: (href: string, total: number) => void;
   /** The state of the last press while its results load. */
   asked: CatalogState | null;
-  go: (next: CatalogState, options: { isNewPage: boolean }) => void;
+  /** Whether a phone shows the filters. Here, because a filter may lead to another page and the filters stay. */
+  areFiltersOpen: boolean;
+  go: (next: CatalogState) => void;
   pending: boolean;
+  setFiltersOpen: (areOpen: boolean) => void;
+  /** How many products the results on the screen hold; 0 until they are there. */
+  total: number;
 };
+
+/** The button that opens the filters of a phone. */
+const filtersSelector = '[data-focus-key="filters"]';
 
 const ListingNavigationContext = createContext<ListingNavigation | null>(null);
 
 /**
  * Lives in the layout of the listing, so one press shows in the filter panel and in the results alike. The address is the
- * only store: a press goes to the next address, and a further press before the answer builds on it and replaces it.
+ * only store: a press goes to the next address, and a further press before the answer builds on it and replaces it. The
+ * page stays where the visitor pressed.
  */
 export function ListingNavigationProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [asked, showAsked] = useOptimistic<CatalogState | null>(null);
+  const [areFiltersOpen, setFiltersOpen] = useState(false);
+  const [total, setTotal] = useState(0);
   const left = useRef<LeftFocus | null>(null);
 
-  const go: ListingNavigation["go"] = (next, { isNewPage }) => {
+  const go: ListingNavigation["go"] = (next) => {
     const href = catalogHref(next);
 
-    left.current = { href, isNewPage, selector: isNewPage ? resultsHeadingSelector : focusSelector(document.activeElement) };
+    left.current = { href, selector: focusSelector(document.activeElement) };
     startTransition(() => {
       showAsked(next);
-      // Another page of the results starts at its first product. Any other change stays where the visitor pressed.
-      router.push(href, { scroll: isNewPage });
+      router.push(href, { scroll: false });
     });
   };
   // The first filter leads from a stored page to `/shop/results`, where the results and their controls are new ones.
-  const arrive: ListingNavigation["arrive"] = (href) => {
+  const arrive = useCallback<ListingNavigation["arrive"]>((href, count) => {
     const { current } = left;
 
+    setTotal(count);
     if (current?.href !== href) return;
     left.current = null;
     const { activeElement } = document;
 
-    if (!current.isNewPage && activeElement && activeElement !== document.body && isShown(activeElement)) return;
-    (findShown(current.selector) ?? findShown(resultsHeadingSelector))?.focus({ preventScroll: true });
-  };
+    if (activeElement && activeElement !== document.body && isShown(activeElement)) return;
+    (findShown(current.selector) ?? findShown(resultsSelector))?.focus({ preventScroll: true });
+  }, []);
 
-  return <ListingNavigationContext value={{ arrive, asked, go, pending }}>{children}</ListingNavigationContext>;
+  // A filter in the sheet may have led to another page, whose button for the filters is a new one.
+  useEffect(() => {
+    if (!areFiltersOpen) return;
+
+    return () => {
+      const giveBack = () => {
+        const { activeElement } = document;
+
+        if (findShown("[role=dialog]")) setTimeout(giveBack, 50);
+        else if (!activeElement || activeElement === document.body || !isShown(activeElement)) findShown(filtersSelector)?.focus({ preventScroll: true });
+      };
+
+      setTimeout(giveBack, 50);
+    };
+  }, [areFiltersOpen]);
+
+  return (
+    <ListingNavigationContext value={{ areFiltersOpen, arrive, asked, go, pending, setFiltersOpen, total }}>
+      {children}
+    </ListingNavigationContext>
+  );
 }
 
 export function useListingNavigation(): ListingNavigation {

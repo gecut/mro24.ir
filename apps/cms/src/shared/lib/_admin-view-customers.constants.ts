@@ -7,18 +7,13 @@ export const customerViews: Record<string, AdminView> = {
     form: [
       "customer",
       "label",
-      "recipientFirstName",
-      "recipientLastName",
-      "recipientPhone",
-      "province",
       "city",
-      "postalCode",
       "addressLine",
-      "plaque",
-      "unit",
       "isDefault",
+      // The site asks for none of these, so nobody would know what to write.
+      { offForm: ["province", "postalCode", "plaque", "unit", "lat", "lng"] },
     ],
-    list: { columns: ["label", "recipientLastName", "city", "recipientPhone", "isDefault"] },
+    list: { columns: ["label", "city", "addressLine", "isDefault"] },
   },
   "cart-items": {
     form: ["cart", "variant", "quantity"],
@@ -41,10 +36,10 @@ export const customerViews: Record<string, AdminView> = {
           {
             fields: [
               ["firstName", "lastName"],
-              "phone",
+              ["phone", "email"],
               {
                 canAdd: true,
-                columns: ["label", "recipientLastName", "city", "recipientPhone", "isDefault"],
+                columns: ["label", "city", "addressLine", "isDefault"],
                 join: "addresses",
               },
             ],
@@ -56,7 +51,7 @@ export const customerViews: Record<string, AdminView> = {
           },
           {
             fields: [
-              { columns: ["product", "rating", "status", "createdAt"], join: "reviews" },
+              { columns: ["body", "rating", "status", "createdAt"], join: "reviews" },
               { columns: ["product", "createdAt"], join: "wishlist" },
               // The first column has no cell of its own, because Payload hangs the button that opens a row on it.
               { columns: ["id", "updatedAt", "status"], join: "carts" },
@@ -74,31 +69,25 @@ export const customerViews: Record<string, AdminView> = {
   },
   inquiries: {
     form: [
-      { fields: ["subject", "message"], section: "پیام" },
+      { fields: ["message"], section: "پیام" },
       // The date ends the section above it. Payload looks for it only at the top of the form, and would add a second
       // one with a second index.
       "createdAt",
       {
-        description: "خودتان تماس بگیرید یا ایمیل بزنید؛ از پنل پیامی فرستاده نمی‌شود.",
-        fields: ["fullName", ["phone", "email"]],
+        description: "خودتان تماس بگیرید؛ از پنل پیامی فرستاده نمی‌شود.",
+        fields: ["fullName", "phone"],
         section: "فرستنده",
       },
       {
         fields: [
           "status",
-          "kind",
           { component: "@/admin/inquiries/menu-refresh.comp.client#InquiryMenuRefresh", ui: "menuRefresh" },
         ],
         section: "رسیدگی",
       },
-      {
-        fields: [["businessName", "city"], "productCategories", ["monthlyCapacity", "website"]],
-        section: "همکاری",
-        when: (data) => data.kind === "supplier",
-      },
     ],
     list: {
-      columns: ["fullName", "status", "kind", "phone", "createdAt"],
+      columns: ["fullName", "status", "phone", "message", "createdAt"],
       search: listSearchFields.inquiries,
       tabs: ["new", "in-review", "resolved"],
     },
@@ -108,7 +97,6 @@ export const customerViews: Record<string, AdminView> = {
       {
         fields: [
           "rating",
-          "title",
           "body",
           { component: "@/admin/reviews/moderation-actions.comp.client#ModerationActions", ui: "moderationActions" },
           "status",
@@ -117,16 +105,17 @@ export const customerViews: Record<string, AdminView> = {
         ],
         section: "نظر",
       },
+      { fields: ["showOnHome"], section: "صفحه اصلی" },
       {
-        fields: [["customer", "product"], "orderItem", "verifiedPurchase"],
-        section: "خریدار و محصول",
+        fields: [["authorName", "city"], ["customer", "order"], "source"],
+        section: "نویسنده",
       },
       // Outside the section for the same reason as in `inquiries`.
       "createdAt",
     ],
     list: {
-      columns: ["product", "status", "rating", "body", "customer", "createdAt"],
-      search: ["body", "title"],
+      columns: ["authorName", "status", "rating", "body", "showOnHome", "source", "createdAt"],
+      search: ["body", "authorName"],
       tabs: ["pending", "approved", "rejected"],
     },
   },

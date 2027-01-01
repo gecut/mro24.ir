@@ -1,6 +1,5 @@
-import pg from "pg";
-
 import { configureServiceLogger, createServiceLogger } from "@repo/observability";
+import pg from "pg";
 
 configureServiceLogger("cms-cli");
 const logger = createServiceLogger("cms-cli", "reset-db");

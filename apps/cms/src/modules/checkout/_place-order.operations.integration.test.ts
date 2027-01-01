@@ -53,11 +53,12 @@ async function checkoutFixture(
 const FULL_TOTAL = 250_000;
 
 type PlaceOrderInput = {
-  addressId: number;
+  addressId?: number;
   customer: Pick<Customer, "id">;
   discountCode?: string;
   expectedTotal?: number;
   idempotencyKey: string;
+  note?: string;
   shippingMethodId: number;
 };
 
@@ -67,11 +68,12 @@ async function placeOrder(database: Payload, input: PlaceOrderInput, now = new D
   return placeOrderAt({
     errors: fixturePlaceOrderErrors,
     input: {
-      addressId: input.addressId,
+      ...(input.addressId === undefined ? {} : { addressId: input.addressId, }),
       customerId: input.customer.id,
       ...(input.discountCode === undefined ? {} : { discountCode: input.discountCode, }),
       expectedTotal: input.expectedTotal ?? FULL_TOTAL,
       idempotencyKey: input.idempotencyKey,
+      ...(input.note === undefined ? {} : { note: input.note, }),
       shippingMethodId: input.shippingMethodId,
     },
     operation,
@@ -107,6 +109,36 @@ if (!payload) {
     assert.equal(orders.totalDocs, 1);
     assert.equal(storedVariant.stockQuantity, 3);
     assert.equal(first.id, second.id);
+  });
+
+  test("the order keeps the note and the point on the map of that moment", async () => {
+    const { address, customer, shipping, } = await checkoutFixture(payload);
+    const input = { addressId: address.id, customer, shippingMethodId: shipping.id, };
+    const move = (lat: null | number, lng: null | number) => database.update({
+      collection: "addresses", data: { lat, lng, }, id: address.id, overrideAccess: true,
+    });
+
+    await move(35.6997, 51.338);
+    const { id, } = await placeOrder(payload, { ...input, idempotencyKey: randomUUID(), note: "زنگ نزنید.", });
+    const order = await payload.findByID({ collection: "orders", depth: 0, id: Number(id), overrideAccess: true, });
+
+    assert.equal(order.customerNote, "زنگ نزنید.");
+    assert.deepEqual([order.shippingAddressSnapshot?.lat, order.shippingAddressSnapshot?.lng], [35.6997, 51.338]);
+    // The same choices again give the same order; another note or another point is an order that nobody confirmed.
+    assert.equal((await placeOrder(payload, { ...input, idempotencyKey: randomUUID(), note: "زنگ نزنید.", })).id, id);
+    await assert.rejects(placeOrder(payload, { ...input, idempotencyKey: randomUUID(), }), { code: "CONFLICT", });
+    await move(35.7, 51.338);
+    await assert.rejects(placeOrder(payload, { ...input, idempotencyKey: randomUUID(), note: "زنگ نزنید.", }), { code: "CONFLICT", });
+  });
+
+  test("an address without a point and an order without a note work as before", async () => {
+    const { address, customer, shipping, } = await checkoutFixture(payload);
+    const input = { addressId: address.id, customer, shippingMethodId: shipping.id, };
+    const { id, } = await placeOrder(payload, { ...input, idempotencyKey: randomUUID(), });
+    const order = await payload.findByID({ collection: "orders", depth: 0, id: Number(id), overrideAccess: true, });
+
+    assert.deepEqual([order.customerNote, order.shippingAddressSnapshot?.lat ?? null], [null, null]);
+    assert.equal((await placeOrder(payload, { ...input, idempotencyKey: randomUUID(), note: "", })).id, id);
   });
 
   test("two parallel placeOrder calls with the same key return the same order", async () => {

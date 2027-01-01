@@ -1,6 +1,10 @@
-/** The shipping methods that a new shop starts with. */
+/**
+ * The shipping methods that a new shop starts with. The shop sends only by in-city courier. It starts switched off, because
+ * only the owner can say where it goes and for how much: the panel turns it on with rings or cities.
+ */
 export const seedShippingRows = [
   {
+    active: false,
     code: "courier",
     paymentMode: "prepaid",
     provider: "courier",
@@ -9,25 +13,5 @@ export const seedShippingRows = [
     price: 120_000,
     sortOrder: 0,
     title: "پیک درون‌شهری",
-  },
-  {
-    code: "post",
-    paymentMode: "prepaid",
-    provider: "post",
-    deliveryEstimate: "۲ تا ۴ روز کاری",
-    freeAbove: 2_500_000,
-    price: 89_000,
-    sortOrder: 1,
-    title: "پست پیشتاز",
-  },
-  {
-    code: "tipax",
-    paymentMode: "prepaid",
-    provider: "tipax",
-    deliveryEstimate: "۱ تا ۳ روز کاری",
-    freeAbove: 4_000_000,
-    price: 145_000,
-    sortOrder: 2,
-    title: "تیپاکس",
   },
 ] as const;

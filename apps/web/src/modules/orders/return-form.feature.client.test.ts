@@ -3,6 +3,8 @@ import test from "node:test";
 
 import { refusal, runFeature } from "@test/run-feature";
 
+import type { ToastMessage } from "@/shared/lib";
+
 import type { OrderReturn, ReturnOptions } from "./_api.types";
 
 import { useOrderReturnForm } from "./return-form.feature.client";
@@ -41,11 +43,12 @@ const lost = () => refusal(503, "SERVICE_UNAVAILABLE", "خطا");
 /** The form as the page of an order opens it: over what the order gives it. */
 async function run(answers: Record<string, unknown>, initialOptions = options) {
   const refreshed: string[] = [];
+  const told: ToastMessage[] = [];
   const page = await runFeature(() => {
     const returns = useOrderReturns({
-      initialOptions,
-      order: { availableActions: ["request-return"], id: 7, returns: [] },
+      order: { id: 7, returns: [] },
       refreshOrder: async () => void refreshed.push("refreshed"),
+      tell: (message) => void told.push(message),
     });
     const form = useOrderReturnForm({ ...returns.formContext, options: returns.options ?? initialOptions });
 
@@ -69,7 +72,7 @@ async function run(answers: Record<string, unknown>, initialOptions = options) {
     });
   };
 
-  return { fill, page, refreshed, send };
+  return { fill, page, refreshed, send, told };
 }
 
 test("a request reaches the shop, and what can be asked for next is read again", async () => {
@@ -91,7 +94,6 @@ test("a request reaches the shop, and what can be asked for next is read again",
   });
   assert.deepEqual(refreshed, ["refreshed"]);
   assert.deepEqual(page.now.returns.options?.items.map(({ id }) => id), [5]);
-  assert.equal(page.now.returns.notice, null);
   await page.close();
 });
 
@@ -200,7 +202,6 @@ test("a refusal that leaves something to ask for keeps the form with its reason"
   await fill();
   assert.equal(await send(), "open");
   assert.deepEqual(page.now.form.notice, { text: "این کالا دیگر بازگردانده نمی‌شود.", tone: "danger" });
-  assert.equal(page.now.returns.notice, null);
   // The chosen item is gone from the new choices, so it has to be chosen again.
   assert.equal(page.now.form.item, undefined);
   assert.equal(page.now.form.values.description, "دوخت باز است");
@@ -330,14 +331,14 @@ test("the quantity is asked for only where the customer can send more than one p
 });
 
 test("a refusal that leaves nothing to ask for closes the form, and the order keeps the reason", async () => {
-  const { fill, page, refreshed, send } = await run({
+  const { fill, page, refreshed, send, told } = await run({
     "GET /orders/7/returns/options": { ...options, refusal: "window-ended" },
     "POST /orders/7/returns": refusal(409, "CONFLICT", "مهلت تمام شده است."),
   });
 
   await fill();
   assert.equal(await send(), "closed");
-  assert.deepEqual(page.now.returns.notice, { text: "مهلت تمام شده است.", tone: "danger" });
+  assert.deepEqual(told, [{ description: "مهلت تمام شده است.", title: "درخواست مرجوعی ممکن نیست", tone: "danger" }]);
   assert.deepEqual(refreshed, ["refreshed"]);
   await page.close();
 });

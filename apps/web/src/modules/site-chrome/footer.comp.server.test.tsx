@@ -1,8 +1,12 @@
+import type { ReactNode } from "react";
+
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
+
+import type { SiteChrome } from "@/modules/content/server";
 
 type ModuleMocker = {
   module: (specifier: string, factory: () => Record<string, unknown>) => void;
@@ -15,45 +19,45 @@ const { mock } = (await import(bunTestSpecifier)) as { mock: ModuleMocker };
 // `server-only` throws outside a Server Component; the footer reads server modules.
 mock.module("server-only", () => ({}));
 
-const { FooterFallback } = await import("./footer.comp.server");
+const { fallbackSiteChrome } = await import("@/modules/content/server");
+const { FooterView } = await import("./footer.comp.server");
 
-const router = {
-  back: () => {},
-  bfcacheId: "0",
-  forward: () => {},
-  prefetch: () => {},
-  push: () => {},
-  refresh: () => {},
-  replace: () => {},
+const chrome: SiteChrome = {
+  ...fallbackSiteChrome,
+  contactInfo: { address: null, email: "help@example.com", hours: null, mobile: "09120000000", phone: "021-00000000", promo: null },
+  legalLinks: [{ key: "terms", title: "شرایط استفاده" }],
+};
+const draw = (view: SiteChrome, pathname = "/") => {
+  const page: ReactNode = <FooterView chrome={view} />;
+
+  return renderToStaticMarkup(<PathnameContext.Provider value={pathname}>{page}</PathnameContext.Provider>);
 };
 
-// The member-page links read the router, as they do inside the storefront layout.
-const markup = renderToStaticMarkup(
-  <AppRouterContext.Provider value={router}>
-    <FooterFallback />
-  </AppRouterContext.Provider>,
-);
-const headings = [...markup.matchAll(/<h2 class="([^"]*)">([^<]*)<\/h2>/g)];
+test("the footer shows the contact details that staff filled in and leaves the empty ones out", () => {
+  const html = draw(chrome);
 
-test("every footer column title is an h2 with the label type step", () => {
-  assert.ok(headings.length >= 3);
-  for (const [, className] of headings)
-    assert.match(className ?? "", /\btype-label\b/);
+  assert.match(html, /href="tel:02100000000"[^>]*>۰۲۱-۰۰۰۰۰۰۰۰/);
+  assert.match(html, /تلفن همراه/);
+  assert.match(html, /ایمیل: (?:<!-- -->)?help@example\.com/);
+  assert.doesNotMatch(html, /نشانی:|ساعات پاسخگویی/);
 });
 
-test("no footer column title starts with a slash", () => {
-  assert.ok(headings.length >= 3);
-  for (const [, , text] of headings) assert.ok(!(text ?? "").startsWith("/"));
+test("without contact details, legal pages and badges their parts are gone", () => {
+  const html = draw(fallbackSiteChrome);
+
+  assert.doesNotMatch(html, /اطلاعات تماس|href="\/terms"|نشان‌های اعتماد/);
+  assert.match(html, /دسترسی سریع/);
+  assert.match(html, /خدمات مشتریان/);
 });
 
-test("the footer is flat: no checker-grid pattern layer and no hairline above the legal row", () => {
-  assert.doesNotMatch(markup, /linear-gradient/);
-  assert.doesNotMatch(markup, /\bborder-t\b/);
+test("the legal pages stand in the last line only", () => {
+  const html = draw(chrome);
+
+  assert.equal(html.split('href="/terms"').length, 2);
+  assert.ok(html.indexOf('href="/terms"') > html.indexOf("تمامی حقوق"));
 });
 
-test("the footer ends with the studio credit: the Gecut wordmark on white and its green line", () => {
-  assert.match(markup, /gecut-typography\.webp/);
-  assert.match(markup, /alt="طراحی و توسعه: جیکات وب"/);
-  assert.match(markup, /footer-credit-line/);
-  assert.match(markup, /data-site-footer/);
+test("the cart and the checkout have no footer", () => {
+  assert.equal(draw(chrome, "/cart"), "");
+  assert.equal(draw(chrome, "/checkout"), "");
 });

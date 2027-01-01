@@ -24,7 +24,6 @@ test("the listing reads its filters from the text of a query string", () => {
     page: 1,
     pageSize: 24,
     sort: "best-selling",
-    tags: [],
   });
   assert.equal(catalogCmsContract.listStorefrontProducts.input.safeParse(parsed).success, true);
 });

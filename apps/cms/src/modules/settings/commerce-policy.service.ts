@@ -38,11 +38,6 @@ const commercePolicySchema = settingGroup({
     reasonRequired: settingBoolean(defaults.cancellation.reasonRequired,),
   },),
   shipping: settingGroup({ freeShippingThreshold: settingNullableMoney(), },),
-  reviews: settingGroup({
-    buyersOnly: settingBoolean(defaults.reviews.buyersOnly,),
-    storeReviewsEnabled: settingBoolean(defaults.reviews.storeReviewsEnabled,),
-    approvalRequired: settingBoolean(defaults.reviews.approvalRequired,),
-  },),
   inventory: settingGroup({
     lowStockThreshold: settingInteger(bounds.inventory.lowStockThreshold, defaults.inventory.lowStockThreshold,),
   },),

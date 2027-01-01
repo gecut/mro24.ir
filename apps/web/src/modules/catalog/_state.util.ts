@@ -4,7 +4,6 @@ import {
   createLoader,
   createParser,
   createSerializer,
-  parseAsNativeArrayOf,
   parseAsString,
   parseAsStringLiteral,
 } from "nuqs/server";
@@ -33,32 +32,29 @@ export const catalogParsers = {
   category: parseAsString,
   min: nonnegativeInteger,
   max: nonnegativeInteger,
-  tag: parseAsNativeArrayOf(parseAsString),
-  brand: parseAsNativeArrayOf(parseAsString),
+  brand: parseAsString,
   inStock: flag,
   onSale: flag,
   sort: parseAsStringLiteral([
     "newest",
+    "popular",
     "best-selling",
     "price-asc",
     "price-desc",
   ]).withDefault("newest"),
   page: nonnegativeInteger.withDefault(1),
-  /** The units the visitor plans to buy: cards show the unit price that quantity reaches. */
-  qty: nonnegativeInteger.withDefault(1),
 };
 
 export type CatalogState = inferParserType<typeof catalogParsers>;
 export type CatalogFilterValues = Pick<
   CatalogState,
-  "brand" | "category" | "inStock" | "max" | "min" | "onSale" | "tag"
+  "brand" | "category" | "inStock" | "max" | "min" | "onSale"
 >;
 export type CatalogAction =
   | { type: "filters"; patch: Partial<CatalogFilterValues> }
   | { type: "search"; query: string }
   | { type: "sort"; sort: CatalogState["sort"] }
   | { type: "page"; page: number }
-  | { type: "quantity"; quantity: number }
   | { type: "reset" };
 
 const loadCatalog = createLoader(catalogParsers);
@@ -66,13 +62,6 @@ export const serializeCatalogState = createSerializer(catalogParsers);
 
 // The catalog listing contract rejects a longer query, which would send /shop to its error page.
 const MAX_QUERY_LENGTH = 200;
-
-// The same contract takes at most this many tags and this many brands.
-const MAX_LIST_LENGTH = 20;
-
-function clampList(slugs: readonly string[]): string[] {
-  return [...new Set(slugs.filter(Boolean))].slice(0, MAX_LIST_LENGTH);
-}
 
 /** Clamps the search to the contract's limit; a trailing lone high surrogate the cut leaves behind is dropped. */
 function clampQuery(q: string): string {
@@ -92,10 +81,8 @@ export function normalizeCatalogState(state: CatalogState): CatalogState {
     category: state.category || null,
     min: inverted ? null : state.min,
     max: inverted ? null : state.max,
-    tag: clampList(state.tag),
-    brand: clampList(state.brand),
+    brand: state.brand || null,
     page: Math.max(1, state.page),
-    qty: Math.max(1, state.qty),
   };
 }
 
@@ -118,10 +105,8 @@ export function nextCatalogState(current: CatalogState, action: CatalogAction): 
     .with({ type: "search" }, ({ query }) => narrowed(current, { q: query }))
     .with({ type: "sort" }, ({ sort }) => narrowed(current, { sort }))
     .with({ type: "page" }, ({ page }) => ({ ...current, page: Number.isSafeInteger(page) ? page : 1 }))
-    // The quantity changes only the prices shown, so the visitor keeps their page.
-    .with({ type: "quantity" }, ({ quantity }) => ({ ...current, qty: Number.isSafeInteger(quantity) ? quantity : 1 }))
-    // The quantity is how the visitor buys, not a filter, so clearing the filters keeps it.
-    .with({ type: "reset" }, () => ({ ...wholeShop(), qty: current.qty }))
+    // The order is no filter, so clearing the filters keeps it.
+    .with({ type: "reset" }, () => ({ ...wholeShop(), sort: current.sort }))
     .exhaustive();
 
   return normalizeCatalogState(next);

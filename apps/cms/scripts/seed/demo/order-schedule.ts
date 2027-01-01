@@ -4,8 +4,8 @@ const HOUR = 3_600_000;
 const MINUTE = 60_000;
 
 /** Days from the placement to the door. */
-const deliveryDays = { courier: 1, post: 4, tipax: 3, } as const;
-const deliveryHour = { courier: 18.5, post: 12.5, tipax: 12.5, } as const;
+const deliveryDays = { courier: 1, } as const;
+const deliveryHour = { courier: 18.5, } as const;
 
 /** `hour` o'clock in Tehran, `daysBack` days before the day of `now`; 14.5 is half past two. */
 export function tehranMoment(now: Date, daysBack: number, hour: number): Date {

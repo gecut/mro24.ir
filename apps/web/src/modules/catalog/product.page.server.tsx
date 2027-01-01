@@ -1,29 +1,30 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Fragment, Suspense } from "react";
+import { Suspense } from "react";
 
-import { getSiteChrome } from "@/modules/content/server";
 import { ProductReviews } from "@/modules/reviews";
 import { loadProductReviews } from "@/modules/reviews/server";
-import { Breadcrumbs } from "@/shared/ui";
+import { Breadcrumb, CmsRichText, SectionHeading } from "@/shared/ui";
 
+import type { AwaitedProduct } from "./awaited.types";
+
+import { ProductDetails } from "./_product-details.comp.client";
 import { ProductView } from "./_product-view.comp.client";
 import { ProductPageSkeleton } from "./_product.skeleton";
-import { RelatedProducts } from "./_related-products.comp";
-import { ProductDetails } from "./product-details.comp";
-import { ProductGallery } from "./product-gallery.comp.client";
-import { ProductPurchasePanel } from "./product-purchase-panel.comp.client";
+import { ProductCard } from "./product-card.comp.client";
 import { getCatalog, getProduct } from "./storefront.service.server";
 
-type ProductPageProps = {
-  params: Promise<{ slug: string }>;
-};
+type ProductPageProps = { params: Promise<{ slug: string }> };
 
-/** Up to four other products of the category. */
-async function relatedProducts(categorySlug: string, productId: number | string) {
-  const { items } = await getCatalog({ category: categorySlug, page: 1, pageSize: 5 });
+const relatedCount = 4;
 
-  return items.filter((item) => item.id !== productId).slice(0, 4);
+/** Four other products that can be bought now: of the first category, then of the whole shop. */
+async function relatedProducts({ categories: [category], id }: AwaitedProduct) {
+  const places = [...(category ? [{ category: category.slug }] : []), {}];
+  // One more than wanted of the category, and enough of the shop to skip those again.
+  const lists = await Promise.all(places.map((place) => getCatalog({ ...place, inStock: true, page: 1, pageSize: 2 * relatedCount + 1 })));
+  const others = new Map(lists.flatMap(({ items }) => items).filter((item) => item.id !== id).map((item) => [item.id, item]));
+
+  return [...others.values()].slice(0, relatedCount);
 }
 
 // The whole page is stored, so no read here is caught: when one fails, the render fails, and Next.js keeps the last good
@@ -33,91 +34,29 @@ async function ProductContent({ params }: ProductPageProps) {
   const product = await getProduct(slug);
 
   if (!product) notFound();
-  const category = product.categories[0];
-  const [related, reviews, chrome] = await Promise.all([
-    category ? relatedProducts(category.slug, product.id) : [],
-    loadProductReviews(product.id, 1),
-    getSiteChrome(),
-  ]);
+  const { description, ...sold } = product;
+  const [related, reviews] = await Promise.all([relatedProducts(product), loadProductReviews(product.id)]);
 
   return (
-    <article className="pt-header-clear pb-section">
-      <ProductView key={String(product.id)} productId={product.id} />
-      <div className="site-container">
-        <Breadcrumbs
-          className="mb-6"
-          items={[
-            { label: "خانه", href: "/" },
-            { label: "فروشگاه", href: "/shop" },
-            ...(category
-              ? [{ label: category.title, href: `/shop/c/${category.slug}` }]
-              : []),
-            { label: product.title },
-          ]}
-        />
+    <div className="mx-auto max-w-7xl space-y-10 px-4 pb-8 sm:px-6">
+      <ProductView key={`view-${product.id}`} productId={product.id} />
+      <Breadcrumb items={[{ href: "/", label: "خانه" }, { href: "/shop", label: "محصولات" }, { label: product.title }]} />
+      <ProductDetails
+        key={`details-${product.id}`}
+        description={description ? <CmsRichText data={description} /> : null}
+        product={sold}
+      />
+      <ProductReviews reviews={reviews} />
 
-        {/* The gallery takes about 40% of the row, capped at max-w-xl so it never dominates a wide */}
-        {/* screen; the buy column is a filled card beside it (owner decision 2026-12-08). */}
-        <div className="gap-block grid items-start lg:grid-cols-12">
-          <div className="mx-auto w-full max-w-xl min-w-0 lg:sticky lg:top-header-sticky lg:col-span-5 lg:mx-0">
-            <ProductGallery
-              key={String(product.id)}
-              gallery={product.gallery}
-              title={product.title}
-            />
+      {related.length > 0 ? (
+        <section className="space-y-5">
+          <SectionHeading title="محصولات مشابه و پیشنهادی" />
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+            {related.map((item) => <ProductCard key={String(item.id)} product={item} />)}
           </div>
-
-          {/* tone-on-soft lifts the chips, stepper and tier track to white on the grey card. */}
-          <div className="bg-surface-secondary rounded-surface min-w-0 lg:col-span-7">
-            <div className="tone-on-soft grid gap-6 p-5 lg:p-8">
-              <header className="grid gap-2">
-                <h1 className="type-section-title lg:type-page-title text-foreground wrap-anywhere">
-                  {product.title}
-                </h1>
-                {product.categories.length > 0 ? (
-                  <p className="text-muted type-caption">
-                    {product.categories.map((item, index) => (
-                      <Fragment key={String(item.id)}>
-                        {index > 0 ? "، " : null}
-                        <Link
-                          className="pointer-fine:hover:text-foreground duration-fast ease-standard transition-colors"
-                          href={`/shop/c/${item.slug}`}
-                        >
-                          {item.title}
-                        </Link>
-                      </Fragment>
-                    ))}
-                  </p>
-                ) : null}
-              </header>
-
-              <ProductPurchasePanel
-                key={String(product.id)}
-                notes={chrome.productPage.purchaseNotes}
-                product={product}
-              />
-            </div>
-          </div>
-        </div>
-
-        <ProductDetails
-          careGuide={chrome.productPage.careGuide}
-          product={product}
-        />
-
-        {/* Reviews share the reading column of the description. */}
-        <div className="mt-section lg:w-1/2">
-          <ProductReviews
-            key={String(product.id)}
-            initial={reviews}
-            productId={product.id}
-          />
-        </div>
-
-        {/* Related Products */}
-        <RelatedProducts category={category} products={related} />
-      </div>
-    </article>
+        </section>
+      ) : null}
+    </div>
   );
 }
 

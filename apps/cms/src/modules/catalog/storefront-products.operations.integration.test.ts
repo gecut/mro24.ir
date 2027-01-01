@@ -13,7 +13,7 @@ import { integrationPayload } from "../../../test/integration";
 
 const payload = await integrationPayload();
 
-const NO_FACETS: ProductSearchResult["facets"] = { categories: {}, tags: {}, };
+const NO_FACETS: ProductSearchResult["facets"] = { categories: {}, };
 
 function fakePort(search: ProductIndexPort["search"]): ProductIndexPort {
   const unused = async () => {

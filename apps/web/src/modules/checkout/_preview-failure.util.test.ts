@@ -10,7 +10,7 @@ const conflict = new ORPCError("CONFLICT", { defined: true, message: "درخوا
 test("a rejected new discount code becomes the field's own error", () => {
   assert.deepEqual(previewFailure(conflict, { isNewDiscountCode: true }), {
     target: "discount",
-    text: "این کد تخفیف معتبر نیست.",
+    text: "این کد تخفیف پیدا نشد.",
   });
 });
 
@@ -19,7 +19,7 @@ test("a code the preview could not find becomes the field's own error", () => {
 
   assert.deepEqual(previewFailure(notFound, { isNewDiscountCode: true }), {
     target: "discount",
-    text: "این کد تخفیف معتبر نیست.",
+    text: "این کد تخفیف پیدا نشد.",
   });
 });
 

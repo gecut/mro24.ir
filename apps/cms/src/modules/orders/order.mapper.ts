@@ -1,4 +1,4 @@
-import { type orderDetailSchema, type OrderReturn, type orderSummarySchema, pricingSnapshotSchema } from "@repo/contracts/cms";
+import { type orderDetailSchema, type OrderReturn, type orderSummarySchema, type OwnReview, pricingSnapshotSchema } from "@repo/contracts/cms";
 import { orderEntity } from "@repo/schema/orders/order";
 import { orderItemEntity } from "@repo/schema/orders/order-item";
 import * as z from "zod";
@@ -9,8 +9,9 @@ import { refundProjection } from "@/modules/refunds";
 
 import type { Order, OrderItem, OrderRefund } from "../../generated/payload-types";
 
+import { orderAddressSnapshot } from "./address-snapshot.util";
 import { customerActions } from "./lifecycle.service";
-import { streetLine } from "./street-line.util";
+import { mapPosition } from "./map-position.util";
 import { readTaxSnapshot } from "./tax-snapshot.util";
 import { trackingUrl } from "./tracking.util";
 
@@ -23,6 +24,11 @@ export type SummaryContext = {
   needsRefundDestination: boolean;
   takesReturns: boolean;
 };
+
+/** Whether the customer takes the goods at the shop. An order from before the carriers were recorded was sent. */
+export function isPickup(order: Pick<Order, "shippingMethodSnapshot">): boolean {
+  return order.shippingMethodSnapshot.provider === "pickup";
+}
 
 /** The customer-facing summary of an order; its actions come from the lifecycle rules. */
 export function toOrderSummary(order: Order, context: SummaryContext): OrderSummary {
@@ -39,6 +45,7 @@ export function toOrderSummary(order: Order, context: SummaryContext): OrderSumm
     createdAt: order.createdAt,
     finalAmount: order.finalAmount,
     id: order.id,
+    isPickup: isPickup(order),
     number: order.number,
     status,
   };
@@ -66,15 +73,22 @@ export function orderTrackingUrl(order: Order): string | null {
   return url !== null && z.url().safeParse(url).success ? url : null;
 }
 
-/** Where the order goes and who takes it, as the order recorded them. */
+/** Where the order goes and who takes it, as the order recorded them; null for a pickup. */
 export function orderAddress(order: Order) {
-  const snapshot = order.shippingAddressSnapshot;
+  const stored = orderAddressSnapshot(order);
+
+  if (stored === null) return null;
 
   return {
-    ...snapshot,
-    fullAddress: streetLine(snapshot),
-    phone: snapshot.recipientPhone,
-    receiverName: [snapshot.recipientFirstName, snapshot.recipientLastName].join(" "),
+    addressLine: stored.addressLine,
+    city: stored.city,
+    phone: stored.recipientPhone,
+    plaque: stored.plaque ?? null,
+    position: mapPosition(stored),
+    postalCode: stored.postalCode ?? null,
+    province: stored.province ?? null,
+    receiverName: [stored.recipientFirstName, stored.recipientLastName].join(" "),
+    unit: stored.unit ?? null,
   };
 }
 
@@ -96,7 +110,7 @@ export function orderShippingMethod({ shippingMethodSnapshot }: Pick<Order, "shi
   };
 }
 
-/** The customer-facing detail of an order: the summary plus its address, lines, refunds, returns, amounts and shipment. */
+/** The customer-facing detail of an order: the summary plus its address, lines, refunds, returns, reviews, amounts and shipment. */
 export function toOrderDetail(
   order: Order,
   parts: {
@@ -105,18 +119,21 @@ export function toOrderDetail(
     paidAt: null | string;
     refunds: OrderRefund[];
     returns: OrderReturn[];
+    reviews: OwnReview[];
   },
 ): OrderDetail {
   return {
     ...toOrderSummary(order, parts.context),
     address: orderAddress(order),
     customer: orderBuyer(order),
+    customerNote: order.customerNote ?? null,
     discountAmount: order.discountAmount,
     discountSnapshot: orderEntity.fields.discountSnapshot.schema.parse(order.discountSnapshot ?? null),
     items: parts.items.map(projectOrderItem),
     paidAt: parts.paidAt,
     refunds: parts.refunds.map(refundProjection),
     returns: parts.returns,
+    reviews: parts.reviews,
     shippingAmount: order.shippingAmount,
     shippingMethod: orderShippingMethod(order),
     subtotal: order.subtotal,

@@ -1,5 +1,4 @@
 
-import { EMPTY_REVIEW_AGGREGATES } from "@/modules/reviews";
 import { isStaff } from "@/shared/lib";
 import { formatSlug } from "@nexload-sdk/payload-fields";
 import { withTransaction } from "@nexload-sdk/payload-hooks";
@@ -7,6 +6,7 @@ import { withTransaction } from "@nexload-sdk/payload-hooks";
 import type { CatalogHandlers } from "./product.types";
 
 import { getProductPageHandler } from "./_product-page.operations";
+import { loadSuggestions } from "./_product-picks.service";
 import { readStorefrontFacets } from "./_storefront-facets.service";
 import { listStorefrontProductsHandler } from "./_storefront-products.operations";
 
@@ -17,8 +17,8 @@ export const catalogHandlers: CatalogHandlers = {
       const product = await req.payload.create({
         collection: "products",
         data: {
-          // Field access drops the three numbers; the stored row keeps the default 0.
-          ...EMPTY_REVIEW_AGGREGATES,
+          // Field access drops both numbers; the stored row keeps the default 0.
+          popularityScore: 0,
           salesScore: 0,
           slug: input.slug ?? formatSlug(input.title),
           slugLock: input.slugLock ?? true,
@@ -52,13 +52,6 @@ export const catalogHandlers: CatalogHandlers = {
         req,
         user: req.user,
       })));
-      await Promise.all((input.tagIds ?? []).map((tag) => req.payload.create({
-        collection: "product-tags",
-        data: { product: product.id, tag, },
-        overrideAccess: false,
-        req,
-        user: req.user,
-      })));
       for (const media of input.mediaIds ?? []) {
         await req.payload.create({
           collection: "product-media",
@@ -83,6 +76,10 @@ export const catalogHandlers: CatalogHandlers = {
   },
 
   listStorefrontProducts: listStorefrontProductsHandler,
+
+  async listSuggestions({ input, req, }) {
+    return loadSuggestions(req, input.productIds, new Date());
+  },
 
   async publishProduct({ errors, input, req, }) {
     if (!isStaff(req.user)) throw errors.FORBIDDEN();

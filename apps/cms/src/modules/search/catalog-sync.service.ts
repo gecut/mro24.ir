@@ -1,8 +1,16 @@
-import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, CollectionConfig } from "payload";
+import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, CollectionConfig, PayloadRequest } from "payload";
 
 import { relationId } from "@/shared/lib";
 
 import { enqueueCatalogSearchRebuild, enqueueProductSearchSync } from "./enqueue.service";
+
+/**
+ * In the context of a request that changes thousands of products. Such a run asks for one rebuild of the index at its end
+ * (`enqueueCatalogSearchRebuild`), also when it fails half way.
+ */
+export const SKIP_SEARCH_SYNC = { skipSearchSync: true, } as const;
+
+const isSkipped = ({ context }: PayloadRequest): boolean => context.skipSearchSync === true;
 
 type ProductRef = number | { id: number };
 type WithProduct = { product?: null | ProductRef };
@@ -22,7 +30,7 @@ function productIdsOf(...docs: readonly (null | undefined | WithProduct)[]): num
 export function productSearchHooks(): SearchSyncHooks {
   return {
     afterChange: [async ({ doc, req }) => {
-      await enqueueProductSearchSync(req, doc.id);
+      if (!isSkipped(req)) await enqueueProductSearchSync(req, doc.id);
 
       return doc;
     }],
@@ -34,10 +42,11 @@ export function productSearchHooks(): SearchSyncHooks {
   };
 }
 
-/** Enqueue hooks for collections that point at a product (variants, category and tag links). */
+/** Enqueue hooks for collections that point at a product (variants, category links). */
 export function productRelationSearchHooks(): SearchSyncHooks {
   return {
     afterChange: [async ({ doc, previousDoc, req }) => {
+      if (isSkipped(req)) return doc;
       for (const id of productIdsOf(doc, previousDoc)) await enqueueProductSearchSync(req, id);
 
       return doc;

@@ -62,7 +62,7 @@ function keepsBuyer(order: Snapshots, buyer: string, shipping: string): boolean 
   const { customerSnapshot: customer, shippingAddressSnapshot: address } = order;
 
   return customer.phone === person.phone && customer.firstName === person.firstName && customer.lastName === person.lastName
-    && address.recipientPhone === person.phone && address.recipientFirstName === person.firstName
+    && address?.recipientPhone === person.phone && address.recipientFirstName === person.firstName
     && address.recipientLastName === person.lastName && address.postalCode === person.address.postalCode
     && address.city === person.address.city && address.addressLine === person.address.addressLine
     && order.shippingMethodSnapshot.code === shipping;

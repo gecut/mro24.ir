@@ -256,6 +256,11 @@ jobs:
         working-directory: packages/observability
         run: bun test
 
+      - name: Test apps/license
+        if: ${{ !cancelled() }}
+        working-directory: apps/license
+        run: bun test
+
       - name: Test apps/api
         if: ${{ !cancelled() }}
         working-directory: apps/api

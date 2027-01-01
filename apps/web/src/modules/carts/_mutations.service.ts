@@ -19,12 +19,10 @@ export type CartAddItemInput = {
 
 export type CartMutationDeps = {
   apply: (action: CartAction) => void;
-  clear: () => Promise<CartData>;
   /** Loads the cart when it is not ready yet or outdated; `false` when that load failed. */
   ensureReady: () => Promise<boolean>;
   lineQueue: () => CartLineQueue;
   nextSequence: () => number;
-  onClearing: (isClearing: boolean) => void;
   readableError: (error: unknown) => string;
   readState: () => CartState;
 };
@@ -127,24 +125,6 @@ export function createCartMutations(deps: CartMutationDeps) {
 
   return {
     addItem: (input: CartAddItemInput) => track(addItem(input)),
-    async clearCart(): Promise<CartOutcome> {
-      deps.onClearing(true);
-
-      try {
-        await deps.lineQueue().drain();
-        deps.apply({ cart: await deps.clear(), type: "replaced" });
-
-        return ok;
-      } catch (error) {
-        const message = deps.readableError(error);
-        // `load-failed` keeps a known cart and only records the error.
-        deps.apply({ message, type: "load-failed" });
-
-        return { message, ok: false };
-      } finally {
-        deps.onClearing(false);
-      }
-    },
     removeItem: (itemId: CartItemId, variantId?: CartVariantId) => track(removeItem(itemId, variantId)),
     /** Resolves when every change that was asked for has settled; it never rejects. */
     async settled(): Promise<void> {

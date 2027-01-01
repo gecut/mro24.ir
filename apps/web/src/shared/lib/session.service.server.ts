@@ -7,7 +7,7 @@ import { cache } from "react";
 import "server-only";
 
 import { serverApi } from "./api.adapter.server";
-import { loginRedirect, withAuthReturn } from "./login-redirect.util";
+import { loginRedirect } from "./login-redirect.util";
 import { hasSessionCookie } from "./session-cookie.util";
 import { isSignedOutError } from "./signed-out-error.util";
 
@@ -28,14 +28,11 @@ export const getSession = cache(async (): Promise<SessionUser | null> => {
   }
 });
 
-/** The signed-in user; otherwise redirects to the login page, or to the profile completion page when the profile is incomplete. */
+/** The signed-in user; otherwise redirects to the login page. */
 export async function requireSession(returnTo: string): Promise<SessionUser> {
   const user = await getSession();
 
   if (user === null) redirect(loginRedirect(returnTo));
-  if (user.requiresProfileCompletion) {
-    redirect(withAuthReturn("/auth/complete-profile", returnTo));
-  }
 
   return user;
 }

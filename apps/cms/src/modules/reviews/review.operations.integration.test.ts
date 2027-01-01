@@ -5,7 +5,7 @@ import test from "node:test";
 
 import { createLocalReq } from "payload";
 
-import type { Review, Staff } from "../../generated/payload-types";
+import type { Order } from "../../generated/payload-types";
 
 import {
   createFixtureCustomer,
@@ -23,293 +23,155 @@ const payload = await integrationPayload();
 const context = { skipRevalidate: true, } as const;
 const operation = undefined as never;
 
-function productIdOf(product: number | { id: number }): number {
-  return typeof product === "number" ? product : product.id;
-}
+const idOf = (relation: number | { id: number }) => (typeof relation === "number" ? relation : relation.id);
 
-async function aggregateOf(database: Payload, productId: number) {
-  const product = await database.findByID({ collection: "products", depth: 0, id: productId, overrideAccess: true, });
-
-  return { ratingSum: product.ratingSum, reviewCount: product.reviewCount, };
-}
-
-/** A pending review written as the service caller writes it, for a fresh product. */
-async function pendingReview(database: Payload, rating: number): Promise<{ productId: number; review: Review }> {
-  const variant = await createFixtureVariant(database, { stockQuantity: 1, });
+/** An order of two products. */
+async function orderOfTwo(database: Payload, status: Order["status"] = "delivered") {
   const customer = await createFixtureCustomer(database);
-  const productId = productIdOf(variant.product);
-  const review = await database.create({
-    collection: "reviews",
-    context,
-    data: { body: "دیدگاه آزمایشی", customer: customer.id, orderItem: null, product: productId, rating, },
-    overrideAccess: true,
+  const variants = [
+    await createFixtureVariant(database, { stockQuantity: 5, }),
+    await createFixtureVariant(database, { stockQuantity: 5, })
+  ];
+  const order = await createFixtureOrder(database, {
+    customer,
+    items: variants.map((variant) => ({ quantity: 1, variant, })),
+    status,
   });
 
-  return { productId, review, };
+  return { customer, order, productIds: variants.map(({ product, }) => idOf(product)), };
 }
 
-/** A status edit as the admin panel sends it: a staff user, field access on. */
-function moderateInPanel(database: Payload, staff: Staff, reviewId: number, status: "approved" | "rejected") {
-  return database.update({
-    collection: "reviews",
-    context,
-    data: { status, },
-    id: reviewId,
-    overrideAccess: false,
-    user: { ...staff, collection: "staff", },
-  });
-}
-
-/** An approved review of `productId`, written by a fresh customer and approved in the panel. */
-async function approvedReview(database: Payload, staff: Staff, productId: number, rating: number) {
-  const customer = await createFixtureCustomer(database);
-  const review = await database.create({
-    collection: "reviews",
-    context,
-    data: { body: "دیدگاه آزمایشی", customer: customer.id, orderItem: null, product: productId, rating, },
-    overrideAccess: true,
-  });
-
-  await moderateInPanel(database, staff, review.id, "approved");
-}
-
-/** `listForProduct` as apps/api calls it: the service user; `anonymous` reads it as a storefront visitor. */
-async function listForProduct(database: Payload, productId: number, caller: "anonymous" | "service" = "service") {
-  const { reviewHandlers } = await import("./review.operations");
+/** A request of `apps/api`, for a customer when there is one. */
+async function serviceRequest(database: Payload, customerId?: number): Promise<PayloadRequest> {
   const req = await createLocalReq({ context, }, database);
 
-  req.user = caller === "service" ? fixtureServiceUser() as unknown as PayloadRequest["user"] : null;
+  if (customerId !== undefined) req.headers = await customerAssertionHeaders(customerId);
+  req.user = fixtureServiceUser() as unknown as PayloadRequest["user"];
+
+  return req;
+}
+
+async function submitForOrder(database: Payload, customerId: number, orderId: number, body = "همه‌چیز سالم رسید.") {
+  const { reviewHandlers } = await import("./review.operations");
+
+  return reviewHandlers.submitForOrder({
+    errors: fixtureOperationErrors,
+    input: { body, customerId, orderId, rating: 4, },
+    operation,
+    req: await serviceRequest(database, customerId),
+  });
+}
+
+/** `listForProduct` as a visitor of the storefront reads it. */
+async function listForProduct(database: Payload, productId: number) {
+  const { reviewHandlers } = await import("./review.operations");
 
   return reviewHandlers.listForProduct({
     errors: {},
     input: { page: 1, pageSize: 10, productId, },
     operation,
-    req,
+    req: await createLocalReq({ context, }, database),
   });
 }
 
-/** `moderate` as the buttons of the panel call it: the caller stands on the request. */
-async function moderate(database: Payload, user: unknown, reviewId: number) {
+async function moderate(database: Payload, user: unknown, reviewId: number | string, status: "approved" | "rejected" = "approved") {
   const { reviewHandlers } = await import("./review.operations");
   const req = await createLocalReq({ context, }, database);
 
   req.user = user as PayloadRequest["user"];
 
-  return reviewHandlers.moderate({
-    errors: fixtureOperationErrors,
-    input: { reviewId, status: "approved", },
-    operation,
-    req,
-  });
+  return reviewHandlers.moderate({ errors: fixtureOperationErrors, input: { reviewId, status, }, operation, req, });
 }
 
 if (!payload) {
   test.skip("TEST_DATABASE_URL is not set", () => {});
 } else {
-  test("a staff panel approval of a pending review adds it to the product aggregate", async () => {
-    const staff = await createFixtureStaff(payload, "admin");
-    const { productId, review } = await pendingReview(payload, 4);
-
-    assert.equal(review.status, "pending");
-    assert.equal(review.verifiedPurchase, false);
-    assert.deepEqual(await aggregateOf(payload, productId), { ratingSum: 0, reviewCount: 0, });
-
-    await moderateInPanel(payload, staff, review.id, "approved");
-
-    assert.deepEqual(await aggregateOf(payload, productId), { ratingSum: 4, reviewCount: 1, });
-  });
-
-  test("moderate records the person and the time", async () => {
+  test("the review of an order waits for staff, and then stands under every product of the order", async () => {
     const staff = await createFixtureStaff(payload, "employee");
-    const { productId, review } = await pendingReview(payload, 4);
-    const result = await moderate(payload, { ...staff, collection: "staff", }, review.id);
-    const stored = await payload.findByID({ collection: "reviews", depth: 0, id: review.id, overrideAccess: true, });
-    const age = Date.now() - new Date(stored.moderatedAt ?? 0).getTime();
+    const { customer, order, productIds, } = await orderOfTwo(payload);
+    const written = await submitForOrder(payload, customer.id, order.id);
 
-    assert.deepEqual(result, { reviewId: review.id, status: "approved", });
-    assert.equal(stored.status, "approved");
-    assert.equal(stored.moderatedBy, staff.id);
-    assert.ok(age >= 0 && age < 60_000, `${age} ms`);
-    assert.deepEqual(await aggregateOf(payload, productId), { ratingSum: 4, reviewCount: 1, });
-  });
+    assert.equal(written.status, "pending");
+    for (const productId of productIds) assert.equal((await listForProduct(payload, productId)).totalItems, 0);
 
-  test("the person who decided has a name where the panel asks for the title alone", async () => {
-    const staff = await createFixtureStaff(payload, "employee");
-    const found = await payload.findByID({
-      collection: "staff",
-      depth: 0,
-      id: staff.id,
-      overrideAccess: true,
-      select: { fullName: true, },
-    });
+    await moderate(payload, { ...staff, collection: "staff", }, written.id);
+    for (const productId of productIds) {
+      const { items, totalItems, } = await listForProduct(payload, productId);
 
-    assert.equal(found.fullName, "کارمند آزمایشی");
-  });
-
-  test("moderate refuses a service, because no person decides then", async () => {
-    const { review } = await pendingReview(payload, 4);
-
-    await assert.rejects(moderate(payload, fixtureServiceUser(), review.id), { code: "FORBIDDEN", });
-    const stored = await payload.findByID({ collection: "reviews", depth: 0, id: review.id, overrideAccess: true, });
-
-    assert.equal(stored.status, "pending");
-  });
-
-  test("rejecting an approved review removes it from the product aggregate", async () => {
-    const staff = await createFixtureStaff(payload, "admin");
-    const { productId, review } = await pendingReview(payload, 3);
-
-    await moderateInPanel(payload, staff, review.id, "approved");
-    assert.deepEqual(await aggregateOf(payload, productId), { ratingSum: 3, reviewCount: 1, });
-
-    await moderateInPanel(payload, staff, review.id, "rejected");
-
-    assert.deepEqual(await aggregateOf(payload, productId), { ratingSum: 0, reviewCount: 0, });
-  });
-
-  test("approving an approved review twice changes the aggregate once", async () => {
-    const staff = await createFixtureStaff(payload, "admin");
-    const { productId, review } = await pendingReview(payload, 5);
-
-    await moderateInPanel(payload, staff, review.id, "approved");
-    await moderateInPanel(payload, staff, review.id, "approved");
-
-    assert.deepEqual(await aggregateOf(payload, productId), { ratingSum: 5, reviewCount: 1, });
-  });
-
-  test("a staff panel edit cannot change the rating of a review", async () => {
-    const staff = await createFixtureStaff(payload, "admin");
-    const { productId, review } = await pendingReview(payload, 2);
-
-    await moderateInPanel(payload, staff, review.id, "approved");
-    const edited = await payload.update({
-      collection: "reviews",
-      context,
-      data: { rating: 5, },
-      id: review.id,
-      overrideAccess: false,
-      user: { ...staff, collection: "staff", },
-    });
-
-    assert.equal(edited.rating, 2);
-    assert.deepEqual(await aggregateOf(payload, productId), { ratingSum: 2, reviewCount: 1, });
-  });
-
-  test("submit without approval and without a purchase stores an approved, unverified review in the aggregate", async () => {
-    const { reviewHandlers } = await import("./review.operations");
-    const variant = await createFixtureVariant(payload, { stockQuantity: 1, });
-    const customer = await createFixtureCustomer(payload);
-    const productId = productIdOf(variant.product);
-    const previous = await payload.findGlobal({ depth: 0, overrideAccess: true, slug: "commerce-policy", });
-
-    await payload.updateGlobal({
-      context,
-      data: { reviews: { ...previous.reviews, approvalRequired: false, buyersOnly: false, }, },
-      overrideAccess: true,
-      slug: "commerce-policy",
-    });
-    try {
-      const req: PayloadRequest = await createLocalReq({ context, }, payload);
-
-      req.headers = await customerAssertionHeaders(customer.id);
-      req.user = fixtureServiceUser() as unknown as PayloadRequest["user"];
-      const submitted = await reviewHandlers.submit({
-        errors: fixtureOperationErrors,
-        input: { body: "دیدگاه بدون خرید", customer: customer.id, product: productId, rating: 4, },
-        operation,
-        req,
-      });
-      const stored = await payload.findByID({ collection: "reviews", depth: 0, id: submitted.id, overrideAccess: true, });
-
-      assert.equal(submitted.verifiedPurchase, false);
-      assert.equal(stored.status, "approved");
-      assert.equal(stored.orderItem ?? null, null);
-      assert.deepEqual(await aggregateOf(payload, productId), { ratingSum: 4, reviewCount: 1, });
-    } finally {
-      await payload.updateGlobal({
-        context,
-        data: { reviews: previous.reviews, },
-        overrideAccess: true,
-        slug: "commerce-policy",
-      });
+      assert.equal(totalItems, 1);
+      assert.deepEqual([items[0]?.authorName, items[0]?.rating], ["مشتری آزمایشی", 4]);
+      // Nothing of the account or of the order goes to the public.
+      assert.deepEqual(Object.keys(items[0] ?? {}).toSorted(), ["authorName", "body", "city", "createdAt", "id", "isBuyer", "rating"]);
     }
+    const stored = await payload.findByID({ collection: "reviews", depth: 0, id: written.id, overrideAccess: true, });
+
+    assert.equal(stored.moderatedBy, staff.id);
+    assert.ok(stored.moderatedAt);
+
+    await moderate(payload, { ...staff, collection: "staff", }, written.id, "rejected");
+    assert.equal((await listForProduct(payload, productIds[0] ?? 0)).totalItems, 0);
   });
 
-  test("submit with buyers only and approval keeps a paid buyer's review pending and verified", async () => {
+  test("the customer reads their own reviews with the decision of staff, and nobody else does", async () => {
+    const { readOrderReviews } = await import("./lists.service");
+    const { customer, order, } = await orderOfTwo(payload);
+
+    await submitForOrder(payload, customer.id, order.id, "نظر اول");
+    const reviews = await readOrderReviews(await serviceRequest(payload, customer.id), order.id);
+
+    assert.deepEqual(reviews.map(({ body, status, }) => ({ body, status, })), [{ body: "نظر اول", status: "pending", }]);
+  });
+
+  test("only the buyer writes about an order, only after it is paid, and at most five times", async () => {
+    const { customer, order, } = await orderOfTwo(payload);
+    const stranger = await createFixtureCustomer(payload);
+    const unpaid = await orderOfTwo(payload, "pending-payment");
+
+    await assert.rejects(submitForOrder(payload, stranger.id, order.id), { code: "NOT_FOUND", });
+    await assert.rejects(submitForOrder(payload, unpaid.customer.id, unpaid.order.id), { code: "CONFLICT", });
+    for (let count = 0; count < 5; count += 1) await submitForOrder(payload, customer.id, order.id);
+    await assert.rejects(submitForOrder(payload, customer.id, order.id), { code: "CONFLICT", });
+  });
+
+  test("a review of the home page stands there only when staff approved it and chose it", async () => {
+    const { readTestimonials } = await import("./lists.service");
     const { reviewHandlers } = await import("./review.operations");
-    const variant = await createFixtureVariant(payload, { stockQuantity: 1, });
-    const customer = await createFixtureCustomer(payload);
-    const productId = productIdOf(variant.product);
+    const staff = { ...await createFixtureStaff(payload, "employee"), collection: "staff", } as const;
+    const body = `نظر ${crypto.randomUUID()}`;
+    const isShown = async () => (await readTestimonials(await createLocalReq({ context, }, payload))).some((review) => review.body === body);
 
-    await createFixtureOrder(payload, { customer, items: [{ quantity: 1, variant, }], status: "paid", });
-    const req: PayloadRequest = await createLocalReq({ context, }, payload);
-
-    req.headers = await customerAssertionHeaders(customer.id);
-    req.user = fixtureServiceUser() as unknown as PayloadRequest["user"];
-    const submitted = await reviewHandlers.submit({
+    assert.deepEqual(await reviewHandlers.submitForShop({
       errors: fixtureOperationErrors,
-      input: { body: "دیدگاه خریدار", customer: customer.id, product: productId, rating: 5, },
+      input: { authorName: "سارا", body, city: "", rating: 5, },
       operation,
-      req,
-    });
-    const stored = await payload.findByID({ collection: "reviews", depth: 0, id: submitted.id, overrideAccess: true, });
+      req: await serviceRequest(payload),
+    }), { received: true, });
+    const { docs, } = await payload.find({ collection: "reviews", overrideAccess: true, where: { body: { equals: body, }, }, });
+    const review = docs[0];
 
-    assert.equal(submitted.verifiedPurchase, true);
-    assert.equal(stored.status, "pending");
-    assert.deepEqual(await aggregateOf(payload, productId), { ratingSum: 0, reviewCount: 0, });
+    assert.ok(review);
+    assert.deepEqual([review.source, review.status, review.city, review.showOnHome], ["site", "pending", null, false]);
+    const update = (data: { showOnHome: boolean }) =>
+      payload.update({ collection: "reviews", context, data, id: review.id, overrideAccess: false, user: staff, });
+
+    await update({ showOnHome: true, });
+    assert.equal(await isShown(), false, "an unread review stays hidden");
+    await moderate(payload, staff, review.id);
+    assert.equal(await isShown(), true);
+    await update({ showOnHome: false, });
+    assert.equal(await isShown(), false);
   });
 
-  test("listForProduct gives the rating of a published product from its approved reviews", async () => {
-    const staff = await createFixtureStaff(payload, "admin");
-    const productId = productIdOf((await createFixtureVariant(payload, { published: true, stockQuantity: 1, })).product);
-
-    await approvedReview(payload, staff, productId, 4);
-    await approvedReview(payload, staff, productId, 5);
-    await approvedReview(payload, staff, productId, 5);
-
-    const list = await listForProduct(payload, productId);
-
-    assert.equal(list.items.length, 3);
-    assert.deepEqual(list.rating, { average: 4.7, count: 3, });
-  });
-
-  test("listForProduct gives an anonymous caller the approved reviews with their display names", async () => {
-    const staff = await createFixtureStaff(payload, "admin");
-    const productId = productIdOf((await createFixtureVariant(payload, { published: true, stockQuantity: 1, })).product);
-
-    await approvedReview(payload, staff, productId, 4);
-    await payload.create({
+  test("the caller of a visitor cannot approve a review or put it on the home page", async () => {
+    const review = await payload.create({
       collection: "reviews",
       context,
-      data: { body: "دیدگاه در انتظار", customer: (await createFixtureCustomer(payload)).id, orderItem: null, product: productId, rating: 2, },
-      overrideAccess: true,
+      data: { authorName: "سارا", body: "نظر", rating: 5, showOnHome: true, source: "site", status: "approved", },
+      overrideAccess: false,
+      user: fixtureServiceUser() as never,
     });
 
-    const list = await listForProduct(payload, productId, "anonymous");
-
-    assert.equal(list.totalItems, 1);
-    assert.equal(list.items.length, 1);
-    const [item] = list.items;
-
-    assert.ok(item);
-    assert.deepEqual(Object.keys(item.reviewer).sort(), ["displayName", "id"]);
-    assert.equal(item.reviewer.displayName, "مشتری آزمایشی");
-  });
-
-  test("listForProduct gives no rating for a draft product, even with approved reviews", async () => {
-    const staff = await createFixtureStaff(payload, "admin");
-    const productId = productIdOf((await createFixtureVariant(payload, { stockQuantity: 1, })).product);
-
-    await approvedReview(payload, staff, productId, 4);
-
-    assert.deepEqual(await aggregateOf(payload, productId), { ratingSum: 4, reviewCount: 1, });
-    assert.equal((await listForProduct(payload, productId)).rating, null);
-  });
-
-  test("listForProduct gives no rating for an unknown product", async () => {
-    const list = await listForProduct(payload, 2_000_000_000);
-
-    assert.equal(list.rating, null);
-    assert.equal(list.totalItems, 0);
+    assert.deepEqual([review.status, review.showOnHome], ["pending", false]);
+    await assert.rejects(moderate(payload, fixtureServiceUser(), review.id), { code: "FORBIDDEN", });
   });
 }

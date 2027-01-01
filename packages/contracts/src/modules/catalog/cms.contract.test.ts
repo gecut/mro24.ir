@@ -11,7 +11,7 @@ test("listStorefrontProducts output accepts null facets", () => {
 });
 
 test("listStorefrontProducts output accepts facet counts", () => {
-  assert.equal(output.safeParse({ ...page, facets: { categories: { caps: 3 }, tags: {} } }).success, true);
+  assert.equal(output.safeParse({ ...page, facets: { categories: { caps: 3 } } }).success, true);
 });
 
 test("listStorefrontProducts output requires the facets key", () => {

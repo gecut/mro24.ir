@@ -1,5 +1,4 @@
 import type { NotificationOutboxEvent } from "@repo/contracts/cms";
-import type { NotificationRouteKey, NotificationType } from "@repo/schema";
 
 import { match } from "ts-pattern";
 
@@ -10,10 +9,11 @@ export type EventContext = {
   inquiry?: { fullName: string };
   order?: {
     carrier: string;
-    customerId: number;
     customerPhone: string;
     finalAmount: number;
     id: number;
+    /** The customer takes the goods at the shop. */
+    isPickup: boolean;
     number: string;
     trackingCode: string | null;
     wasPaid: boolean;
@@ -23,7 +23,7 @@ export type EventContext = {
 };
 
 export type PlannedMessage =
-  | { audience: "customer"; customerId: number; notificationType: NotificationType; orderId: number; recipient: string; sms: SmsTokenData }
+  | { audience: "customer"; recipient: string; sms: SmsTokenData }
   | { audience: "admin"; recipient: string; sms: SmsTokenData };
 
 type EventOrder = NonNullable<EventContext["order"]>;
@@ -34,18 +34,7 @@ function required<T>(value: T | undefined): T {
   return value;
 }
 
-const toCustomer = (
-  order: EventOrder,
-  notificationType: NotificationType,
-  sms: SmsTokenData,
-): PlannedMessage => ({
-  audience: "customer",
-  customerId: order.customerId,
-  notificationType,
-  orderId: order.id,
-  recipient: order.customerPhone,
-  sms,
-});
+const toCustomer = (order: EventOrder, sms: SmsTokenData): PlannedMessage => ({ audience: "customer", recipient: order.customerPhone, sms, });
 
 const toAdmins = (context: EventContext, sms: SmsTokenData): PlannedMessage[] =>
   context.adminPhones.map((recipient) => ({ audience: "admin", recipient, sms, }));
@@ -58,13 +47,14 @@ function orderStatusMessage(
     | "order-expired"
     | "order-placed"
     | "order-processing"
+    | "order-ready"
     | "payment-not-accepted"
     | "return-approved"
     | "return-rejected",
 ): PlannedMessage[] {
   const order = required(context.order);
 
-  return [toCustomer(order, key, { key, orderNumber: order.number, })];
+  return [toCustomer(order, { key, orderNumber: order.number, })];
 }
 
 /** Maps one domain event to its customer message and its admin messages (one per admin phone). */
@@ -81,7 +71,10 @@ export function planEventMessages(
     .with({ type: "order.shipped", }, () => {
       const order = required(context.order);
 
-      return [toCustomer(order, "order-shipped", {
+      // Nothing was sent: the goods wait at the shop.
+      if (order.isPickup) return orderStatusMessage(context, "order-ready");
+
+      return [toCustomer(order, {
         carrier: order.carrier,
         key: "order-shipped",
         orderNumber: order.number,
@@ -93,13 +86,13 @@ export function planEventMessages(
       const order = required(context.order);
 
       return [
-        toCustomer(order, "payment-confirmed", { key: "payment-confirmed", orderNumber: order.number, }),
+        toCustomer(order, { key: "payment-confirmed", orderNumber: order.number, }),
         ...toAdmins(context, { amount: order.finalAmount, key: "admin-new-order", orderNumber: order.number, }),
       ];
     })
     .with({ type: "order.cancelled", }, () => {
       const order = required(context.order);
-      const customer = toCustomer(order, "order-cancelled", { key: "order-cancelled", orderNumber: order.number, });
+      const customer = toCustomer(order, { key: "order-cancelled", orderNumber: order.number, });
 
       return order.wasPaid
         ? [customer, ...toAdmins(context, { key: "admin-order-cancelled", orderNumber: order.number, })]
@@ -117,7 +110,7 @@ export function planEventMessages(
     .with({ type: "refund.settled", }, () => {
       const order = required(context.order);
 
-      return [toCustomer(order, "refund-issued", {
+      return [toCustomer(order, {
         amount: required(context.refund).amount,
         key: "refund-issued",
         orderNumber: order.number,
@@ -140,91 +133,5 @@ export function planEventMessages(
       productName: required(context.variant).name,
       quantity: payload.quantity,
     }))
-    .exhaustive();
-}
-
-const ORDER_NOTIFICATION_COPY = {
-  "order-cancelled": {
-    body: "سفارش شما لغو شد.",
-    title: "سفارش لغو شد",
-  },
-  "order-delivered": {
-    body: "سفارش شما تحویل داده شد.",
-    title: "سفارش تحویل داده شد",
-  },
-  "order-expired": {
-    body: "مهلت پرداخت سفارش شما به پایان رسید.",
-    title: "مهلت پرداخت پایان یافت",
-  },
-  "order-placed": {
-    body: "سفارش شما با موفقیت ثبت شد.",
-    title: "سفارش ثبت شد",
-  },
-  "order-processing": {
-    body: "آماده‌سازی سفارش شما آغاز شد.",
-    title: "سفارش در حال آماده‌سازی است",
-  },
-  "order-shipped": {
-    body: "سفارش شما ارسال شد.",
-    title: "سفارش شما ارسال شد",
-  },
-  "payment-confirmed": {
-    body: "پرداخت سفارش شما تأیید شد.",
-    title: "پرداخت تأیید شد",
-  },
-  "payment-not-accepted": {
-    body: "پرداخت این سفارش ثبت نشد. مبلغ به‌صورت خودکار به حساب شما برمی‌گردد.",
-    title: "پرداخت ثبت نشد",
-  },
-  "refund-issued": {
-    body: "مبلغ بازگشتی این سفارش به حساب شما واریز شد.",
-    title: "بازگشت وجه انجام شد",
-  },
-  "return-approved": {
-    body: "درخواست بازگرداندن کالا تأیید شد. پاسخ فروشگاه را در صفحه سفارش بخوانید.",
-    title: "درخواست بازگرداندن کالا تأیید شد",
-  },
-  "return-rejected": {
-    body: "درخواست بازگرداندن کالا رد شد. دلیل آن را در صفحه سفارش بخوانید.",
-    title: "درخواست بازگرداندن کالا رد شد",
-  },
-} as const;
-
-type OrderNotificationType = keyof typeof ORDER_NOTIFICATION_COPY;
-
-function orderCopy(
-  type: OrderNotificationType,
-  order: { id: number; number: string },
-): { actionUrl: string; body: string; routeKey: NotificationRouteKey; title: string } {
-  const copy = ORDER_NOTIFICATION_COPY[type];
-
-  return {
-    actionUrl: `/profile/orders/${order.id}`,
-    body: `${copy.body} شماره سفارش: ${order.number}`,
-    routeKey: "order-detail",
-    title: copy.title,
-  };
-}
-
-/** The in-app notification for a customer message; the body names the order by its number. */
-export function notificationCopy(
-  type: NotificationType,
-  order: { id: number; number: string; trackingCode?: string | null },
-): { actionUrl: string; body: string; routeKey: NotificationRouteKey; title: string } {
-  return match(type)
-    .with(
-      "order-cancelled",
-      "order-delivered",
-      "order-expired",
-      "order-placed",
-      "order-processing",
-      "order-shipped",
-      "payment-confirmed",
-      "payment-not-accepted",
-      "refund-issued",
-      "return-approved",
-      "return-rejected",
-      (orderType) => orderCopy(orderType, order),
-    )
     .exhaustive();
 }

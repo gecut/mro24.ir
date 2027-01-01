@@ -1,1 +1,1 @@
-export { BlogCard } from "./card.comp";
+export { ArticlesCarousel } from "./carousel.comp.client";

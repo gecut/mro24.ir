@@ -3,6 +3,7 @@ import type { Block, CollectionConfig, Field, GlobalConfig } from "payload";
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { faTranslations as exchangeWords } from "@payloadcms/plugin-import-export/translations/languages/fa";
 import { type I18n, initI18n } from "@payloadcms/translations";
 import { fa } from "@payloadcms/translations/languages/fa";
 
@@ -512,27 +513,22 @@ const at = (field: string, ...slugs: string[]) => slugs.map((slug) => `${slug}.$
 
 /** The help that several screens share, as the owner approved it. A longer list needs the owner's yes. */
 const repeatedHelpAllowed = [
-  at("slug", "products", "categories", "brands", "tags", "article-categories", "pages"),
+  at("slug", "products", "categories", "brands", "article-categories"),
   at("active", "categories", "article-categories"),
   at(
-    "sortOrder", "categories", "product-media", "product-categories", "faqs", "navigation.items", "shipping-methods", "payment-methods",
+    "sortOrder", "categories", "product-media", "product-categories", "faqs", "shipping-methods", "payment-methods",
   ),
   ...["seoTitle", "seoDescription"].map((field) => (
-    at(field, "articles", "pages", "legal-pages.terms", "legal-pages.privacy", "legal-pages.returns")
+    at(field, "articles", "legal-pages.terms", "legal-pages.privacy")
   )),
-  [
-    "product-variants.pricingTiers.discountBasisPoints",
-    "discounts.basisPoints",
-  ],
   ["orders.paymentDeadline", "store-settings.paymentTimeoutMinutes"],
-  ["reviews.title", "reviews.body", "inquiries.message"],
-  ["addresses.recipientPhone", "sms-settings.adminPhones.phone"],
+  ["reviews.body", "inquiries.message"],
   at("title", "shipping-methods", "payment-methods"),
   ["shipping-methods.active", "payment-methods.isEnabled"],
 ];
 
 test("the walk sees the whole panel", () => {
-  assert.equal(screens.length, 53);
+  assert.equal(screens.length, 50);
   assert.ok(screens.flatMap(visibleFields).length > 600);
 });
 
@@ -581,7 +577,7 @@ test("no later layer writes over a text of the shop", () => {
 });
 
 test("Payload can use every word that the shop gives it", () => {
-  assert.deepEqual(brokenOverrides(flatTexts(adminTranslations.fa), flatTexts(fa.translations)), []);
+  assert.deepEqual(brokenOverrides(flatTexts(adminTranslations.fa), flatTexts({ ...fa.translations, ...exchangeWords })), []);
   assert.deepEqual(brokenOverrides(flatTexts({ lexical: editorTranslations }), flatTexts(editorKnown)), []);
 });
 

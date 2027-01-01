@@ -8,11 +8,10 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
-  useState,
+  useSyncExternalStore,
 } from "react";
 
 import { readableApiError } from "@/shared/lib/client";
@@ -30,24 +29,23 @@ import {
   type CartAction,
   cartItemCount,
   cartPendingVariantIds,
+  cartQuantityOf,
   cartReducer,
   initialCartState,
   visibleCart,
 } from "./_state.service";
 
 type CartContextValue = {
-  /** Also opens the cart. */
   addItem: (input: CartAddItemInput) => Promise<CartOutcome>;
   cart: CartData | null;
-  clearCart: () => Promise<CartOutcome>;
   error: string | null;
   flushPendingUpdates: () => Promise<void>;
   isEmpty: boolean;
   isLoading: boolean;
   itemCount: number;
-  /** Shows the cart, in the way the look gave to `useCartOpener`. */
-  openCart: () => void;
-  pendingItemIds: Set<CartVariantId | CartItemId | "all">;
+  pendingItemIds: Set<CartVariantId>;
+  /** The count that the visitor asked for last, also before the shop confirmed it; 0 outside the cart. */
+  quantityOf: (variantId: CartVariantId) => number;
   refreshCart: () => Promise<void>;
   removeItem: (
     itemId: CartItemId,
@@ -62,11 +60,8 @@ type CartContextValue = {
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
-/** What the cart module alone gives to the provider. */
-const CartInputContext = createContext<{
-  seed: (cart: CartData | null) => void;
-  setOpener: (open: (() => void) | null) => void;
-} | null>(null);
+/** What the cart module alone gives to the provider: the cart that a server read. */
+const CartSeederContext = createContext<((cart: CartData | null) => void) | null>(null);
 
 export type CartProviderProps = {
   children: ReactNode;
@@ -98,12 +93,6 @@ export function CartProvider({ children }: CartProviderProps) {
   // The newest cart the API returned; `sendLine` reads line ids from it, ahead of the reducer.
   const serverCartRef = useRef<CartData | null>(null);
   const sequenceRef = useRef(0);
-  const [isClearing, setIsClearing] = useState(false);
-  const openerRef = useRef<(() => void) | null>(null);
-  const openCart = useCallback(() => openerRef.current?.(), []);
-  const setOpener = useCallback((open: (() => void) | null) => {
-    openerRef.current = open;
-  }, []);
 
   const apply = useCallback((action: CartAction) => {
     const previous = stateRef.current;
@@ -118,7 +107,7 @@ export function CartProvider({ children }: CartProviderProps) {
     dispatch(action);
   }, []);
 
-  const { clear, ensureReady, lineQueue, loadFirst, refreshCart, seed } = useCartServerSync({
+  const { ensureReady, lineQueue, loadFirst, refreshCart, seed } = useCartServerSync({
     apply,
     serverCartRef,
     stateRef,
@@ -129,26 +118,17 @@ export function CartProvider({ children }: CartProviderProps) {
   const mutations = useCallback(() => {
     mutationsRef.current ??= createCartMutations({
       apply,
-      clear,
       ensureReady,
       lineQueue,
       nextSequence: () => (sequenceRef.current += 1),
-      onClearing: setIsClearing,
       readableError: readableApiError,
       readState: () => stateRef.current,
     });
 
     return mutationsRef.current;
-  }, [apply, clear, ensureReady, lineQueue]);
+  }, [apply, ensureReady, lineQueue]);
 
-  const addItem = useCallback(
-    (input: CartAddItemInput) => {
-      openCart();
-
-      return mutations().addItem(input);
-    },
-    [mutations, openCart],
-  );
+  const addItem = useCallback((input: CartAddItemInput) => mutations().addItem(input), [mutations]);
 
   const updateQuantity = useCallback(
     (variantId: CartVariantId, nextQuantity: number) =>
@@ -162,34 +142,25 @@ export function CartProvider({ children }: CartProviderProps) {
     [mutations],
   );
 
-  const clearCart = useCallback(() => mutations().clearCart(), [mutations]);
-
   const flushPendingUpdates = useCallback(() => mutations().settled(), [mutations]);
 
   const cart = useMemo(() => visibleCart(state), [state]);
   const itemCount = useMemo(() => cartItemCount(state), [state]);
-  // The reducer's pending requests are the one source; "all" marks a running `clearCart`.
-  const pendingItemIds = useMemo(
-    () =>
-      new Set<CartVariantId | CartItemId | "all">([
-        ...cartPendingVariantIds(state),
-        ...(isClearing ? ["all" as const] : []),
-      ]),
-    [isClearing, state],
-  );
+  const quantityOf = useCallback((variantId: CartVariantId) => cartQuantityOf(state, variantId), [state]);
+  // The reducer's pending requests are the one source.
+  const pendingItemIds = useMemo(() => new Set<CartVariantId>(cartPendingVariantIds(state)), [state]);
 
   const value = useMemo<CartContextValue>(
     () => ({
       addItem,
       cart,
-      clearCart,
       error: state.error,
       flushPendingUpdates,
       isEmpty: !cart || cart.items.length === 0,
       isLoading: state.status === "idle",
       itemCount,
-      openCart,
       pendingItemIds,
+      quantityOf,
       refreshCart,
       removeItem,
       status: state.status,
@@ -198,11 +169,10 @@ export function CartProvider({ children }: CartProviderProps) {
     [
       addItem,
       cart,
-      clearCart,
       flushPendingUpdates,
       itemCount,
-      openCart,
       pendingItemIds,
+      quantityOf,
       refreshCart,
       removeItem,
       state.error,
@@ -211,56 +181,54 @@ export function CartProvider({ children }: CartProviderProps) {
     ],
   );
 
-  const input = useMemo(() => ({ seed, setOpener }), [seed, setOpener]);
-
   return (
-    <CartInputContext.Provider value={input}>
+    <CartSeederContext.Provider value={seed}>
       <CartContext.Provider value={value}>
         <Suspense fallback={null}>
           <FirstLoad load={loadFirst} />
         </Suspense>
         {children}
       </CartContext.Provider>
-    </CartInputContext.Provider>
+    </CartSeederContext.Provider>
   );
 }
 
+/** The cart as every server render knows it: not loaded yet. */
+const serverCartView = {
+  cart: null,
+  error: null,
+  isEmpty: true,
+  isLoading: true,
+  itemCount: 0,
+  pendingItemIds: new Set(),
+  quantityOf: () => 0,
+  status: "idle",
+} satisfies Partial<CartContextValue>;
+const neverChanges = () => () => {};
+
+/**
+ * The cart and its commands. A page comes alive part by part, and the cart may be loaded before the last part. React then
+ * compares that part with the HTML of the server, so its first render sees the cart of the server, and the next one the
+ * loaded cart.
+ */
 export function useCart(): CartContextValue {
   const context = useContext(CartContext);
+  const isAlive = useSyncExternalStore(neverChanges, () => true, () => false);
 
   if (!context) {
     throw new Error("useCart must be used within a CartProvider");
   }
 
-  return context;
-}
-
-function useCartInput() {
-  const input = useContext(CartInputContext);
-
-  if (!input) {
-    throw new Error("The cart input must be used within a CartProvider");
-  }
-
-  return input;
+  return useMemo(() => (isAlive ? context : { ...context, ...serverCartView }), [context, isAlive]);
 }
 
 /** For `useCartSeed` only: hands the server-loaded cart to the provider. */
 export function useCartSeeder(): (cart: CartData | null) => void {
-  return useCartInput().seed;
-}
+  const seed = useContext(CartSeederContext);
 
-/**
- * For the part of the look that shows the cart beside the page: `open` runs when a product was added or somebody asks for
- * the cart. `open` must be stable. Without such a part nothing opens.
- */
-export function useCartOpener(open: () => void): void {
-  const { setOpener } = useCartInput();
+  if (!seed) {
+    throw new Error("useCartSeeder must be used within a CartProvider");
+  }
 
-  // Before the paint, so no press can come earlier.
-  useLayoutEffect(() => {
-    setOpener(open);
-
-    return () => setOpener(null);
-  }, [open, setOpener]);
+  return seed;
 }

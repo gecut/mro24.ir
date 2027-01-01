@@ -9,18 +9,15 @@ import {
   ProductCategories,
   ProductMedia,
   Products,
-  ProductTags,
   ProductVariants,
-  Tags,
 } from "@/modules/catalog";
 import { ShippingMethods } from "@/modules/checkout";
 import {
   ArticleCategories,
   articlePublicationHooks,
   Articles,
+  ContactInfoGlobal,
   Faqs,
-  Navigation,
-  Pages,
   StoreSettingsGlobal,
 } from "@/modules/content";
 import { Reviews } from "@/modules/reviews";
@@ -34,18 +31,15 @@ const collections: Record<string, CollectionConfig> = {
   brands: Brands,
   categories: Categories,
   faqs: Faqs,
-  pages: Pages,
   productCategories: ProductCategories,
   productMedia: ProductMedia,
-  productTags: ProductTags,
   productVariants: ProductVariants,
   products: Products,
   reviews: Reviews,
-  tags: Tags,
 };
 
 const globals: Record<string, GlobalConfig> = {
-  navigation: Navigation,
+  contactInfo: ContactInfoGlobal,
   storeSettings: StoreSettingsGlobal,
 };
 
@@ -141,17 +135,14 @@ for (const [change, config, input, tags] of [
   ],
   ["a photo", ProductMedia, { doc: { id: 1, product: 7, }, }, ["product-id:7", "product-card:7"]],
   ["a category link", ProductCategories, { doc: { id: 1, product: 7, }, }, ["product-id:7", "products"]],
-  ["a tag link", ProductTags, { doc: { id: 1, product: 7, }, }, ["product-id:7", "products"]],
-  ["an approved review", Reviews, { doc: { id: 1, product: 7, status: "approved", }, }, ["reviews:7", "product-id:7", "product-card:7"]],
+  ["an approved review", Reviews, { doc: { id: 1, order: null, status: "approved", }, }, ["testimonials"]],
   ["a published article", Articles, { doc: care, previousDoc: care, }, ["articles", "article:care"]]
 ] as const) {
   test(`${change} sends the tags of what shows it`, async (t,) => {
     stubWebReceiver();
     t.after(() => mock.restoreAll(),);
-    // The hooks that write to the database have tests of their own.
-    const hooks = config === Reviews ? { ...config.hooks, afterChange: config.hooks?.afterChange?.slice(1,), } : config.hooks;
 
-    await changeCollection({ ...config, hooks, }, input,);
+    await changeCollection(config, input,);
 
     assert.deepEqual(sent.map((message,) => message.tags,), [tags],);
   },);
@@ -197,7 +188,7 @@ test("a store settings change sends one tag", async (t,) => {
 },);
 
 test("shipping methods and the commerce policy tell the storefront nothing: it caches neither", () => {
-  assert.deepEqual([ShippingMethods.hooks, CommercePolicyGlobal.hooks], [undefined, undefined],);
+  assert.deepEqual([ShippingMethods.hooks?.afterChange, ShippingMethods.hooks?.afterDelete, CommercePolicyGlobal.hooks], [undefined, undefined, undefined],);
 },);
 
 test("articles keep the publication stamp hook", () => {

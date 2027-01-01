@@ -17,6 +17,7 @@ export function toOrderReceipt(
     address: orderAddress(order),
     buyer: orderBuyer(order),
     createdAt: order.createdAt,
+    customerNote: order.customerNote ?? null,
     discountAmount: order.discountAmount,
     finalAmount: order.finalAmount,
     lines: parts.items.map(({ id, lineTotal, productSnapshot, quantity, unitPrice, }) => ({

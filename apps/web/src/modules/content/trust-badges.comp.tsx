@@ -8,12 +8,12 @@ export function TrustBadges({ trust }: { trust: TrustBadgeInput }) {
   if (badges.length === 0) return null;
 
   return (
-    <ul aria-label="نشان‌های اعتماد" className="mt-7 flex flex-wrap gap-3">
+    <ul aria-label="نشان‌های اعتماد" className="flex flex-wrap justify-center gap-3 sm:justify-start">
       {badges.map((badge) => (
         <li key={badge.key}>
           {/* The registries verify the badge by the referrer, so it is sent as the origin. */}
           <a
-            className="rounded-card bg-background block p-1"
+            className="block rounded-xl bg-background p-1"
             href={badge.href}
             referrerPolicy="origin"
             rel="noopener"

@@ -1,20 +1,13 @@
 import type { Metadata, Viewport } from "next";
 
-import { shopIdentity } from "@repo/contracts/shop-identity";
-import { Vazirmatn } from "next/font/google";
+import { shopFont } from "@shop-font";
 
+import { isShopSuspended, SuspendedPage } from "@/modules/license/server";
 import { BRAND_NAME, storeDescription, storeTitle } from "@/shared/lib";
 import "@/styles/globals.css";
 import { clientEnv, webEnv } from "@/shared/lib/server";
 
 import { AnalyticsScript } from "./_analytics-script.comp.client";
-
-const vazirmatn = Vazirmatn({
-  display: "swap",
-  // The Latin file still comes when a page needs it, after what the first paint waits for.
-  subsets: ["arabic"],
-  variable: "--font-vazirmatn",
-});
 
 export const rootLayoutMetadata: Metadata = {
   description: storeDescription,
@@ -46,16 +39,21 @@ export const rootLayoutMetadata: Metadata = {
 
 export const rootLayoutViewport: Viewport = {
   colorScheme: "light",
-  // The brand navy (--brand) for the first paint, when the top banner or the
-  // home hero holds the top; the header then keeps it in step with the screen (useBrowserThemeColor).
-  themeColor: shopIdentity.colors.brand,
+  // As in the demo: a field that takes the focus never zooms the page on a phone.
+  maximumScale: 1,
+  // The white of the header.
+  themeColor: "#ffffff",
+  userScalable: false,
   viewportFit: "cover",
 };
 
-export function RootLayout({ children }: { children: React.ReactNode }) {
+export async function RootLayout({ children }: { children: React.ReactNode }) {
+  // A cached read, so a page stays stored; the license clears them all when this changes.
+  const isSuspended = await isShopSuspended();
+
   return (
     <html
-      className={`${vazirmatn.variable} light overflow-x-clip`}
+      className={`${shopFont.variable} light overflow-x-clip`}
       // The page scrolls smoothly to an anchor; Next.js needs the mark to jump to the top on a navigation.
       data-scroll-behavior="smooth"
       data-theme="light"
@@ -63,7 +61,7 @@ export function RootLayout({ children }: { children: React.ReactNode }) {
       lang="fa-IR"
     >
       <body className="bg-background text-foreground min-h-svh overflow-x-clip font-sans">
-        {children}
+        {isSuspended ? <SuspendedPage /> : children}
         <AnalyticsScript settings={clientEnv.analytics} />
       </body>
     </html>

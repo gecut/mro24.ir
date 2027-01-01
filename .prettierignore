@@ -38,3 +38,5 @@ yarn-error.log*
 *.pem
 
 migrations
+
+# The archived demo is a visual reference only.

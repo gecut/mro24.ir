@@ -6,10 +6,10 @@ export {
   mediaProjectionSchema,
   pricingSnapshotSchema,
   productCardSchema,
+  productOfferSchema,
   productPricingTierProjectionSchema,
   productVariantProjectionSchema,
   type StorefrontFacets,
   storefrontFacetsSchema,
-  tagProjectionSchema,
   variantPricingTierProjectionSchema
 } from "./projection.schema";

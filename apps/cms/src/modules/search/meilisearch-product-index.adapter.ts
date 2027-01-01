@@ -101,7 +101,7 @@ export function createMeilisearchProductIndex(
         request.text,
         {
           attributesToRetrieve: ["id"],
-          facets: ["categorySlugs", "tagSlugs"],
+          facets: ["categorySlugs"],
           filter: request.filter,
           hitsPerPage: request.pageSize,
           page: request.page,
@@ -114,7 +114,6 @@ export function createMeilisearchProductIndex(
       return {
         facets: {
           categories: parsed.facetDistribution.categorySlugs,
-          tags: parsed.facetDistribution.tagSlugs,
         },
         ids: parsed.hits.map((hit) => hit.id),
         totalHits: parsed.totalHits,

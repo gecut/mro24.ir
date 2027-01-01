@@ -10,15 +10,11 @@ const { adminOf, collection, fieldOf } = pagesOf(await configPromise);
 const outlines = {
   "article-categories": [{ sidebar: ["active"] }, "title", "description", "slug"],
   articles: [
-    { sidebar: ["category", "author", "publishedAt", "publishedBy"] },
-    { متن: ["title", "excerpt", "featuredImage", "content"] },
+    { sidebar: ["featured", "category", "author", "publishedAt", "publishedBy"] },
+    { متن: ["title", "excerpt", "featuredImage", "content", "hashtags"] },
     { "لینک و گوگل": ["slug", "seoTitle", "seoDescription"] },
   ],
-  faqs: [{ sidebar: ["published", "sortOrder"] }, "question", "answer", "category"],
-  pages: [
-    { متن: ["title", "content"] },
-    { "لینک و گوگل": ["slug", "seoTitle", "seoDescription"] },
-  ],
+  faqs: [{ sidebar: ["published", "sortOrder"] }, "question", "answer"],
 };
 
 for (const [slug, expected] of Object.entries(outlines)) {
@@ -34,12 +30,11 @@ for (const [slug, expected] of Object.entries(outlines)) {
 const lists = {
   "article-categories": { columns: ["title", "active", "updatedAt"], search: ["title", "slug"], sort: "title" },
   articles: {
-    columns: ["title", "_status", "category", "publishedAt"],
+    columns: ["title", "_status", "featured", "category", "publishedAt"],
     search: ["title", "slug", "excerpt"],
     sort: "-publishedAt",
   },
-  faqs: { columns: ["question", "published", "category"], search: ["question"], sort: "sortOrder" },
-  pages: { columns: ["title", "_status", "updatedAt"], search: ["title", "slug"], sort: "-updatedAt" },
+  faqs: { columns: ["question", "published", "sortOrder"], search: ["question"], sort: "sortOrder" },
 };
 
 for (const [slug, { columns, search, sort }] of Object.entries(lists)) {
@@ -61,14 +56,6 @@ test("nobody types when and by whom an article was published, not even for many 
     assert.equal(admin.disableBulkEdit, true, name);
   }
   assert.equal(fieldOf("articles", "publishedAt").index, true);
-});
-
-test("the publish time of a page is stored, but stands nowhere in the panel", () => {
-  const admin = adminOf("pages", "publishedAt");
-
-  for (const option of ["disableBulkEdit", "disabled", "disableListColumn", "disableListFilter", "hidden"]) {
-    assert.equal(admin?.[option], true, option);
-  }
 });
 
 test("an article still saves itself and keeps the setting for a later publication", () => {

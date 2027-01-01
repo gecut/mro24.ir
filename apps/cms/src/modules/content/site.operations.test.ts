@@ -6,7 +6,7 @@ import { legalPageDefaultTitles } from "@repo/schema/content/legal-pages";
 import { createStubDatabase } from "../../../test/dashboard-fixtures";
 import { contentHandlers } from "./site.operations";
 
-type Globals = Partial<Record<"contact-channels" | "legal-pages" | "navigation" | "store-settings", unknown>>;
+type Globals = Partial<Record<"contact-info" | "legal-pages" | "store-settings", unknown>>;
 
 function richText(text: string,) {
   return { root: { children: [{ children: [{ text, type: "text", }], type: "paragraph", }], type: "root", }, };
@@ -51,7 +51,7 @@ const errors = { NOT_FOUND: () => new NotFound("NOT_FOUND",), };
 
 type Handler<Name extends "getLanding" | "getLegalPage" | "getSiteChrome"> = Parameters<(typeof contentHandlers)[Name]>[0];
 
-function legalPage(key: "privacy" | "returns" | "terms", globals: Globals,) {
+function legalPage(key: "privacy" | "terms", globals: Globals,) {
   return contentHandlers.getLegalPage({
     errors,
     input: { key, },
@@ -92,14 +92,12 @@ test("the site chrome links only the legal pages that have content", async () =>
   const chrome = await siteChrome({
     "legal-pages": {
       privacy: { content: emptyRichText, },
-      returns: { content: richText("رویه",), title: "بازگرداندن", },
       terms: { content: richText("متن",), },
     },
   },);
 
   assert.deepEqual(chrome.legalLinks, [
     { key: "terms", title: legalPageDefaultTitles.terms, },
-    { key: "returns", title: "بازگرداندن", },
   ],);
 },);
 
@@ -128,11 +126,10 @@ test("a trust badge with only its code is not returned", async () => {
   assert.equal(chrome.trust.enamad, null,);
 },);
 
-test("the site chrome of never saved globals has no links, no menu and no badges", async () => {
+test("the site chrome of never saved globals has no links and no badges", async () => {
   const chrome = await siteChrome({},);
 
   assert.deepEqual(chrome.legalLinks, [],);
-  assert.deepEqual(chrome.navigation, [],);
   assert.deepEqual(chrome.categories, [],);
   assert.deepEqual(chrome.trust, { enamad: null, samandehi: null, },);
 },);
@@ -214,7 +211,7 @@ function listArticles(input: { categorySlug?: string; page: number; pageSize: nu
   } as unknown as ListHandler<"listArticles">,).then(() => recording.calls,);
 }
 
-test("a search query filters the articles by title", async () => {
+test("a search query finds the articles by their title, excerpt and hashtags", async () => {
   const [call,] = await listArticles({ page: 1, pageSize: 13, query: "نمد", },);
 
   assert.ok(call,);
@@ -224,7 +221,7 @@ test("a search query filters the articles by title", async () => {
     and: [
       { _status: { equals: "published", }, },
       { "category.active": { equals: true, }, },
-      { title: { contains: "نمد", }, },
+      { or: [{ title: { contains: "نمد", }, }, { excerpt: { contains: "نمد", }, }, { hashtags: { contains: "نمد", }, }], },
     ],
   },);
 },);
@@ -241,54 +238,16 @@ test("no search query adds no title filter", async () => {
   },);
 },);
 
-test("the product page copy is split into trimmed non-empty lines", async () => {
-  const chrome = await siteChrome({
-    "store-settings": {
-      productPage: { careGuide: null, purchaseNotes: " ارسال به سراسر کشور \n\n۷ روز بازگشت\r\n", },
-    },
-  },);
+test("the site chrome carries the contact details, and null for each one that staff left empty", async () => {
+  const empty = { address: null, email: null, hours: null, mobile: null, phone: null, promo: null, };
 
-  assert.deepEqual(chrome.productPage, { careGuide: [], purchaseNotes: ["ارسال به سراسر کشور", "۷ روز بازگشت",], },);
-},);
-
-const channelRows = [
-  { handle: "sampleshop", kind: "instagram", placements: ["footer", "banner",], },
-  { handle: "abc", kind: "phone", placements: ["footer",], },
-  { handle: "+989123456789", kind: "phone", placements: ["contact-page",], },
-  { handle: "a@b.co", kind: "email", placements: [], },
-];
-
-const expectedChannels = [
-  {
-    handle: "sampleshop",
-    href: "https://instagram.com/sampleshop",
-    kind: "instagram",
-    label: "اینستاگرام",
-    placements: ["footer", "banner",],
-  },
-  {
-    handle: "+989123456789",
-    href: "tel:+989123456789",
-    kind: "phone",
-    label: "تلفن",
-    placements: ["contact-page",],
-  },
-  { handle: "a@b.co", href: "mailto:a@b.co", kind: "email", label: "ایمیل", placements: [], },
-];
-
-test("the site chrome carries the contact channels in global order and no support phone or email", async () => {
-  const chrome = await siteChrome({ "contact-channels": { channels: channelRows, }, },);
-
-  assert.deepEqual(chrome.contactChannels, expectedChannels,);
-  assert.equal("supportPhone" in chrome, false,);
-  assert.equal("supportEmail" in chrome, false,);
-},);
-
-test("the site chrome has no contact channels when none are saved", async () => {
-  assert.deepEqual((await siteChrome({},)).contactChannels, [],);
-},);
-
-test("the site chrome carries the banner text, null when empty", async () => {
-  assert.equal((await siteChrome({ "contact-channels": { bannerText: "ارسال رایگان", channels: [], }, },)).bannerText, "ارسال رایگان",);
-  assert.equal((await siteChrome({},)).bannerText, null,);
+  assert.deepEqual((await siteChrome({},)).contactInfo, empty,);
+  assert.deepEqual(
+    (await siteChrome({ "contact-info": { hours: "", phone: "02188776655", promoText: "متن بدون عنوان", promoTitle: "", }, },)).contactInfo,
+    { ...empty, phone: "02188776655", },
+  );
+  assert.deepEqual(
+    (await siteChrome({ "contact-info": { promoText: "", promoTitle: "تخفیف", }, },)).contactInfo.promo,
+    { text: null, title: "تخفیف", },
+  );
 },);

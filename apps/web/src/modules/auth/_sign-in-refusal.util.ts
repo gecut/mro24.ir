@@ -26,6 +26,8 @@ export function signInRefusal(
       ? "شماره موبایل یا رمز عبور درست نیست."
       : "کد درست نیست یا زمان آن تمام شده است.";
   }
+  // A member who sets a first password proves it with a code; the session itself is fine.
+  if (error instanceof ORPCError && error.code === "WRONG_PROOF") return "کد درست نیست یا زمان آن تمام شده است.";
   if (proof === "code" && isRateLimited(error)) return tooManyCodeTries;
 
   return readableApiError(error);

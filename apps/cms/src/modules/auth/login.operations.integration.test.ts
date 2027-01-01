@@ -99,7 +99,10 @@ if (!payload) {
 
     assert.deepEqual(profile, {
       displayName: "مشتری آزمایشی",
+      email: null,
+      firstName: "مشتری",
       hasPassword: false,
+      lastName: "آزمایشی",
       phone: customer.phone,
       profileComplete: true,
       userId: customer.id,

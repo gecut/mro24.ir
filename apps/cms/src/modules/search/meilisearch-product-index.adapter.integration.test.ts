@@ -32,7 +32,7 @@ function document(id: number, title: string, prices: number[]): ProductSearchDoc
     salesScore: 0,
     searchText: title,
     skus: [`SKU-${id}`],
-    tagSlugs: [],
+    popularityScore: 0,
     title,
   };
 }

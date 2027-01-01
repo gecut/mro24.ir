@@ -1,6 +1,6 @@
 import type { PayloadRequest } from "payload";
 
-import { freeShippingGap, shippingCost } from "@repo/schema/checkout/shipping-policy";
+import { freeShippingGap, needsAddress, shippingCost } from "@repo/schema/checkout/shipping-policy";
 
 import { requireCustomer } from "@/modules/auth";
 import { toAddress } from "@/modules/customers";
@@ -42,9 +42,10 @@ export const checkoutHandlers: CheckoutHandlers = {
         discountCode: input.discountCode,
         now: new Date(startedAt),
       });
-      // A preview never rejects a method: it falls back to the first available one and reports the choice.
+      // A preview never rejects a method: it falls back to the first one that brings the goods and reports the choice. A
+      // pickup changes where the customer has to be, so only the customer chooses it.
       const shipping = findShippingOption(checkout.shippingOptions, input.shippingMethodId)
-        ?? checkout.shippingOptions[0]
+        ?? checkout.shippingOptions.find(needsAddress)
         ?? null;
       const { finalAmount, shippingAmount, } = checkoutTotals(checkout, shipping);
 
@@ -68,6 +69,7 @@ export const checkoutHandlers: CheckoutHandlers = {
         discountedSubtotal: checkout.discountResult.discountedSubtotal,
         discountResult: checkout.discountResult,
         finalAmount,
+        needsAddressPoint: checkout.needsAddressPoint,
         selectedAddressId: checkout.address?.id ?? null,
         selectedShippingMethodId: shipping?.id ?? null,
         shippingAmount,

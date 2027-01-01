@@ -69,3 +69,11 @@ test("order tax amount is money and the tax snapshot is a nullable group", () =>
   assert.equal(snapshot.safeParse({ pricesIncludeTax: true, rateBasisPoints: 10_001 }).success, false);
   assert.equal(snapshot.safeParse({ pricesIncludeTax: true, rateBasisPoints: 1.5 }).success, false);
 });
+
+test("order customerNote is nullable text up to 500 characters", () => {
+  const schema = orderEntity.fields.customerNote.schema;
+
+  assert.equal(schema.safeParse(null).success, true);
+  assert.equal(schema.safeParse("ا".repeat(500)).success, true);
+  assert.equal(schema.safeParse("ا".repeat(501)).success, false);
+});

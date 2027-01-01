@@ -102,50 +102,6 @@ if (!payload) {
     assert.equal(rows.length, 0);
   });
 
-  test("tag: create enqueues none, a listed field one rebuild, an unlisted field none", async () => {
-    const startedAt = new Date().toISOString();
-    const suffix = randomUUID();
-    // Counted, not listed: rows other files left behind can pass the list limit.
-    const rebuildCount = async () => (await payload.count({
-      collection: "outbox-events",
-      overrideAccess: true,
-      where: { type: { equals: "search.catalog.rebuild", }, },
-    })).totalDocs;
-    const baseline = await rebuildCount();
-    const tag = await payload.create({
-      collection: "tags",
-      context: { skipRevalidate: true, },
-      data: { group: "other", slug: `tag-${suffix}`, slugLock: false, title: "برچسب", },
-      overrideAccess: true,
-    });
-
-    cleanup.push(() => payload.delete({ collection: "tags", id: tag.id, overrideAccess: true, }));
-    cleanup.push(() => payload.delete({
-      collection: "outbox-events",
-      overrideAccess: true,
-      where: { createdAt: { greater_than_equal: startedAt, }, type: { equals: "search.catalog.rebuild", }, },
-    }));
-    assert.equal(await rebuildCount(), baseline);
-
-    await payload.update({
-      collection: "tags",
-      context: { skipRevalidate: true, },
-      data: { title: "برچسب جدید", },
-      id: tag.id,
-      overrideAccess: true,
-    });
-    assert.equal(await rebuildCount(), baseline + 1);
-
-    await payload.update({
-      collection: "tags",
-      context: { skipRevalidate: true, },
-      data: { group: "season", },
-      id: tag.id,
-      overrideAccess: true,
-    });
-    assert.equal(await rebuildCount(), baseline + 1);
-  });
-
   test("a brand that changes its name or address rebuilds the index once, another logo does not", async () => {
     const startedAt = new Date().toISOString();
     const context = { skipRevalidate: true, };

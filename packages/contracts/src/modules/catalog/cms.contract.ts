@@ -11,7 +11,7 @@ import {
   productPageSchema,
   productSortSchema,
   storefrontFacetsSchema,
-  tagProjectionSchema
+  suggestionsInputSchema
 } from "./projection.schema";
 
 export const catalogCmsContract = {
@@ -28,9 +28,6 @@ export const catalogCmsContract = {
       slug: productEntity.fields.slug.schema.optional(),
       slugLock: productEntity.fields.slugLock.schema.optional(),
       stockQuantity: productVariantEntity.fields.stockQuantity.schema,
-      tagIds: z.array(z.number().int()
-        .positive()).max(20)
-        .optional(),
       price: moneyAmountSchema,
       title: productEntity.fields.title.schema,
     }),
@@ -60,7 +57,6 @@ export const catalogCmsContract = {
         maximumPrice: moneyAmountSchema,
         minimumPrice: moneyAmountSchema,
       }).nullable(),
-      tags: z.array(tagProjectionSchema),
     }),
   }),
   listStorefrontProducts: operation({
@@ -80,8 +76,6 @@ export const catalogCmsContract = {
         .max(200)
         .optional(),
       sort: productSortSchema.default("newest"),
-      tags: z.array(z.string().min(1)).max(20)
-        .default([]),
     }),
     output: z.object({
       facets: storefrontFacetsSchema.nullable(),
@@ -95,6 +89,11 @@ export const catalogCmsContract = {
       totalPages: z.number().int()
         .nonnegative(),
     }),
+  }),
+  /** Products in stock from the categories of `productIds`, best sellers first, without these products. */
+  listSuggestions: operation({
+    input: suggestionsInputSchema,
+    output: z.array(productCardSchema),
   }),
   publishProduct: operation({
     errors: commerceOperationErrors,

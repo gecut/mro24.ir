@@ -5,13 +5,11 @@ import {
   pricingSnapshotFields,
   productEntity,
   productVariantEntity,
-  tagEntity,
   variantPricingTierFields
 } from "@repo/schema";
 import * as z from "zod";
 
 import { isoTimestampSchema, moneyAmountSchema } from "../../shared/lib/index";
-import { ratingSummarySchema } from "../reviews/index";
 
 export const variantPricingTierProjectionSchema = z.object({
   discountBasisPoints: variantPricingTierFields.discountBasisPoints.schema,
@@ -93,9 +91,19 @@ export const productCardSchema = z.object({
   /** The prices from `at` on, when a sale of the product starts or ends within one hour; the card switches by itself. */
   priceChange: cardPricesSchema.extend({ at: isoTimestampSchema, }).nullable(),
   prices: cardPricesSchema,
-  rating: ratingSummarySchema.nullable(),
   slug: productEntity.fields.slug.schema,
+  /** The one active variant of the product, which the card can put into the cart; null when the customer has to choose. */
+  soleVariant: productVariantEntity.schema(({ fields, }) => z.object({
+    id: productVariantEntity.idSchema,
+    title: fields.title,
+  })).nullable(),
   title: productEntity.fields.title.schema,
+});
+
+/** A product of the timed offers of the home page. */
+export const productOfferSchema = productCardSchema.extend({
+  /** The first moment without the sale price that the card shows. */
+  saleEndsAt: isoTimestampSchema,
 });
 
 export const categoryProjectionSchema = z.object({
@@ -109,13 +117,6 @@ export const categoryProjectionSchema = z.object({
   showOnHome: z.boolean(),
   slug: categoryEntity.fields.slug.schema,
   title: categoryEntity.fields.title.schema,
-});
-
-export const tagProjectionSchema = z.object({
-  group: tagEntity.fields.group.schema,
-  id: tagEntity.idSchema,
-  slug: tagEntity.fields.slug.schema,
-  title: tagEntity.fields.title.schema,
 });
 
 export const productVariantProjectionSchema = z.object({
@@ -147,7 +148,6 @@ export const productPageSchema = productCardSchema.extend({
   seoTitle: productEntity.fields.seoTitle.schema,
   /** False while the shop cannot send the back-in-stock SMS. */
   stockAlertsOffered: z.boolean(),
-  tags: z.array(tagProjectionSchema),
   variants: z.array(productVariantProjectionSchema),
 });
 
@@ -155,14 +155,21 @@ export const productSortSchema = z.enum([
   "newest",
   "price-asc",
   "price-desc",
-  "best-selling"
+  "best-selling",
+  "popular"
 ]);
+
+/** The products that a suggestion must fit and must not repeat. A query string carries the ids as text. */
+export const suggestionsInputSchema = z.object({
+  productIds: z.array(z.coerce.number().int()
+    .positive()).min(1)
+    .max(100),
+});
 
 const facetCountsSchema = z.record(z.string(), z.number().int().nonnegative());
 
 export const storefrontFacetsSchema = z.object({
   categories: facetCountsSchema,
-  tags: facetCountsSchema,
 });
 
 export type StorefrontFacets = z.infer<typeof storefrontFacetsSchema>;

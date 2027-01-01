@@ -1,6 +1,6 @@
-# Nexload Commerce Kit
+# مستر اُ
 
-Neutral Persian/RTL shop template. It is not a shop: a shop is a copy of it with its own remote, made with [NEW-SHOP.md](docs/operations/NEW-SHOP.md). What every shop needs belongs here, what one shop needs in its copy. pnpm 10 + Turborepo workspace, built on the `@nexload-sdk/*` packages.
+The online hypermarket «مستر اُ»: one vendor, Persian, right to left. A copy of the Nexload Commerce Kit with its own remote; [NEW-SHOP.md](docs/operations/NEW-SHOP.md) says where the name, the colours, the logo and the pictures stand. pnpm 10 + Turborepo workspace, built on the `@nexload-sdk/*` packages.
 
 ```text
 apps/web -> apps/api -> apps/cms -> PostgreSQL
@@ -96,5 +96,5 @@ Tests: run `bun test` inside `apps/api`, `apps/cms`, `apps/web`, `packages/schem
 - Next work: [roadmap](docs/ROADMAP.md)
 - Architecture: [knowledge base](docs/architecture/PROJECT-KNOWLEDGE-BASE.md), [service boundaries](docs/architecture/SERVICE-BOUNDARIES.md), [storefront performance](docs/architecture/STOREFRONT-PERFORMANCE.md), [storefront features and look](docs/architecture/STOREFRONT-FEATURES.md), [SDK adoption](docs/architecture/NEXLOAD-SDK-ADOPTION.md), [coding standards](docs/architecture/CODING-STANDARDS.md), [currency and pricing](docs/architecture/CURRENCY-AND-PRICING.md), [schema exceptions](docs/architecture/PAYLOAD-SCHEMA-EXCEPTIONS.md), [image guidelines](docs/architecture/IMAGE-GUIDELINES.md), [admin panel](docs/architecture/ADMIN-PANEL.md)
 - Design: [design system](docs/design/DESIGN-SYSTEM.md), [design skills and owner rules](docs/design/DESIGN-SKILLS.md)
-- Operations: [new shop](docs/operations/NEW-SHOP.md), [release](docs/operations/V2-RELEASE.md), [SMS](docs/operations/SMS.md), [payments](docs/operations/PAYMENTS.md), [search](docs/operations/meilisearch.md), [health and invalidation](docs/operations/HEALTH-AND-INVALIDATION.md), [MizbanCloud cache](docs/operations/MIZBANCLOUD-CACHE.md), [statistics](docs/operations/ANALYTICS.md)
+- Operations: [new shop](docs/operations/NEW-SHOP.md), [release](docs/operations/V2-RELEASE.md), [products and stock from the warehouse](docs/operations/WAREHOUSE.md), [SMS](docs/operations/SMS.md), [payments](docs/operations/PAYMENTS.md), [search](docs/operations/meilisearch.md), [health and invalidation](docs/operations/HEALTH-AND-INVALIDATION.md), [MizbanCloud cache](docs/operations/MIZBANCLOUD-CACHE.md), [statistics](docs/operations/ANALYTICS.md)
 - History, not current rules: `docs/superpowers`, `docs/product`, `docs/migration`, `output`

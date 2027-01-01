@@ -7,8 +7,9 @@ export const settingsViews: Record<string, AdminView> = {
       { sidebar: ["active", "sortOrder"] },
       { fields: ["title", ["code", "provider"], "description", "deliveryEstimate"], section: "معرفی" },
       { fields: [["price", "freeAbove"], "paymentMode"], section: "هزینه" },
+      { fields: ["courierZones"], section: "محدوده‌های پیک روی نقشه" },
       {
-        fields: ["provinces", ["minimumOrderAmount", "maximumOrderAmount"], "minimumItemCount"],
+        fields: ["cities", ["minimumOrderAmount", "maximumOrderAmount"], "minimumItemCount"],
         section: "محدودیت‌ها",
       },
       { fields: ["trackingUrlTemplate"], section: "پیگیری مرسوله" },
@@ -30,11 +31,9 @@ export const settingsGlobalViews: Record<string, FormEntry[]> = {
       group: "returns",
     },
     "shipping",
-    { fields: ["buyersOnly", "approvalRequired", { removed: ["storeReviewsEnabled"] }], group: "reviews" },
     { fields: ["maxQuantityPerLine", { removed: ["cartLifetimeDays"] }], group: "cart" },
     "inventory",
   ],
-  "contact-channels": ["channels", "bannerText"],
   "sms-settings": [
     { sidebar: ["enabled"] },
     // The component `smsCredit` shows it. As a field, every save would send the credit back that the form was opened with.
@@ -48,6 +47,7 @@ export const settingsGlobalViews: Record<string, FormEntry[]> = {
         "paymentConfirmed",
         "orderProcessing",
         "orderShipped",
+        "orderReady",
         "orderDelivered",
         "orderCancelled",
         "orderExpired",
@@ -71,7 +71,6 @@ export const settingsGlobalViews: Record<string, FormEntry[]> = {
     { fields: ["storeName"], section: "فروشگاه" },
     { fields: [["orderNumberPrefix", "paymentTimeoutMinutes"]], section: "سفارش" },
     "tax",
-    "productPage",
     "trust",
     { removed: ["defaultSeoTitle", "defaultSeoDescription"] },
   ],

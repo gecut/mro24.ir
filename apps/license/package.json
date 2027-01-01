@@ -1,0 +1,31 @@
+{
+  "name": "license",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun run --watch src/index.ts",
+    "build": "bun build src/index.ts --outdir dist --target bun --format esm --splitting --minify",
+    "start": "bun --env-file=.env dist/index.js",
+    "preview": "pnpm build && pnpm start",
+    "lint": "eslint src --max-warnings 0",
+    "lint:fix": "pnpm lint --fix",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@nexload-sdk/healthcheck": "6.0.0",
+    "@nexload-sdk/healthcheck-bun": "4.0.0",
+    "@repo/contracts": "workspace:*",
+    "@repo/observability": "workspace:*",
+    "@t3-oss/env-core": "^0.13.11",
+    "ts-pattern": "5.9.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@nexload-sdk/eslint-config": "10.0.0",
+    "@nexload-sdk/typescript-config": "6.0.0",
+    "@types/bun": "^1.4.5",
+    "@types/node": "^25.9.12",
+    "eslint": "^10.17.0",
+    "typescript": "^6.0.3"
+  }
+}

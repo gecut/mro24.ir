@@ -4,8 +4,6 @@ export type { AnalyticsSettings } from "./_analytics-settings.util";
 export { clientEnv } from "./_env.constants.client";
 export {
   AccountGateContext,
-  accountGateFallbackHref,
-  type AccountGateReason,
   type AccountGateRequest,
   type OpenAccountGate,
   useAccountGate,
@@ -17,11 +15,10 @@ export { browserApi, readableApiError } from "./api.adapter.client";
 export { logBrowserError, logBrowserFailure } from "./browser-log.service.client";
 export { type CardPrices, type PricedCard, useCardPrices } from "./card-prices.hook.client";
 export { fetchCurrentUser } from "./current-user.service.client";
-export { useLazyPart } from "./lazy-part.hook.client";
 export { onPageShown } from "./page-shown.util";
-export { usePagedList } from "./paged-list.hook.client";
 export { usePassedMoment } from "./passed-moment.hook.client";
-export { type SessionChange, useSessionChange } from "./session-change.hook.client";
+export { listenForSessionChanges, type SessionChange, useSessionChange } from "./session-change.hook.client";
+export { checkSession, type SessionCheck } from "./session-check.service.client";
 export { isSignedOutError } from "./signed-out-error.util";
 export { onOtherTab, tellOtherTabs } from "./tabs.service";
 export { useVisitEvent } from "./visit-event.hook.client";

@@ -8,12 +8,6 @@ import { withTransaction } from "@nexload-sdk/payload-hooks";
 
 type InquiryHandlers = CMSOperationHandlers<typeof cmsOperations>["inquiries"];
 
-function optionalValue(value: string | undefined): string | null {
-  const normalized = value?.trim();
-
-  return normalized ? normalized : null;
-}
-
 /** Creates the inquiry and its `inquiry.submitted` outbox row in one transaction. */
 async function submitInquiry(
   req: PayloadRequest,
@@ -50,29 +44,10 @@ async function submitInquiry(
 export const inquiryHandlers: InquiryHandlers = {
   async submitContact({ input, req, }) {
     return submitInquiry(req, {
-      email: optionalValue(input.email),
       fullName: input.fullName,
-      kind: "contact",
       message: input.message,
       phone: input.phone,
       status: "new",
-      subject: input.subject,
-    });
-  },
-
-  async submitSupplierApplication({ input, req, }) {
-    return submitInquiry(req, {
-      businessName: input.businessName,
-      city: input.city,
-      email: optionalValue(input.email),
-      fullName: input.fullName,
-      kind: "supplier",
-      message: input.message,
-      monthlyCapacity: optionalValue(input.monthlyCapacity),
-      phone: input.phone,
-      productCategories: input.productCategories,
-      status: "new",
-      website: optionalValue(input.website),
     });
   },
 };

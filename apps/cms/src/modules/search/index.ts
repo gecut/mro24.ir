@@ -1,4 +1,4 @@
-export { mergeSearchHooks, productRelationSearchHooks, productSearchHooks, taxonomySearchHooks } from "./catalog-sync.service";
+export { mergeSearchHooks, productRelationSearchHooks, productSearchHooks, SKIP_SEARCH_SYNC, taxonomySearchHooks } from "./catalog-sync.service";
 export { enqueueCatalogSearchRebuild, enqueueProductSearchSync, enqueueProductSearchSyncs } from "./enqueue.service";
 export { createMeilisearchProductIndex } from "./meilisearch-product-index.adapter";
 export { type ProductSearchDocument, toProductSearchDocument } from "./product-document.mapper";

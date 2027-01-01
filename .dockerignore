@@ -37,3 +37,8 @@ graphify-out
 logs
 .DS_Store
 *.pem
+
+# The archived demo is a visual reference only.
+
+# What scripts/stack writes.
+.stack

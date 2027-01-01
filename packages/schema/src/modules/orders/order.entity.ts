@@ -80,6 +80,7 @@ export const orderCustomerActions = ["cancel", "pay", "request-return", "submit-
 
 export const orderBounds = {
   cancellationReason: { maxLength: 500, },
+  customerNote: { maxLength: 500, },
   trackingCode: { minLength: 3, maxLength: 64, pattern: /^[A-Za-z0-9-]+$/u, },
 } as const;
 
@@ -122,6 +123,13 @@ export const orderEntity = defineEntity({
       maxLength: orderBounds.cancellationReason.maxLength,
       nullable: true,
       payload: { label: "دلیل لغو", },
+      trim: true,
+    }),
+    // What the customer wrote at the checkout for the courier.
+    customerNote: field.textarea({
+      maxLength: orderBounds.customerNote.maxLength,
+      nullable: true,
+      payload: { label: "یادداشت مشتری برای پیک", },
       trim: true,
     }),
     sourceCart: field.relationship({
@@ -183,8 +191,18 @@ export const orderEntity = defineEntity({
     customerSnapshot: field.group({ fields: customerSnapshotFields, payload: { label: "خریدار", }, required: true, }),
     shippingAddressSnapshot: field.group({
       fields: addressSnapshotFields,
-      payload: { label: "نشانی تحویل", },
-      required: true,
+      nullable: true,
+      payload: {
+        label: "نشانی تحویل",
+        // A pickup has none. The condition works as the one of `taxSnapshot`: nullable columns, no required checks.
+        admin: { condition: (_data, siblingData) => typeof siblingData.shippingAddressSnapshot?.recipientPhone === "string", },
+        typescriptSchema: [({ jsonSchema, }) => ({
+          oneOf: [
+            { ...jsonSchema, properties: { ...jsonSchema.properties, recipientPhone: { type: ["string", "null"], }, }, },
+            { type: "null", }
+          ],
+        })],
+      },
     }),
     shippingMethodSnapshot: field.group({
       fields: shippingMethodSnapshotFields,

@@ -74,7 +74,6 @@ export interface Config {
     products: Product;
     'product-categories': ProductCategory;
     'product-media': ProductMedia;
-    'product-tags': ProductTag;
     addresses: Address;
     carts: Cart;
     'cart-items': CartItem;
@@ -92,15 +91,15 @@ export interface Config {
     reviews: Review;
     inquiries: Inquiry;
     'outbox-events': OutboxEvent;
+    exports: Export;
     media: Media;
     categories: Category;
     brands: Brand;
     'product-variants': ProductVariant;
-    tags: Tag;
     discounts: Discount;
+    imports: Import;
     'article-categories': ArticleCategory;
     articles: Article;
-    pages: Page;
     faqs: Faq;
     'order-refunds': OrderRefund;
     'payment-settlements': PaymentSettlement;
@@ -112,7 +111,6 @@ export interface Config {
     'payment-methods': PaymentMethod;
     staff: Staff;
     'service-accounts': ServiceAccount;
-    notifications: Notification;
     'sms-messages': SmsMessage;
     'payment-verifications': PaymentVerification;
     'payment-tasks': PaymentTask;
@@ -133,7 +131,6 @@ export interface Config {
     };
     products: {
       categories: 'product-categories';
-      tags: 'product-tags';
       variants: 'product-variants';
       media: 'product-media';
     };
@@ -166,7 +163,6 @@ export interface Config {
     products: ProductsSelect<false> | ProductsSelect<true>;
     'product-categories': ProductCategoriesSelect<false> | ProductCategoriesSelect<true>;
     'product-media': ProductMediaSelect<false> | ProductMediaSelect<true>;
-    'product-tags': ProductTagsSelect<false> | ProductTagsSelect<true>;
     addresses: AddressesSelect<false> | AddressesSelect<true>;
     carts: CartsSelect<false> | CartsSelect<true>;
     'cart-items': CartItemsSelect<false> | CartItemsSelect<true>;
@@ -184,15 +180,15 @@ export interface Config {
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
     'outbox-events': OutboxEventsSelect<false> | OutboxEventsSelect<true>;
+    exports: ExportsSelect<false> | ExportsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     brands: BrandsSelect<false> | BrandsSelect<true>;
     'product-variants': ProductVariantsSelect<false> | ProductVariantsSelect<true>;
-    tags: TagsSelect<false> | TagsSelect<true>;
     discounts: DiscountsSelect<false> | DiscountsSelect<true>;
+    imports: ImportsSelect<false> | ImportsSelect<true>;
     'article-categories': ArticleCategoriesSelect<false> | ArticleCategoriesSelect<true>;
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
-    pages: PagesSelect<false> | PagesSelect<true>;
     faqs: FaqsSelect<false> | FaqsSelect<true>;
     'order-refunds': OrderRefundsSelect<false> | OrderRefundsSelect<true>;
     'payment-settlements': PaymentSettlementsSelect<false> | PaymentSettlementsSelect<true>;
@@ -204,7 +200,6 @@ export interface Config {
     'payment-methods': PaymentMethodsSelect<false> | PaymentMethodsSelect<true>;
     staff: StaffSelect<false> | StaffSelect<true>;
     'service-accounts': ServiceAccountsSelect<false> | ServiceAccountsSelect<true>;
-    notifications: NotificationsSelect<false> | NotificationsSelect<true>;
     'sms-messages': SmsMessagesSelect<false> | SmsMessagesSelect<true>;
     'payment-verifications': PaymentVerificationsSelect<false> | PaymentVerificationsSelect<true>;
     'payment-tasks': PaymentTasksSelect<false> | PaymentTasksSelect<true>;
@@ -221,8 +216,7 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'home-page': HomePage;
-    navigation: Navigation;
-    'contact-channels': ContactChannel;
+    'contact-info': ContactInfo;
     'store-settings': StoreSetting;
     'commerce-policy': CommercePolicy;
     'sms-settings': SmsSetting;
@@ -231,8 +225,7 @@ export interface Config {
   };
   globalsSelect: {
     'home-page': HomePageSelect<false> | HomePageSelect<true>;
-    navigation: NavigationSelect<false> | NavigationSelect<true>;
-    'contact-channels': ContactChannelsSelect<false> | ContactChannelsSelect<true>;
+    'contact-info': ContactInfoSelect<false> | ContactInfoSelect<true>;
     'store-settings': StoreSettingsSelect<false> | StoreSettingsSelect<true>;
     'commerce-policy': CommercePolicySelect<false> | CommercePolicySelect<true>;
     'sms-settings': SmsSettingsSelect<false> | SmsSettingsSelect<true>;
@@ -326,6 +319,7 @@ export interface Customer {
    * مشتری با این شماره وارد سایت می‌شود و پیامک می‌گیرد.
    */
   phone: string;
+  email?: string | null;
   addresses?: {
     docs?: (number | Address)[];
     hasNextPage?: boolean;
@@ -373,22 +367,18 @@ export interface Address {
    * مثلاً خانه یا محل کار.
    */
   label?: string | null;
-  recipientFirstName: string;
-  recipientLastName: string;
-  /**
-   * با ۰۹ بنویسید. بعد از ذخیره با ‎+98 نمایش داده می‌شود.
-   */
-  recipientPhone: string;
-  province: string;
   city: string;
+  addressLine: string;
+  isDefault?: boolean | null;
+  province?: string | null;
   /**
    * ۱۰ رقم، بدون خط تیره.
    */
-  postalCode: string;
-  addressLine: string;
-  plaque: string;
+  postalCode?: string | null;
+  plaque?: string | null;
   unit?: string | null;
-  isDefault?: boolean | null;
+  lat?: number | null;
+  lng?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -412,17 +402,20 @@ export interface Order {
   shippingAmount: number;
   taxAmount: number;
   finalAmount: number;
-  shippingAddressSnapshot: {
+  shippingAddressSnapshot?: {
     recipientFirstName: string;
     recipientLastName: string;
-    recipientPhone: string;
-    postalCode: string;
-    province: string;
+    recipientPhone: string | null;
+    postalCode?: string | null;
+    province?: string | null;
     city: string;
     addressLine: string;
-    plaque: string;
+    plaque?: string | null;
     unit?: string | null;
-  };
+    lat?: number | null;
+    lng?: number | null;
+  } | null;
+  customerNote?: string | null;
   shippingMethodSnapshot: {
     title: string;
     price: number;
@@ -521,7 +514,6 @@ export interface Product {
    * فقط محصول «منتشرشده» در سایت دیده می‌شود. برای انتشار، حداقل یک مدل فعال و یک دسته‌بندی لازم است.
    */
   status?: ('draft' | 'published' | 'retired') | null;
-  reviewCount: number;
   /**
    * مشتری همین نام را در سایت می‌بیند.
    */
@@ -557,14 +549,6 @@ export interface Product {
     totalDocs?: number;
   };
   /**
-   * برچسب‌ها به مشتری کمک می‌کنند محصول را راحت‌تر پیدا کند.
-   */
-  tags?: {
-    docs?: (number | ProductTag)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  /**
    * برای هر رنگ یا سایز یک مدل بسازید و قیمت و موجودی آن را وارد کنید. محصول بدون مدل فروخته نمی‌شود.
    */
   variants?: {
@@ -592,10 +576,19 @@ export interface Product {
    * حداکثر ۱۷۰ حرف. اگر خالی بماند، متن آماده محصولات نوشته می‌شود.
    */
   seoDescription?: string | null;
-  ratingSum: number;
+  /**
+   * از فایل انبار آمده است و این‌جا عوض نمی‌شود. مشتری آن را نمی‌بیند.
+   */
+  source?: {
+    name?: string | null;
+    group?: string | null;
+    unit?: string | null;
+    importedAt?: string | null;
+  };
   slugLock?: boolean | null;
   searchKey?: string | null;
   salesScore: number;
+  popularityScore: number;
   updatedAt: string;
   createdAt: string;
 }
@@ -742,40 +735,6 @@ export interface Category {
   createdAt: string;
 }
 /**
- * برچسب‌های این محصول.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "product-tags".
- */
-export interface ProductTag {
-  id: number;
-  product: number | Product;
-  tag: number | Tag;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * برچسب‌هایی مثل فصل و جنس که به مشتری کمک می‌کنند محصول را راحت‌تر پیدا کند.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "tags".
- */
-export interface Tag {
-  id: number;
-  title: string;
-  /**
-   * برچسب «سبک» در فیلتر فروشگاه با نام «مدل» دیده می‌شود.
-   */
-  group: 'season' | 'material' | 'style' | 'customization' | 'audience' | 'promo' | 'other';
-  /**
-   * با تغییر لینک، لینک قبلی کار نمی‌کند.
-   */
-  slug: string;
-  slugLock?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
  * قیمت و موجودی هر مدل. برای تغییر قیمت یا موجودی، مدل را باز کنید.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -796,6 +755,10 @@ export interface ProductVariant {
    * کدی که این مدل را در انبار با آن می‌شناسید. کد هر مدل باید با بقیه فرق داشته باشد.
    */
   sku: string;
+  /**
+   * عدد زیر خط‌های بارکد. بعد از هر بارکد Enter بزنید. مشتری آن را نمی‌بیند.
+   */
+  barcodes?: string[] | null;
   /**
    * قیمتی که مشتری برای یک عدد می‌پردازد.
    */
@@ -1227,7 +1190,7 @@ export interface OrderEvent {
   createdAt: string;
 }
 /**
- * نظر مشتریان درباره محصولات. فقط نظرهای «تأییدشده» در سایت دیده می‌شوند.
+ * نظر مشتریان درباره سفارش‌ها و فروشگاه. نظر «تأییدشده» سفارش در صفحه کالاهای همان سفارش دیده می‌شود. برای صفحه اصلی، «نمایش در صفحه اصلی» را هم روشن کنید.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "reviews".
@@ -1238,10 +1201,6 @@ export interface Review {
   /**
    * متن مشتری است؛ آن را تغییر ندهید.
    */
-  title?: string | null;
-  /**
-   * متن مشتری است؛ آن را تغییر ندهید.
-   */
   body: string;
   /**
    * با دکمه «تأیید نظر» یا «رد نظر» عوض می‌شود.
@@ -1249,10 +1208,18 @@ export interface Review {
   status?: ('pending' | 'approved' | 'rejected') | null;
   moderatedBy?: (number | null) | Staff;
   moderatedAt?: string | null;
-  customer: number | Customer;
-  product: number | Product;
-  orderItem?: (number | null) | OrderItem;
-  verifiedPurchase?: boolean | null;
+  /**
+   * فقط نظر تأییدشده در بخش «نظرات مشتریان» صفحه اصلی دیده می‌شود.
+   */
+  showOnHome?: boolean | null;
+  /**
+   * همین نام در سایت دیده می‌شود.
+   */
+  authorName: string;
+  city?: string | null;
+  customer?: (number | null) | Customer;
+  order?: (number | null) | Order;
+  source: 'order' | 'site';
   createdAt: string;
   updatedAt: string;
 }
@@ -1478,14 +1445,13 @@ export interface ReturnPhoto {
   focalY?: number | null;
 }
 /**
- * پیام‌هایی که از فرم تماس یا فرم همکاری سایت رسیده است. بعد از جواب دادن، وضعیت را «رسیدگی‌شده» کنید.
+ * پیام‌هایی که از فرم تماس سایت رسیده است. بعد از جواب دادن، وضعیت را «رسیدگی‌شده» کنید.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "inquiries".
  */
 export interface Inquiry {
   id: number;
-  subject?: string | null;
   /**
    * متن مشتری است؛ آن را تغییر ندهید.
    */
@@ -1493,17 +1459,10 @@ export interface Inquiry {
   createdAt: string;
   fullName: string;
   phone: string;
-  email?: string | null;
   /**
    * بعد از جواب دادن، «رسیدگی‌شده» را انتخاب کنید.
    */
   status: 'new' | 'in-review' | 'resolved' | 'rejected';
-  kind: 'contact' | 'supplier';
-  businessName?: string | null;
-  city?: string | null;
-  productCategories?: string | null;
-  monthlyCapacity?: string | null;
-  website?: string | null;
   updatedAt: string;
 }
 /**
@@ -1535,6 +1494,60 @@ export interface OutboxEvent {
   createdAt: string;
 }
 /**
+ * فایل‌های خروجی اینجا نگه داشته نمی‌شوند.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exports".
+ */
+export interface Export {
+  id: number;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * فایل‌هایی که وارد شده‌اند، با مقدار قبل و بعد هر خانه.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "imports".
+ */
+export interface Import {
+  id: number;
+  collectionSlug: 'brands' | 'categories' | 'product-variants' | 'products';
+  importedBy?: string | null;
+  updatedCount?: number | null;
+  createdCount?: number | null;
+  changes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  confirmation?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
  * دسته‌بندی مقاله‌ها. اگر یکی غیرفعال شود، مقاله‌های آن در سایت دیده نمی‌شوند.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1564,6 +1577,10 @@ export interface ArticleCategory {
  */
 export interface Article {
   id: number;
+  /**
+   * در فهرست مقاله‌ها و صفحه اصلی، اول از همه دیده می‌شود.
+   */
+  featured?: boolean | null;
   category: number | ArticleCategory;
   author?: (number | null) | Staff;
   /**
@@ -1593,6 +1610,10 @@ export interface Article {
     [k: string]: unknown;
   };
   /**
+   * بعد از هر کلمه Enter بزنید. پایین مقاله با # دیده می‌شود.
+   */
+  hashtags?: string[] | null;
+  /**
    * تا اولین انتشار از عنوان ساخته می‌شود و بعد ثابت می‌ماند. با تغییر لینک، لینک قبلی کار نمی‌کند.
    */
   slug: string;
@@ -1604,48 +1625,6 @@ export interface Article {
    * یک یا دو جمله؛ حداکثر ۱۷۰ حرف.
    */
   seoDescription?: string | null;
-  slugLock?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * صفحه‌های ثابت سایت، مثل «درباره ما». تا وقتی صفحه را منتشر نکنید، مشتری آن را نمی‌بیند.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pages".
- */
-export interface Page {
-  id: number;
-  title: string;
-  content?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * با تغییر لینک، لینک قبلی کار نمی‌کند.
-   */
-  slug: string;
-  /**
-   * حداکثر ۷۰ حرف.
-   */
-  seoTitle?: string | null;
-  /**
-   * یک یا دو جمله؛ حداکثر ۱۷۰ حرف.
-   */
-  seoDescription?: string | null;
-  publishedAt?: string | null;
   slugLock?: boolean | null;
   updatedAt: string;
   createdAt: string;
@@ -1680,7 +1659,6 @@ export interface Faq {
     };
     [k: string]: unknown;
   } | null;
-  category: 'general' | 'shipping' | 'orders' | 'pricing';
   updatedAt: string;
   createdAt: string;
 }
@@ -1745,7 +1723,7 @@ export interface PaymentRefund {
   createdAt: string;
 }
 /**
- * روش‌هایی که مشتری برای ارسال سفارش انتخاب می‌کند، با هزینه و استان‌های هر کدام.
+ * روش‌هایی که مشتری برای ارسال سفارش انتخاب می‌کند، با هزینه و محدوده هر کدام.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "shipping-methods".
@@ -1765,17 +1743,17 @@ export interface ShippingMethod {
    */
   title: string;
   /**
-   * یک نام کوتاه انگلیسی و غیرتکراری؛ مثلاً post.
+   * یک نام کوتاه انگلیسی و غیرتکراری؛ مثلاً courier.
    */
   code: string;
-  provider: 'post' | 'tipax' | 'courier' | 'freight' | 'pickup' | 'other';
+  provider: 'courier' | 'pickup';
   description?: string | null;
   /**
    * همان‌طور که مشتری می‌بیند بنویسید؛ مثلاً «۲ تا ۴ روز کاری».
    */
   deliveryEstimate: string;
   /**
-   * مبلغی که مشتری برای ارسال می‌پردازد.
+   * مبلغی که مشتری برای ارسال می‌پردازد. اگر پیک حلقه داشته باشد، هزینه حلقه جای آن را می‌گیرد.
    */
   price: number;
   /**
@@ -1787,43 +1765,32 @@ export interface ShippingMethod {
    */
   paymentMode: 'prepaid' | 'pay-on-delivery';
   /**
-   * خالی یعنی همه استان‌ها.
+   * عرض و طول جغرافیایی فروشگاه را بنویسید و برای هر حلقه، شعاع و هزینه‌ی ارسال را. مشتری هزینه‌ی حلقه‌ای را می‌پردازد که نقطه‌ی نشانی‌اش داخل آن است.
    */
-  provinces?:
-    | (
-        | 'tehran'
-        | 'alborz'
-        | 'isfahan'
-        | 'fars'
-        | 'khorasan-razavi'
-        | 'east-azerbaijan'
-        | 'west-azerbaijan'
-        | 'ardabil'
-        | 'gilan'
-        | 'mazandaran'
-        | 'golestan'
-        | 'qazvin'
-        | 'zanjan'
-        | 'qom'
-        | 'markazi'
-        | 'hamadan'
-        | 'kurdistan'
-        | 'kermanshah'
-        | 'ilam'
-        | 'lorestan'
-        | 'khuzestan'
-        | 'chaharmahal-bakhtiari'
-        | 'kohgiluyeh-boyer-ahmad'
-        | 'bushehr'
-        | 'hormozgan'
-        | 'kerman'
-        | 'yazd'
-        | 'semnan'
-        | 'south-khorasan'
-        | 'north-khorasan'
-        | 'sistan-baluchestan'
-      )[]
-    | null;
+  courierZones?: {
+    originLat?: number | null;
+    originLng?: number | null;
+    /**
+     * از کوچک‌ترین شعاع شروع کنید. نقطه در کوچک‌ترین حلقه‌ای که آن را می‌پوشاند قیمت می‌خورد.
+     */
+    rings?:
+      | {
+          /**
+           * فاصله از فروشگاه تا لبه‌ی این حلقه.
+           */
+          radiusKm: number;
+          /**
+           * هزینه‌ی ارسال برای نشانی‌های داخل این حلقه.
+           */
+          feeAmount: number;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * بعد از نام هر شهر Enter بزنید. تا وقتی حلقه‌ای نساخته‌اید، پیک فقط به این شهرها می‌رود.
+   */
+  cities?: string[] | null;
   /**
    * برای سفارش‌های کمتر از این مبلغ، این روش نمایش داده نمی‌شود.
    */
@@ -1897,46 +1864,6 @@ export interface ServiceAccount {
   apiKeyIndex?: string | null;
   hasAPIKey?: boolean | null;
   collection: 'service-accounts';
-}
-/**
- * پیام‌هایی که مشتری در حساب خود می‌بیند. خودکار ساخته می‌شوند و کاری لازم ندارند.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "notifications".
- */
-export interface Notification {
-  id: number;
-  type:
-    | 'order-placed'
-    | 'payment-confirmed'
-    | 'order-processing'
-    | 'order-shipped'
-    | 'order-delivered'
-    | 'order-cancelled'
-    | 'order-expired'
-    | 'payment-not-accepted'
-    | 'refund-issued'
-    | 'return-approved'
-    | 'return-rejected';
-  readAt?: string | null;
-  createdAt: string;
-  title: string;
-  body: string;
-  customer: number | Customer;
-  order?: (number | null) | Order;
-  actionUrl?: string | null;
-  routeKey?: 'order-detail' | null;
-  eventKey: string;
-  metadata:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  updatedAt: string;
 }
 /**
  * پیامک‌هایی که برای مشتریان و مدیران فرستاده شده و نتیجه هر کدام.
@@ -2272,10 +2199,6 @@ export interface PayloadLockedDocument {
         value: number | ProductMedia;
       } | null)
     | ({
-        relationTo: 'product-tags';
-        value: number | ProductTag;
-      } | null)
-    | ({
         relationTo: 'addresses';
         value: number | Address;
       } | null)
@@ -2360,10 +2283,6 @@ export interface PayloadLockedDocument {
         value: number | ProductVariant;
       } | null)
     | ({
-        relationTo: 'tags';
-        value: number | Tag;
-      } | null)
-    | ({
         relationTo: 'discounts';
         value: number | Discount;
       } | null)
@@ -2374,10 +2293,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'articles';
         value: number | Article;
-      } | null)
-    | ({
-        relationTo: 'pages';
-        value: number | Page;
       } | null)
     | ({
         relationTo: 'faqs';
@@ -2410,10 +2325,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'service-accounts';
         value: number | ServiceAccount;
-      } | null)
-    | ({
-        relationTo: 'notifications';
-        value: number | Notification;
       } | null);
   globalSlug?: string | null;
   user:
@@ -2477,6 +2388,7 @@ export interface CustomersSelect<T extends boolean = true> {
   firstName?: T;
   lastName?: T;
   phone?: T;
+  email?: T;
   addresses?: T;
   orders?: T;
   reviews?: T;
@@ -2513,21 +2425,27 @@ export interface AuthChallengesSelect<T extends boolean = true> {
  */
 export interface ProductsSelect<T extends boolean = true> {
   status?: T;
-  reviewCount?: T;
   title?: T;
   brand?: T;
   description?: T;
   categories?: T;
-  tags?: T;
   variants?: T;
   media?: T;
   slug?: T;
   seoTitle?: T;
   seoDescription?: T;
-  ratingSum?: T;
+  source?:
+    | T
+    | {
+        name?: T;
+        group?: T;
+        unit?: T;
+        importedAt?: T;
+      };
   slugLock?: T;
   searchKey?: T;
   salesScore?: T;
+  popularityScore?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2556,31 +2474,20 @@ export interface ProductMediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "product-tags_select".
- */
-export interface ProductTagsSelect<T extends boolean = true> {
-  product?: T;
-  tag?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "addresses_select".
  */
 export interface AddressesSelect<T extends boolean = true> {
   customer?: T;
   label?: T;
-  recipientFirstName?: T;
-  recipientLastName?: T;
-  recipientPhone?: T;
-  province?: T;
   city?: T;
-  postalCode?: T;
   addressLine?: T;
+  isDefault?: T;
+  province?: T;
+  postalCode?: T;
   plaque?: T;
   unit?: T;
-  isDefault?: T;
+  lat?: T;
+  lng?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2688,7 +2595,10 @@ export interface OrdersSelect<T extends boolean = true> {
         addressLine?: T;
         plaque?: T;
         unit?: T;
+        lat?: T;
+        lng?: T;
       };
+  customerNote?: T;
   shippingMethodSnapshot?:
     | T
     | {
@@ -2843,15 +2753,16 @@ export interface ReturnPhotosSelect<T extends boolean = true> {
  */
 export interface ReviewsSelect<T extends boolean = true> {
   rating?: T;
-  title?: T;
   body?: T;
   status?: T;
   moderatedBy?: T;
   moderatedAt?: T;
+  showOnHome?: T;
+  authorName?: T;
+  city?: T;
   customer?: T;
-  product?: T;
-  orderItem?: T;
-  verifiedPurchase?: T;
+  order?: T;
+  source?: T;
   createdAt?: T;
   updatedAt?: T;
 }
@@ -2860,19 +2771,11 @@ export interface ReviewsSelect<T extends boolean = true> {
  * via the `definition` "inquiries_select".
  */
 export interface InquiriesSelect<T extends boolean = true> {
-  subject?: T;
   message?: T;
   createdAt?: T;
   fullName?: T;
   phone?: T;
-  email?: T;
   status?: T;
-  kind?: T;
-  businessName?: T;
-  city?: T;
-  productCategories?: T;
-  monthlyCapacity?: T;
-  website?: T;
   updatedAt?: T;
 }
 /**
@@ -2893,6 +2796,23 @@ export interface OutboxEventsSelect<T extends boolean = true> {
   lastError?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exports_select".
+ */
+export interface ExportsSelect<T extends boolean = true> {
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2989,6 +2909,7 @@ export interface ProductVariantsSelect<T extends boolean = true> {
   product?: T;
   title?: T;
   sku?: T;
+  barcodes?: T;
   price?: T;
   stockQuantity?: T;
   salePrice?: T;
@@ -3002,18 +2923,6 @@ export interface ProductVariantsSelect<T extends boolean = true> {
         id?: T;
       };
   saleLive?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "tags_select".
- */
-export interface TagsSelect<T extends boolean = true> {
-  title?: T;
-  group?: T;
-  slug?: T;
-  slugLock?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3041,6 +2950,29 @@ export interface DiscountsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "imports_select".
+ */
+export interface ImportsSelect<T extends boolean = true> {
+  collectionSlug?: T;
+  importedBy?: T;
+  updatedCount?: T;
+  createdCount?: T;
+  changes?: T;
+  confirmation?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "article-categories_select".
  */
 export interface ArticleCategoriesSelect<T extends boolean = true> {
@@ -3057,6 +2989,7 @@ export interface ArticleCategoriesSelect<T extends boolean = true> {
  * via the `definition` "articles_select".
  */
 export interface ArticlesSelect<T extends boolean = true> {
+  featured?: T;
   category?: T;
   author?: T;
   publishedAt?: T;
@@ -3065,25 +2998,10 @@ export interface ArticlesSelect<T extends boolean = true> {
   excerpt?: T;
   featuredImage?: T;
   content?: T;
+  hashtags?: T;
   slug?: T;
   seoTitle?: T;
   seoDescription?: T;
-  slugLock?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pages_select".
- */
-export interface PagesSelect<T extends boolean = true> {
-  title?: T;
-  content?: T;
-  slug?: T;
-  seoTitle?: T;
-  seoDescription?: T;
-  publishedAt?: T;
   slugLock?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -3098,7 +3016,6 @@ export interface FaqsSelect<T extends boolean = true> {
   sortOrder?: T;
   question?: T;
   answer?: T;
-  category?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3308,7 +3225,20 @@ export interface ShippingMethodsSelect<T extends boolean = true> {
   price?: T;
   freeAbove?: T;
   paymentMode?: T;
-  provinces?: T;
+  courierZones?:
+    | T
+    | {
+        originLat?: T;
+        originLng?: T;
+        rings?:
+          | T
+          | {
+              radiusKm?: T;
+              feeAmount?: T;
+              id?: T;
+            };
+      };
+  cities?: T;
   minimumOrderAmount?: T;
   maximumOrderAmount?: T;
   minimumItemCount?: T;
@@ -3415,24 +3345,6 @@ export interface ServiceAccountsSelect<T extends boolean = true> {
   apiKey?: T;
   apiKeyIndex?: T;
   hasAPIKey?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "notifications_select".
- */
-export interface NotificationsSelect<T extends boolean = true> {
-  type?: T;
-  readAt?: T;
-  createdAt?: T;
-  title?: T;
-  body?: T;
-  customer?: T;
-  order?: T;
-  actionUrl?: T;
-  routeKey?: T;
-  eventKey?: T;
-  metadata?: T;
-  updatedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3591,95 +3503,62 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
- * ترتیب، شکل و نمایش بخش‌های صفحه اصلی و تصویر بنر را این‌جا عوض کنید. دکمه چشم، پیش‌نمایش را کنار فرم باز می‌کند. مشتری تغییرها را بعد از «انتشار» می‌بیند.
+ * بنرهای بالای صفحه اصلی و جمله نوار رنگی. دکمه چشم، پیش‌نمایش را کنار فرم باز می‌کند. مشتری تغییرها را بعد از «انتشار» می‌بیند.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "home-page".
  */
 export interface HomePage {
   id: number;
-  heroVariant: 'full' | 'compact';
   /**
-   * ترتیب بخش‌ها در سایت همین است. جای هر بخش را با «بالاتر» و «پایین‌تر» عوض کنید و بخشی را که لازم ندارید پنهان کنید. بخشی که هنوز مطلب کافی ندارد، در سایت دیده نمی‌شود.
+   * بنرهای بالای صفحه اصلی، به همین ترتیب. تا وقتی بنری ندارید، این بخش دیده نمی‌شود.
    */
-  sections?:
+  slides?:
     | {
-        key: 'about' | 'brands' | 'categories' | 'products' | 'banner' | 'articles' | 'faq';
-        variant: 'story' | 'marquee' | 'tiles' | 'grid' | 'band' | 'split' | 'overlay' | 'carousel' | 'hub';
-        visible: boolean;
+        /**
+         * اندازه مناسب ۱۸۹۰ در ۹۰۰ است. تصویر کوچک‌تر با همین شکل هم پذیرفته می‌شود، تا ۱۲۶۰ در ۶۰۰.
+         */
+        image: number | Media;
+        /**
+         * آنچه روی تصویر نوشته یا دیده می‌شود. کسی که تصویر را نمی‌بیند، این را می‌شنود.
+         */
+        alt: string;
+        /**
+         * با زدن روی تصویر، این صفحه باز می‌شود. مثلاً ‎/shop، یا یک لینک کامل که با ‎https://‎ شروع می‌شود. اگر خالی باشد، تصویر جایی را باز نمی‌کند.
+         */
+        link?: string | null;
         id?: string | null;
       }[]
     | null;
   /**
-   * یک تصویر افقی با اندازه ۱۹۲۰ در ۱۰۸۰ انتخاب کنید. تصویر کوچک‌تر با همین شکل هم پذیرفته می‌شود، تا ۱۲۸۰ در ۷۲۰. اگر خالی بماند، تصویر آماده سایت دیده می‌شود.
+   * یک جمله کوتاه روی نوار نارنجی وسط صفحه؛ مثلاً درباره ارسال. اگر خالی باشد، نوار دیده نمی‌شود.
    */
-  bannerImage?: (number | null) | Media;
+  bandText?: string | null;
   _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
 /**
- * لینک‌هایی که مشتری در منوی بالای سایت می‌بیند.
+ * شماره‌ها، ساعت کار و نشانی فروشگاه در پایین سایت و صفحه تماس. هر کدام خالی باشد، دیده نمی‌شود.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "navigation".
+ * via the `definition` "contact-info".
  */
-export interface Navigation {
+export interface ContactInfo {
   id: number;
-  items?:
-    | {
-        label: string;
-        newTab?: boolean | null;
-        /**
-         * مثلاً ‎/products، یا یک لینک کامل که با ‎https://‎ شروع می‌شود.
-         */
-        url: string;
-        /**
-         * عدد کوچک‌تر، زودتر دیده می‌شود.
-         */
-        sortOrder?: number | null;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
- * شماره‌ها و شبکه‌های اجتماعی فروشگاه. برای هر کدام تعیین کنید کجای سایت دیده شود.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "contact-channels".
- */
-export interface ContactChannel {
-  id: number;
-  channels?:
-    | {
-        kind:
-          | 'instagram'
-          | 'telegram'
-          | 'whatsapp'
-          | 'eitaa'
-          | 'bale'
-          | 'rubika'
-          | 'soroush'
-          | 'aparat'
-          | 'linkedin'
-          | 'youtube'
-          | 'x'
-          | 'phone'
-          | 'email';
-        /**
-         * لینک صفحه را هم می‌توانید وارد کنید.
-         */
-        handle: string;
-        placements?: ('banner' | 'fab' | 'footer' | 'contact-page')[] | null;
-        id?: string | null;
-      }[]
-    | null;
+  phone?: string | null;
+  mobile?: string | null;
+  email?: string | null;
   /**
-   * این متن بالای همه صفحه‌ها دیده می‌شود. برای برداشتن نوار، خالی بگذارید.
+   * مثلاً «همه‌روزه ۸ تا ۲۲».
    */
-  bannerText?: string | null;
+  hours?: string | null;
+  address?: string | null;
+  /**
+   * کادر سبز صفحه تماس. اگر عنوان خالی باشد، کادر دیده نمی‌شود.
+   */
+  promoTitle?: string | null;
+  promoText?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -3713,16 +3592,6 @@ export interface StoreSetting {
      * اگر روشن باشد، مالیات دوباره به مبلغ سفارش اضافه نمی‌شود.
      */
     pricesIncludeTax?: boolean | null;
-  };
-  productPage?: {
-    /**
-     * نکته‌هایی که برای همه محصولات درست است؛ هر نکته در یک خط.
-     */
-    purchaseNotes?: string | null;
-    /**
-     * هر نکته در یک خط. پایین صفحه همه محصولات دیده می‌شود.
-     */
-    careGuide?: string | null;
   };
   trust?: {
     /**
@@ -3788,11 +3657,6 @@ export interface CommercePolicy {
      */
     freeShippingThreshold?: number | null;
   };
-  reviews?: {
-    buyersOnly?: boolean | null;
-    approvalRequired?: boolean | null;
-    storeReviewsEnabled?: boolean | null;
-  };
   cart?: {
     maxQuantityPerLine?: number | null;
     cartLifetimeDays?: number | null;
@@ -3849,6 +3713,9 @@ export interface SmsSetting {
       enabled?: boolean | null;
     };
     orderShipped?: {
+      enabled?: boolean | null;
+    };
+    orderReady?: {
       enabled?: boolean | null;
     };
     orderDelivered?: {
@@ -3968,36 +3835,6 @@ export interface LegalPage {
      */
     seoDescription?: string | null;
   };
-  returns: {
-    title: string;
-    /**
-     * مشتری این تاریخ را بالای متن می‌بیند.
-     */
-    updatedOn?: string | null;
-    content?: {
-      root: {
-        type: string;
-        children: {
-          type: any;
-          version: number;
-          [k: string]: unknown;
-        }[];
-        direction: ('ltr' | 'rtl') | null;
-        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-        indent: number;
-        version: number;
-      };
-      [k: string]: unknown;
-    } | null;
-    /**
-     * حداکثر ۷۰ حرف.
-     */
-    seoTitle?: string | null;
-    /**
-     * یک یا دو جمله؛ حداکثر ۱۷۰ حرف.
-     */
-    seoDescription?: string | null;
-  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -4024,16 +3861,15 @@ export interface PayloadJobsStat {
  * via the `definition` "home-page_select".
  */
 export interface HomePageSelect<T extends boolean = true> {
-  heroVariant?: T;
-  sections?:
+  slides?:
     | T
     | {
-        key?: T;
-        variant?: T;
-        visible?: T;
+        image?: T;
+        alt?: T;
+        link?: T;
         id?: T;
       };
-  bannerImage?: T;
+  bandText?: T;
   _status?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -4041,36 +3877,16 @@ export interface HomePageSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "navigation_select".
+ * via the `definition` "contact-info_select".
  */
-export interface NavigationSelect<T extends boolean = true> {
-  items?:
-    | T
-    | {
-        label?: T;
-        newTab?: T;
-        url?: T;
-        sortOrder?: T;
-        id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "contact-channels_select".
- */
-export interface ContactChannelsSelect<T extends boolean = true> {
-  channels?:
-    | T
-    | {
-        kind?: T;
-        handle?: T;
-        placements?: T;
-        id?: T;
-      };
-  bannerText?: T;
+export interface ContactInfoSelect<T extends boolean = true> {
+  phone?: T;
+  mobile?: T;
+  email?: T;
+  hours?: T;
+  address?: T;
+  promoTitle?: T;
+  promoText?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -4089,12 +3905,6 @@ export interface StoreSettingsSelect<T extends boolean = true> {
         enabled?: T;
         rateBasisPoints?: T;
         pricesIncludeTax?: T;
-      };
-  productPage?:
-    | T
-    | {
-        purchaseNotes?: T;
-        careGuide?: T;
       };
   trust?:
     | T
@@ -4135,13 +3945,6 @@ export interface CommercePolicySelect<T extends boolean = true> {
     | T
     | {
         freeShippingThreshold?: T;
-      };
-  reviews?:
-    | T
-    | {
-        buyersOnly?: T;
-        approvalRequired?: T;
-        storeReviewsEnabled?: T;
       };
   cart?:
     | T
@@ -4196,6 +3999,11 @@ export interface SmsSettingsSelect<T extends boolean = true> {
               enabled?: T;
             };
         orderShipped?:
+          | T
+          | {
+              enabled?: T;
+            };
+        orderReady?:
           | T
           | {
               enabled?: T;
@@ -4295,15 +4103,6 @@ export interface LegalPagesSelect<T extends boolean = true> {
         seoDescription?: T;
       };
   privacy?:
-    | T
-    | {
-        title?: T;
-        updatedOn?: T;
-        content?: T;
-        seoTitle?: T;
-        seoDescription?: T;
-      };
-  returns?:
     | T
     | {
         title?: T;

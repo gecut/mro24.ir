@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 
 import { Suspense } from "react";
 
-import { getStorefrontSeoSite } from "@/modules/content/server";
 import { getSeoSite, productJsonLd, productMetadata } from "@/shared/lib/server";
 import { JsonLdScript } from "@/shared/ui/server";
 
@@ -20,7 +19,6 @@ export async function generateProductRouteMetadata({
 
   if (!product) return {};
 
-  // Metadata takes `getSeoSite` (no sameAs needed); the JSON-LD below takes `getStorefrontSeoSite` for the sameAs. Do not swap them.
   return productMetadata(product, await getSeoSite());
 }
 
@@ -33,7 +31,7 @@ export function ProductRoutePage(props: ProductRouteProps) {
           load={async ({ slug }) => {
             const product = await getProduct(slug);
 
-            return product && productJsonLd(product, await getStorefrontSeoSite());
+            return product && productJsonLd(product, await getSeoSite());
           }}
         />
       </Suspense>

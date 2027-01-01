@@ -10,19 +10,17 @@ test("a receipt encodes the recorded order unchanged, with a line at the sale pr
     address: {
       addressLine: "خیابان آزادی",
       city: "تهران",
-      fullAddress: "تهران، خیابان آزادی، پلاک ۱",
       phone: "+989121234567",
       plaque: "۱",
+      position: null,
       postalCode: "1234567890",
       province: "تهران",
       receiverName: "علی رضایی",
-      recipientFirstName: "علی",
-      recipientLastName: "رضایی",
-      recipientPhone: "+989121234567",
       unit: null,
     },
     buyer: { name: "مریم رضایی", phone: "+989121234568", },
     createdAt: "2026-12-20T08:00:00.000Z",
+    customerNote: "زنگ نزنید.",
     discountAmount: 0,
     finalAmount: 650_000,
     lines: [{
@@ -46,4 +44,6 @@ test("a receipt encodes the recorded order unchanged, with a line at the sale pr
   };
 
   assert.deepEqual(await z.encodeAsync(orderReceiptSchema, receipt), receipt);
+  // A pickup.
+  assert.equal((await z.encodeAsync(orderReceiptSchema, { ...receipt, address: null, })).address, null);
 });

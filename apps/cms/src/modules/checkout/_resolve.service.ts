@@ -1,6 +1,12 @@
 import type { PayloadRequest } from "payload";
 
-import { availableShippingMethods, resolveProvinceCode, type ShippingContext, shippingCost } from "@repo/schema/checkout/shipping-policy";
+import {
+  availableShippingMethods,
+  type CourierZones,
+  needsAddressPoint,
+  type ShippingContext,
+  shippingCost,
+} from "@repo/schema/checkout/shipping-policy";
 
 import { quoteVariantLines, StockError } from "@/modules/catalog";
 import { readCommercePolicy, readStoreSettings } from "@/modules/settings";
@@ -12,10 +18,25 @@ import type { ResolveCheckoutOptions, ResolvedCheckout, ResolvedItem, ShippingOp
 import { resolveDiscountEvaluation } from "./discount.service";
 import { computeTax } from "./tax-policy.util";
 
+/** The courier rings of a stored method, or null when it is not a courier with a shop point and at least one ring. */
+function toCourierZones(method: ShippingMethod): CourierZones | null {
+  const zones = method.courierZones;
+
+  if (!zones || zones.originLat == null || zones.originLng == null || !zones.rings?.length) return null;
+
+  return {
+    originLat: zones.originLat,
+    originLng: zones.originLng,
+    rings: zones.rings.map((ring) => ({ feeAmount: ring.feeAmount, radiusKm: ring.radiusKm })),
+  };
+}
+
 /** The checkout rule of a stored method; nullable columns read as "no limit". */
 function toShippingOption(method: ShippingMethod): ShippingOption {
   return {
     active: method.active !== false,
+    cities: method.cities ?? [],
+    courierZones: toCourierZones(method),
     freeAbove: method.freeAbove ?? null,
     id: method.id,
     maximumOrderAmount: method.maximumOrderAmount ?? null,
@@ -24,7 +45,7 @@ function toShippingOption(method: ShippingMethod): ShippingOption {
     minimumOrderAmount: method.minimumOrderAmount ?? null,
     paymentMode: method.paymentMode,
     price: method.price,
-    provinces: method.provinces ?? [],
+    provider: method.provider,
     sortOrder: method.sortOrder ?? 0,
   };
 }
@@ -104,9 +125,6 @@ export async function resolveCheckout(
   if (!cart) throw new Error("ACTIVE_CART_NOT_FOUND");
   if (address && relationId(address.customer) !== Number(customerId)) {
     throw new Error("ADDRESS_OWNER_MISMATCH");
-  }
-  if (!customer.firstName?.trim() || !customer.lastName?.trim()) {
-    throw new Error("CUSTOMER_PROFILE_INCOMPLETE");
   }
 
   const cartItems = await req.payload.find({
@@ -210,18 +228,15 @@ export async function resolveCheckout(
   const policy = await readCommercePolicy(req);
   const { discountedSubtotal, } = discount.result;
   const shippingContext: ShippingContext = {
+    city: address?.city ?? null,
     discountedSubtotal,
     globalFreeThreshold: policy.shipping.freeShippingThreshold,
+    hasAddress: address !== null,
     itemCount: items.reduce((sum, { quantity, }) => sum + quantity, 0),
-    provinceCode: address ? resolveProvinceCode(address.province) : null,
+    point: address && address.lat != null && address.lng != null ? { lat: address.lat, lng: address.lng } : null,
   };
-  // Without an address no method can be offered.
-  const shippingOptions = address
-    ? availableShippingMethods(
-      shippingMethods.docs.map(toShippingOption),
-      shippingContext,
-    )
-    : [];
+  const methods = shippingMethods.docs.map(toShippingOption);
+  const shippingOptions = availableShippingMethods(methods, shippingContext);
   const tax = computeTax({ discountedSubtotal, tax: settings.tax, });
 
   return {
@@ -231,6 +246,7 @@ export async function resolveCheckout(
     discount: discount.discount,
     discountResult: discount.result,
     items,
+    needsAddressPoint: needsAddressPoint(methods, shippingContext),
     settings,
     shippingContext,
     shippingOptions,

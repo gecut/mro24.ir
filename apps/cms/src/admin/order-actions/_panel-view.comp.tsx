@@ -23,17 +23,19 @@ import { cancelConsequence } from "./_cancel-consequence.util";
 import { OrderEvents } from "./_events.comp";
 import { type OrderMainAction, orderNextStep } from "./_next-step.util";
 import { cancelOrder, correctTrackingCode, moveOrder } from "./_operations.adapter";
-import { deedTexts, deliverySteps } from "./_order-deeds.constants";
+import { deedTexts, deliverySteps, pickupSteps } from "./_order-deeds.constants";
 import { PrintOrder } from "./_print-order.comp";
 import { RefundCard, refundPlaces, type RefundRejection } from "./_refund-card.comp";
 
 type StaffOrderView = z.output<typeof staffOrderViewSchema>;
 type StaffOrderAction = StaffOrderView["actions"][number];
 
-const mainSteps = {
-  ...deliverySteps,
-  processing: { done: "آماده‌سازی شروع شد.", label: "شروع آماده‌سازی" },
-} as const satisfies Record<OrderMainAction, { done: string; label: string }>;
+const preparing = { done: "آماده‌سازی شروع شد.", label: "شروع آماده‌سازی" } as const;
+
+const mainStepsOf = (isPickup: boolean): Record<OrderMainAction, { done: string; label: string }> => ({
+  ...(isPickup ? pickupSteps : deliverySteps),
+  processing: preparing,
+});
 
 /** The one place of the card where an action of the server stands; its refusal has the same name. */
 function placeOf(action: StaffOrderAction): "cancel" | "main" | "tracking" {
@@ -83,9 +85,11 @@ export function OrderPanelView({ blocked, busy, dismiss, isAdmin, refusal, run, 
   const openRefunds = refunds.filter(({ status }) => status === "pending");
   const [askedRefundId, setAskedRefundId] = useState<RefundRejection["refundId"]>(null);
   const rejectionBlock = usePanelBlock(dismiss, openRefunds.some(({ id }) => id === askedRefundId));
+  const mainSteps = mainStepsOf(order.isPickup);
   const step = orderNextStep({
     hasOpenRefund: openRefunds.length > 0,
     isAdmin,
+    isPickup: order.isPickup,
     status: order.status,
     trackingRequired,
   });
@@ -161,6 +165,7 @@ export function OrderPanelView({ blocked, busy, dismiss, isAdmin, refusal, run, 
         createdAt={order.createdAt}
         followUp={step.followUp}
         mainButton={mainButton}
+        note={order.customerNote}
         notice={panelNotice({
           drawnPlaces: [
             ...(cancellation.isOpen ? ["cancel"] : []),
@@ -179,7 +184,7 @@ export function OrderPanelView({ blocked, busy, dismiss, isAdmin, refusal, run, 
         )}
         receiver={order.status === "processing" ? receiver : undefined}
         sentence={step.sentence}
-        status={{ label: orderStatusLabels[order.status], tone: statusTone("orders", order.status) }}
+        status={{ label: order.isPickup && order.status === "shipped" ? "آماده تحویل" : orderStatusLabels[order.status], tone: statusTone("orders", order.status) }}
       >
         {asksCode && (
           <TrackingCodeField

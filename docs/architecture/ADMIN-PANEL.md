@@ -19,7 +19,7 @@ The readers are shop support staff without technical knowledge. When a task leav
 4. **Nothing moves under the pointer.** No scroll and no layout shift between two clicks.
 5. **Appearance work changes no stored data.** No migration, no access rule, no option value. When such work seems to need one, ask the owner. A task that is about the data itself, such as a new field or status, follows "Check the schema" in section 3.
 
-Look: flat, light only, white page, navy for actions, orange only for work that waits. A page of an order or a request says the next step in one sentence and offers one main button. A disabled button says why. A help text promises only what the code does.
+Look: flat, light only, white page, the brand green for actions, gold only for work that waits. A page of an order or a request says the next step in one sentence and offers one main button. A disabled button says why. A help text promises only what the code does.
 
 ## 2. Where each thing lives
 
@@ -42,6 +42,7 @@ Paths are relative to `apps/cms/src`.
 | Printed papers                                                         | `shared/ui/print-sheet.comp.tsx`; what stands on them beside the panel that prints them                     |
 | Sections, variants and defaults of the home page                       | `packages/schema/src/modules/content/home-sections.constants.ts`; the editor in `admin/home-page`           |
 | Customers who wait for a sold-out model                                | `admin/stock-alerts` (column and page of a model), `admin/widgets/awaited-variants.comp.tsx`                |
+| Lists as CSV files: which columns, who may have them, which come back  | `modules/data-exchange/_datasets.constants.ts`; the entries of the menu and the preview in `admin/data-exchange` |
 | The whole logo in the list of brands                                   | `admin/lists/logo-cell.comp.client.tsx`                                                                     |
 
 One plugin, `shared/lib/admin-presentation-plugin.config.ts`, applies all of it. Its order 500 is chosen: after the SDK plugins (0), so their collections exist, and before the field and audit plugins of the preset (900 and 1000).
@@ -93,7 +94,7 @@ Red when wrong: the schema check, and `apps/cms/test/panel-texts.test.ts` for a 
 
 1. Add it in the entity with its Persian name.
 2. Decide its colour in `status-tones.constants.ts`. Grey needs no line. Orange (`waiting`) means that staff can act now.
-3. For orange, or for work in progress, add a row to `queues.constants.ts`. The menu, the start page and the list links follow from that row.
+3. For gold, or for work in progress, add a row to `queues.constants.ts`. The menu, the start page and the list links follow from that row.
 4. For an order or a return request, extend the `_next-step.util.ts` of its panel.
 5. Check the schema: a new value needs a migration, a new colour or queue does not.
 
@@ -137,6 +138,14 @@ Red when wrong: `pnpm check-design-tokens`; `apps/cms/test/theme-layers.test.ts`
 
 Red when wrong: the tests of the panels (`panel.comp.test.tsx`; for returns `_panel-view.comp.test.tsx`).
 
+### Add a column or a list to the CSV files
+
+1. Add it to `modules/data-exchange/_datasets.constants.ts`. Nothing outside that file ever leaves the panel. Personal data takes `access: "admin"`.
+2. A list without `import` only goes out. One with `import` needs a `key`: a unique field that a file never changes.
+3. A new list that comes in changes the options of `imports.collectionSlug`: create a migration.
+
+Red when wrong: `_datasets.constants.test.ts`, `check.endpoint.integration.test.ts`. For staff: [DATA-EXCHANGE.md](../operations/DATA-EXCHANGE.md).
+
 ### Change a printed paper
 
 An order has two papers: «چاپ فاکتور» and «چاپ برگه بسته‌بندی».
@@ -147,15 +156,19 @@ An order has two papers: «چاپ فاکتور» and «چاپ برگه بسته�
 
 Red when wrong: `shared/ui/print-sheet.comp.test.tsx`, `admin/order-actions/_print-order.comp.test.tsx`. No test sees the paper: look at the print preview.
 
-### Change the home page editor
+### Change what the home page shows
 
-The home page is closed. Staff may order the sections, pick a ready-made variant, show or hide a section and change the banner photo. Everything else is code. Do not add a text, a colour or a free block: the owner decided this.
+The home page has the sections of the demo in a fixed order. Each content has one place in the menu group «محتوای سایت» or in the daily lists:
 
-1. Change the list in `home-sections.constants.ts`. A new section needs a Persian name, its variants and its default; the storefront has to draw it (`apps/web/src/modules/landing`).
-2. The rules stand at the fields (`modules/content/_home-page-rules.service.ts`), so a draft is refused too, with the sentence below its field.
-3. The preview shows the last saved draft at the size of a phone or a computer, on the address in `SITE_URL`.
+| Part of the site | Place in the panel |
+| --- | --- |
+| Slides at the top, sentence of the coloured band | «بنر صفحه اصلی» (`home-page`), with a draft and a preview |
+| Reviews of customers | «نظرات مشتریان» (`reviews`): the form of the home page and the reviews of orders together. Staff approve one and choose whether the home page shows it |
+| Questions | «پرسش‌های متداول» (`faqs`) |
+| Contact details and the box beside the form | «اطلاعات تماس» (`contact-info`) |
+| Terms and privacy | «قوانین و حریم خصوصی» (`legal-pages`) |
 
-Red when wrong: `home-sections.service.test.ts` in `packages/schema`, `admin/home-page/section-list.comp.test.tsx`, and the type check of the storefront.
+An empty text hides its part of the site. The demo texts stand only in the seed level `demo`. The preview shows the last saved draft at the size of a phone or a computer, on the address in `SITE_URL`.
 
 ## 4. Traps
 
@@ -181,6 +194,7 @@ What Payload itself does unexpectedly stands in the skill `payload-support-panel
 
 - Codes, links and mobiles are left to right (class `ltr-field`). A title takes its direction from its text. A date with a time is right to left, although its digits are not.
 - Numbers that staff paste from a messenger carry invisible direction marks. Search strips them.
+- Staff find a product by its name, the code or the barcode of one of its models. The list of products looks for the last two in the models, so a code never stands on the product itself. `barcodes` and `source` are fields for staff only: a new public answer must not carry them (`catalog/product.collection.integration.test.ts`).
 - `searchWords` must give the same result when it runs on its own result, because the start page and the hook of the list both run it.
 - Chromium accepts no Persian digits in a number input. The help text says so.
 
@@ -217,6 +231,7 @@ Leave these as they are, or ask the owner.
 | The transfer date of a refund must lie between the day of the order and today | A wrong date would be stored for good. For a return it starts at the day it was asked |
 | Headings outside level 2 and 3 become level 3 when an article is saved        | The editor does the same after any edit; otherwise an old article cannot be published |
 | Raw provider codes on payment and SMS records                                 | Admins only, open text of the SDK                                                     |
+| The import does not use the writer of `@payloadcms/plugin-import-export`      | In 3.97.0 it stores each row in a transaction of its own, so a wrong file would stay half written. Ours writes all rows or none |
 | A product or an article refuses the link `results`, `page` or (product) `c`   | An address of the storefront owns it, so nobody could open the page                   |
 
 ## 6. Before you say it is done

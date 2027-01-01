@@ -17,7 +17,7 @@ export const Inquiries: CollectionConfig = {
   },
   admin: {
     description:
-      "پیام‌هایی که از فرم تماس یا فرم همکاری سایت رسیده است. بعد از جواب دادن، وضعیت را «رسیدگی‌شده» کنید.",
+      "پیام‌هایی که از فرم تماس سایت رسیده است. بعد از جواب دادن، وضعیت را «رسیدگی‌شده» کنید.",
     useAsTitle: "fullName",
   },
   fields: payloadFields(inquiryEntity).all(),

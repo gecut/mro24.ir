@@ -70,3 +70,9 @@ graphify-out/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/
 
 # Storefront measurement rig (apps/web/scripts/rig)
 /apps/web/.rig
+
+# The licensed font of the shop (apps/web/src/styles/fonts/README.md)
+peyda-*.woff2
+
+# What scripts/stack writes: logs, a throw-away key pair, pictures
+.stack/

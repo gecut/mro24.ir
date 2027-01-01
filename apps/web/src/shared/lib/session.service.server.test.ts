@@ -82,7 +82,7 @@ test("forwardedCookieHeader returns null without a session or guest cookie", () 
 });
 
 test("loginRedirect encodes a local return path", () => {
-  assert.equal(loginRedirect("/profile/orders?page=2"), "/auth?return=%2Fprofile%2Forders%3Fpage%3D2");
+  assert.equal(loginRedirect("/profile?tab=orders"), "/auth?return=%2Fprofile%3Ftab%3Dorders");
 });
 
 test("loginRedirect replaces a foreign or protocol-relative return path with /", () => {
@@ -119,10 +119,12 @@ test("requireSession redirects a signed-out visitor to the login page", async ()
   await assert.rejects(requireSession("/checkout"), { location: "/auth?return=%2Fcheckout" });
 });
 
-test("requireSession redirects an incomplete profile to the completion page", async () => {
-  reset([{ name: "nexload_sid", value: "t" }], () => Promise.resolve({ ...member, requiresProfileCompletion: true }));
+test("requireSession lets a member without a name in: the checkout asks for it", async () => {
+  const nameless = { ...member, displayName: null, requiresProfileCompletion: true };
 
-  await assert.rejects(requireSession("/profile"), { location: "/auth/complete-profile?return=%2Fprofile" });
+  reset([{ name: "nexload_sid", value: "t" }], () => Promise.resolve(nameless));
+
+  assert.deepEqual(await requireSession("/profile"), nameless);
 });
 
 test("requireSession returns the signed-in user", async () => {

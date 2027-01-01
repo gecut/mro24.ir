@@ -1,5 +1,2 @@
-// Client-safe: the server loader and the client pager of a list read the same size.
-
-export const notificationsPageSize = 20;
+/** How many orders one read of the list gets. */
 export const ordersPageSize = 10;
-export const reviewsPageSize = 10;

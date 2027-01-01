@@ -1,38 +1,19 @@
-import { Button } from "@heroui/react";
-import { Bag } from "@solar-icons/react-perf/category/shopping/Linear";
+import type { ReactNode } from "react";
 
-import { EmptyState, LinkButton } from "@/shared/ui";
-
-export function CheckoutNotice({
-  actionHref,
-  actionLabel,
-  message,
-  onAction,
-  title,
-}: {
-  actionHref?: string;
-  actionLabel: string;
-  message: string | null;
-  onAction?: () => void;
+export type CheckoutNoticeProps = {
+  /** The one way on: a link or a button. */
+  children: ReactNode;
+  message: null | string;
   title: string;
-}) {
+};
+
+/** Stands in the place of the checkout when there is nothing to pay on this page. */
+export function CheckoutNotice({ children, message, title }: CheckoutNoticeProps) {
   return (
-    <EmptyState
-      action={
-        actionHref ? (
-          <LinkButton href={actionHref} size="lg">
-            {actionLabel}
-          </LinkButton>
-        ) : (
-          <Button onPress={onAction} size="lg" variant="primary">
-            {actionLabel}
-          </Button>
-        )
-      }
-      className="min-h-112"
-      description={message}
-      icon={<Bag className="size-7" />}
-      title={title}
-    />
+    <div className="flex w-full flex-col items-center justify-center gap-4 rounded-3xl bg-default/60 p-6" role="status">
+      <p className="text-base font-extrabold text-foreground">{title}</p>
+      {message === null ? null : <p className="text-xs text-muted">{message}</p>}
+      {children}
+    </div>
   );
 }

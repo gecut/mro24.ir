@@ -13,7 +13,6 @@ import { checkoutRouter } from "@/modules/checkout";
 import { contentRouter } from "@/modules/content";
 import { customerRouter } from "@/modules/customers";
 import { inquiryRouter } from "@/modules/inquiries";
-import { notificationRouter } from "@/modules/notifications";
 import { orderRouter } from "@/modules/orders";
 import { paymentRouter } from "@/modules/payments";
 import { returnRouter } from "@/modules/returns";
@@ -30,7 +29,6 @@ export const apiRouter = apiBase.router({
   content: contentRouter,
   customers: customerRouter,
   inquiries: inquiryRouter,
-  notifications: notificationRouter,
   orders: orderRouter,
   payments: paymentRouter,
   returns: returnRouter,

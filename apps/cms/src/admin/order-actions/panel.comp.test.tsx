@@ -22,9 +22,11 @@ const baseView: StaffOrderView = {
   events: [],
   order: {
     availableActions: [],
+    customerNote: null,
     createdAt: "2026-12-23T11:00:00.000Z",
     finalAmount: 1_250_000,
     id: 7,
+    isPickup: false,
     number: "NXO-00000007",
     status: "paid",
     trackingCode: null,
@@ -34,6 +36,7 @@ const baseView: StaffOrderView = {
     address: "تهران، ری، خیابان آزادی، پلاک 12",
     mobile: "+989121234567",
     name: "سارا احمدی",
+    position: null,
     postalCode: "1234567890",
   },
   refunds: [],
@@ -106,6 +109,20 @@ void test("the parcel needs the receiver, and the code only when the shipping me
   }
   assert.ok(textOf(withCode).includes("|کد رهگیری|"));
   assert.equal(withoutCode.includes("<input"), false);
+});
+
+void test("the parcel shows the note of the customer and the point on the map when there are any", () => {
+  const packing = { actions: ["shipped"] as StaffOrderView["actions"], order: inStatus("processing") };
+  const bare = draw(packing);
+  const full = draw({
+    ...packing,
+    order: { ...packing.order, customerNote: "زنگ نزنید." },
+    receiver: { ...baseView.receiver, position: { lat: 35.6997, lng: 51.338 } },
+  });
+
+  assert.equal(bare.includes("یادداشت مشتری") || bare.includes("نقشه"), false);
+  assert.ok(full.includes("زنگ نزنید."));
+  assert.match(full, /<a [^>]*query=35\.6997%2C51\.338"[^>]*rel="noreferrer"/u);
 });
 
 void test("no other status shows the receiver", () => {

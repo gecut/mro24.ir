@@ -38,7 +38,6 @@ export const commercePolicyDefaults = {
   },
   cancellation: { customerCancelUntil: "paid", reasonRequired: true, },
   shipping: { freeShippingThreshold: null, },
-  reviews: { buyersOnly: true, storeReviewsEnabled: false, approvalRequired: true, },
   inventory: { lowStockThreshold: 5, },
   cart: { maxQuantityPerLine: 1000, cartLifetimeDays: 30, },
 } as const;
@@ -132,23 +131,6 @@ export const commercePolicyEntity = defineEntity({
                 "فقط برای روش‌های ارسالی که مبلغ جداگانه ندارند. خالی یعنی این روش‌ها ارسال رایگان ندارند.",
             },
           },
-        }),
-      },
-    }),
-    reviews: field.group({
-      payload: { label: "نظرها", },
-      fields: {
-        buyersOnly: field.boolean({
-          defaultValue: defaults.reviews.buyersOnly,
-          payload: { label: "فقط خریداران نظر بنویسند", },
-        }),
-        storeReviewsEnabled: field.boolean({
-          defaultValue: defaults.reviews.storeReviewsEnabled,
-          payload: { label: "نظر درباره فروشگاه فعال است", },
-        }),
-        approvalRequired: field.boolean({
-          defaultValue: defaults.reviews.approvalRequired,
-          payload: { label: "نظرها بعد از تأیید شما نمایش داده شوند", },
         }),
       },
     }),
