@@ -21,7 +21,10 @@ function closeOnSignal (): void {
   // `on` and not `once`: without a listener a second signal would end the process at once.
   for (const signal of ["SIGINT", "SIGTERM"] as const) {
     process.on(signal, () => {
-      closing ??= import("@/modules/health").then(({ shutdownCms }) => shutdownCms(signal));
+      // Only a check right around the import keeps the module out of the edge build, where `next dev` cannot compile it.
+      if (process.env.NEXT_RUNTIME === "nodejs") {
+        closing ??= import("@/modules/health").then(({ shutdownCms }) => shutdownCms(signal));
+      }
     });
   }
 }
