@@ -102,7 +102,7 @@ The code knows Peyda already (`next.config.ts`, `_peyda-font.constants.ts`), but
 - Modify: `apps/web/src/modules/site-chrome/storefront.layout.server.tsx`
 - Test: create `apps/web/e2e/first-screen.e2e.ts`
 
-- [ ] **Step 1: Failing test**, with `phone` from `_storefront`, for `/`, `/shop`, `/blogs`, `/contact`, `/terms` and `/shop/no-such-product`, at 390×844 and 430×932:
+- [x] **Step 1: Failing test**, with `phone` from `_storefront`, for `/`, `/shop`, `/blogs`, `/contact`, `/terms` and `/shop/no-such-product`, at 390×844 and 430×932:
 
   ```ts
   const footerTop = await page.locator("footer").evaluate((footer) => footer.getBoundingClientRect().top);
@@ -111,10 +111,10 @@ The code knows Peyda already (`next.config.ts`, `_peyda-font.constants.ts`), but
   ```
 
   And once: on `/shop` after a scroll of 600 px the row with the search stays at `top: 0`.
-- [ ] **Step 2: Run it** on the rig build `testing`: `pnpm --filter web e2e first-screen`. At least one short page fails. If none does, add a shorter page before you go on.
-- [ ] **Step 3: Implement.** On `<main>`: `min-h-[calc(100lvh-9rem)] md:min-h-[calc(100lvh-4.5rem)]`. The two numbers are the height of the header on a phone (72 + 72 px) and from `md` (about 70 px); measure them once and correct them if they differ. The `mt-20` of the footer is the reserve. Say in a comment where the numbers come from.
-- [ ] **Step 4: Check.** The test is green. The empty `/cart`, which has no footer, got no scrolling of its own. `e2e/weight.e2e.ts` keeps its layout shift below 0.02.
-- [ ] **Step 5: Commit.** `fix(web): keep the footer below the first screen`
+- [x] **Step 2: Run it** on the rig build `testing`: `pnpm --filter web e2e first-screen`. At least one short page fails. If none does, add a shorter page before you go on.
+- [x] **Step 3: Implement.** On `<main>`: `min-h-[calc(100lvh-9rem)] md:min-h-[calc(100lvh-4.5rem)]`. The two numbers are the height of the header on a phone (72 + 72 px) and from `md` (about 70 px); measure them once and correct them if they differ. The `mt-20` of the footer is the reserve. Say in a comment where the numbers come from.
+- [x] **Step 4: Check.** The test is green. The empty `/cart`, which has no footer, got no scrolling of its own. `e2e/weight.e2e.ts` keeps its layout shift below 0.02.
+- [x] **Step 5: Commit.** `fix(web): keep the footer below the first screen`
 
 ---
 
