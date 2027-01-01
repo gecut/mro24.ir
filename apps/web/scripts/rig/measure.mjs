@@ -5,6 +5,7 @@
  *   priorities  the pages again on the phone, with a line that follows the priorities of HTTP/2 (`line.mjs`)
  *   deploy      the first visitor of each page, 5 s after a new container turned healthy (phone)
  *   navigation  a click on a link, for a visitor without cookies and one with a guest cart, and the calls behind it
+ *   overlays    each sheet and drawer of the phone, opened, closed and opened again: how its panel moves and the frames meanwhile
  *   load        parallel requests against the web alone: latency, throughput, memory; `visits` counts what a page view asks for ahead too
  *   shells      what the build stored for each route
  *
@@ -348,6 +349,119 @@ async function measureNavigation(browser) {
   return result;
 }
 
+/** The sheets and drawers of the phone. `before` opens what the opener stands in. */
+const overlays = {
+  product: { close: "بستن مشخصات محصول", from: "/shop", open: "main a[href='/shop/round-wall-clock']" },
+  menu: { close: "بستن منو", from: "/", open: 'button[aria-label="باز کردن منو"]' },
+  filters: { close: "بستن فیلترها", from: "/shop", open: '[data-focus-key="filters"]' },
+  "sign-in": { before: 'button[aria-label="باز کردن منو"]', close: "بستن پنجره ورود", from: "/", open: '[data-slot="sheet-content"] a:has-text("ورود / ثبت‌نام")' },
+};
+const sheetPanel = '[data-slot="sheet-content"]';
+
+/** Runs in the page before a press: follows one panel, frame by frame, from the press until it keeps its place for five frames. */
+function followPanel({ isClosing, selector }) {
+  const old = new Set(document.querySelectorAll(selector));
+  let panel = isClosing ? [...old].at(-1) : undefined;
+  // Not its box in the document: React Aria scrolls a panel in, inside a scroll container of its own.
+  const place = () => {
+    if (!panel) return null;
+    if (!panel.isConnected) return "gone";
+    const { left, top } = panel.getBoundingClientRect();
+
+    return `${Math.round(left)},${Math.round(top)}`;
+  };
+
+  window.__panel = new Promise((resolve) => {
+    let pressed;
+    let movedAt;
+    let stoodAt;
+    let at = place();
+    let last = performance.now();
+    let still = 0;
+    let longest = 0;
+    let slow = 0;
+    const look = () => {
+      const now = performance.now();
+
+      if (pressed !== undefined) {
+        longest = Math.max(longest, now - last);
+        if (now - last > 32) slow += 1;
+        panel ??= [...document.querySelectorAll(selector)].find((element) => !old.has(element));
+        const next = place();
+
+        if (at !== null && next !== at) {
+          movedAt ??= now;
+          stoodAt = now;
+          still = 0;
+        } else if (movedAt !== undefined) {
+          still += 1;
+        }
+        at = next;
+      }
+      last = now;
+      if (still >= 5) resolve({ longest, slow, start: movedAt - pressed, travel: stoodAt - movedAt });
+      else requestAnimationFrame(look);
+    };
+
+    addEventListener("pointerdown", (event) => {
+      pressed = event.timeStamp;
+    }, { capture: true, once: true });
+    requestAnimationFrame(look);
+  });
+}
+
+async function pressAndFollow(page, button, isClosing) {
+  await button.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await page.evaluate(followPanel, { isClosing, selector: sheetPanel });
+  await button.tap();
+
+  return Promise.race([page.evaluate(() => window.__panel), sleep(10_000).then(() => ({ longest: null, slow: null, start: null, travel: null }))]);
+}
+
+/** One new visitor opens a sheet, closes it and opens it again. */
+async function useOverlay(browser, overlay) {
+  const { close, page } = await visitor(browser, "phone");
+  const open = page.locator(overlay.open).filter({ visible: true }).first();
+  /** What the opener stands in, opened and standing. */
+  const reach = async () => {
+    if (!overlay.before) return;
+    await pressAndFollow(page, page.locator(overlay.before).filter({ visible: true }).first(), false);
+    await page.waitForLoadState("networkidle");
+  };
+
+  await page.goto(`${publicOrigin}${overlay.from}`, { waitUntil: "networkidle" });
+  await reach();
+  const first = await pressAndFollow(page, open, false);
+
+  // What the sheet asks for is there before it closes, so the closing and the second opening are not a race with it.
+  await page.waitForTimeout(1_000);
+  const closing = await pressAndFollow(page, page.getByRole("button", { exact: true, name: overlay.close }), true);
+
+  await page.locator(sheetPanel).first().waitFor({ state: "detached" });
+  await reach();
+  const second = await pressAndFollow(page, open, false);
+
+  await close();
+
+  return { close: closing, first, second };
+}
+
+async function measureOverlays(browser) {
+  const result = {};
+
+  for (const { from } of [...Object.values(overlays), ...Object.values(overlays)]) await fetchPlain(from);
+  await sleep(500);
+  for (const [name, overlay] of Object.entries(overlays)) {
+    const rows = [];
+
+    for (let run = 0; run < runs; run += 1) rows.push(await useOverlay(browser, overlay));
+    for (const step of ["first", "close", "second"]) result[`${name}: ${step}`] = summary(rows.map((row) => row[step]));
+  }
+
+  return result;
+}
+
 /** The memory of the web process and its children, from the kernel. */
 function webMemory() {
   const pid = webPid();
@@ -449,7 +563,7 @@ function table(title, rows) {
   for (const [name, row] of Object.entries(rows)) process.stdout.write(`| ${name} | ${columns.map((column) => show(row[column])).join(" | ")} |\n`);
 }
 
-const wanted = parts.length > 0 ? parts : ["shells", "pages", "priorities", "navigation", "load", "deploy"];
+const wanted = parts.length > 0 ? parts : ["shells", "pages", "priorities", "navigation", "overlays", "load", "deploy"];
 const out = path.join(rigRoot, "results", `${flags.out ?? buildName}.json`);
 const results = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : {};
 /** After each part, so a part that fails takes nothing of the others along. */
@@ -461,7 +575,7 @@ if (wanted.some((part) => part !== "shells")) {
   await deployWeb(buildName);
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
 
-  for (const [part, measure] of [["pages", measurePages], ["priorities", measurePriorities], ["navigation", measureNavigation], ["load", measureLoad], ["deploy", measureDeploy]]) {
+  for (const [part, measure] of [["pages", measurePages], ["priorities", measurePriorities], ["navigation", measureNavigation], ["overlays", measureOverlays], ["load", measureLoad], ["deploy", measureDeploy]]) {
     if (!wanted.includes(part)) continue;
     const startedAt = Date.now();
 

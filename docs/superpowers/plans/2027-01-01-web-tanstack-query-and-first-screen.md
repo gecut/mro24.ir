@@ -158,6 +158,24 @@ The code knows Peyda already (`next.config.ts`, `_peyda-font.constants.ts`), but
   - `travel`: ms from there until it stands
   - `longest`: the longest frame in ms, and `slow`: the number of frames over 32 ms
 - [ ] **Step 2: Run it** on the build `before`. Done when all four openers give numbers in three runs. Write the table into this file, below this step.
+
+  Build `before`, phone profile, three runs, median (lowest–highest):
+
+  | | Start ms | Travel ms | Longest frame ms | Frames over 32 ms |
+  | --- | --- | --- | --- | --- |
+  | product: first | 195 (180–253) | 495 (481–510) | 155 (154–166) | 4 (3–4) |
+  | product: close | 176 (154–176) | 216 (210–222) | 92 (82–109) | 2 |
+  | product: second | 145 (143–175) | 442 (440–446) | 117 (114–148) | 2 |
+  | menu: first | 267 (207–274) | 270 (266–282) | 197 (147–204) | 3 |
+  | menu: close | 228 (207–305) | 103 (99–104) | 129 (120–225) | 3 (3–4) |
+  | menu: second | 198 (163–208) | 276 (273–278) | 135 (125–169) | 3 |
+  | filters: first | 345 (291–446) | 478 (477–515) | 271 (211–338) | 4 (3–5) |
+  | filters: close | 178 (153–196) | 315 (312–319) | 135 (123–151) | 2 (1–2) |
+  | filters: second | 172 (160–196) | 479 (478–483) | 136 (116–143) | 2 |
+  | sign-in: first | 360 (348–528) | 473 (470–479) | 267 (267–371) | 4 |
+  | sign-in: close | 184 (179–220) | 316 (308–329) | 130 (114–158) | 2 (2–3) |
+  | sign-in: second | 290 (288–319) | 468 (467–470) | 215 (212–222) | 4 |
+
 - [ ] **Step 3: Say what it cannot prove** in the document: the rig has no graphics chip of a phone, so it shows script work and steps, not the cost of the blur.
 - [ ] **Step 4: Commit.** `test(web): measure how sheets open`
 

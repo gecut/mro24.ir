@@ -268,6 +268,7 @@ measure one part alone: `pnpm --filter web measure pages --build=after --out=try
 | `pages` | First visit of six pages on a phone and a desktop, all files sharing the line equally ("fair line") |
 | `priorities` | The same on the phone, styles before scripts |
 | `navigation` | From the click to the frame and to the content |
+| `overlays` | Each sheet and drawer of the phone: press to movement, travel, long frames. No graphics chip of a phone: script work and steps, not the cost of the blur |
 | `deploy` | The first visitor after a new container |
 | `load` | Pages per second and memory |
 | `shells` | What the build stored |
