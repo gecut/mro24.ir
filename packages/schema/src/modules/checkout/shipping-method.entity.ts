@@ -2,6 +2,7 @@ import { defineEntity, field } from "@nexload-sdk/payload-schema";
 
 import { addressBounds } from "../customers/index";
 import { canonicalMoney, cityListField, ltrTextField } from "../fields/index";
+import { courierRadiusKm } from "./courier-radius.constants";
 
 // The carriers and payment modes a method declares; the order snapshot, the contracts and the lifecycle use the same tuples.
 export const shippingProviders = ["post", "tipax", "courier", "freight", "pickup", "other"] as const;
@@ -114,7 +115,7 @@ export const shippingMethodEntity = defineEntity({
         label: "محدوده‌های پیک",
         admin: {
           condition: (_data, siblingData) => siblingData.provider === "courier",
-          description: "عرض و طول جغرافیایی فروشگاه را بنویسید و برای هر حلقه، شعاع و هزینه‌ی ارسال را. مشتری هزینه‌ی حلقه‌ای را می‌پردازد که نقطه‌ی نشانی‌اش داخل آن است.",
+          description: "جای فروشگاه را مشخص کنید و برای هر حلقه، شعاع و هزینه‌ی ارسال را. مشتری هزینه‌ی حلقه‌ای را می‌پردازد که نقطه‌ی نشانی‌اش داخل آن است.",
         },
       },
       fields: {
@@ -138,8 +139,7 @@ export const shippingMethodEntity = defineEntity({
           },
           fields: {
             radiusKm: field.number({
-              maximum: 200,
-              minimum: 0.1,
+              ...courierRadiusKm,
               payload: { label: "شعاع (کیلومتر)", admin: { description: "فاصله از فروشگاه تا لبه‌ی این حلقه.", }, },
               required: true,
             }),

@@ -17,7 +17,7 @@ What stands between this repository and the first real order, in the order of th
 - [ ] Server with Docker Engine 25 or newer, PostgreSQL 17, a domain for the shop, the API, the panel and the pictures, each with TLS.
 - [ ] Kavenegar account with credit, and **every template of [SMS.md](./SMS.md#11-templates) approved under its name**.
 - [ ] Zibal merchant, with the domain of the callback and the address of the server registered there ([PAYMENTS.md](./PAYMENTS.md#4-operator-setup)).
-- [ ] Neshan: a web key for the map (`NESHAN_WEB_KEY`, limited to the domain) and a server key for the address of a point (`NESHAN_API_KEY`). Without the web key customers write the address by hand and can set no point, so the panel refuses courier rings: the courier then goes by cities at one price. An address that was saved without a point needs one before a courier with rings serves it.
+- [ ] Neshan: a web key for the map (`NESHAN_WEB_KEY`, the same one for the storefront and the panel, limited to both domains, with access to «تایل نقشه - کیت توسعه maplibre» only) and a server key for the address of a point (`NESHAN_API_KEY`). Without the web key customers write the address by hand and can set no point, so the panel refuses courier rings: the courier then goes by cities at one price. An address that was saved without a point needs one before a courier with rings serves it.
 - [ ] The four Peyda files in the folder of the fonts before the images are built ([README](../../apps/web/src/styles/fonts/README.md)), or the decision to stay with Vazirmatn.
 
 ## 3. Environment
@@ -34,7 +34,7 @@ What stands between this repository and the first real order, in the order of th
 - [ ] Empty database, migration, `seed essential`, first admin account at once: [V2-RELEASE.md](./V2-RELEASE.md). Not `catalog`: it is sample content.
 - [ ] Service account for the API with its four scopes. Without it the cart answers with an error.
 - [ ] SMS provider, payment method, admin phones and the switches of the events in the panel. New switches start off.
-- [ ] The courier's zones on the courier method: the shop point, and the rings with each radius and flat fee (the seed leaves the courier off). Rings need `NESHAN_WEB_KEY`; the point and the rings are typed as numbers until the [map widget](../ROADMAP.md) exists. Without the key name cities and one price instead.
+- [ ] The courier's zones on the courier method: the shop point, and the rings with each radius and flat fee (the seed leaves the courier off). Rings need `NESHAN_WEB_KEY`; set the point with a click on the map of that page, add the rings and drag each one to its radius, or type the numbers. Without the key name cities and one price instead.
 - [ ] In «محتوای سایت»: slides and the sentence of the band, questions, contact details, terms and privacy. In the settings: return rules and trust badges. An empty text hides its part of the site.
 
 ## 5. Goods

@@ -7,7 +7,18 @@ export const settingsViews: Record<string, AdminView> = {
       { sidebar: ["active", "sortOrder"] },
       { fields: ["title", ["code", "provider"], "description", "deliveryEstimate"], section: "معرفی" },
       { fields: [["price", "freeAbove"], "paymentMode"], section: "هزینه" },
-      { fields: ["courierZones"], section: "محدوده‌های پیک روی نقشه" },
+      {
+        fields: [{
+          fields: [
+            { component: "@/admin/shop-map/courier-map.comp.client#CourierMap", ui: "map" },
+            "originLat",
+            "originLng",
+            "rings",
+          ],
+          group: "courierZones",
+        }],
+        section: "محدوده‌های پیک روی نقشه",
+      },
       {
         fields: ["cities", ["minimumOrderAmount", "maximumOrderAmount"], "minimumItemCount"],
         section: "محدودیت‌ها",

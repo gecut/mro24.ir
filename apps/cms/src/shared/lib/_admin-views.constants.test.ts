@@ -157,7 +157,7 @@ const outlines = {
     { sidebar: ["active", "sortOrder"] },
     { معرفی: ["title", ["code", "provider"], "description", "deliveryEstimate"] },
     { هزینه: [["price", "freeAbove"], "paymentMode"] },
-    { "محدوده‌های پیک روی نقشه": [{ courierZones: ["originLat", "originLng", "rings"] }] },
+    { "محدوده‌های پیک روی نقشه": [{ courierZones: ["map", "originLat", "originLng", "rings"] }] },
     {
       "محدودیت‌ها": [
         "cities",

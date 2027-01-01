@@ -189,6 +189,7 @@ export default buildConfig({
         Icon: "@/admin/brand/icon.comp#BrandIcon",
         Logo: "@/admin/brand/logo.comp#BrandLogo",
       },
+      providers: ["@/admin/shop-map/key.comp#ShopMapKey"],
     },
     // Payload adds a widget of its own to the array that it gets, so it gets a copy.
     dashboard: { ...shopDashboard, widgets: [...shopDashboard.widgets] },

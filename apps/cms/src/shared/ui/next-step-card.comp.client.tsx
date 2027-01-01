@@ -5,33 +5,10 @@ import type { ReactNode } from "react";
 
 import type { StatusTone } from "@/shared/lib/status-tones.constants";
 
-import { mapLink } from "@/shared/lib/map-link.util";
-import { formatStaffDateTime, formatStaffMobile } from "@/shared/lib/staff-format.util";
+import { formatStaffDateTime } from "@/shared/lib/staff-format.util";
 
+import { ReceiverSummary } from "./_receiver-summary.comp.client";
 import { usePanelBlocked } from "./panel-blocked.provider";
-import { SummaryList } from "./summary-list.comp";
-
-type ReceiverSummaryProps = { note: null | string; receiver: StaffReceiver };
-
-/** Staff copy the mobile and the postal code, so both are Latin and left to right. */
-const ReceiverSummary = ({ note, receiver }: ReceiverSummaryProps) => (
-  <div className="next-step__receiver">
-    <h3 className="panel-card__subtitle">{receiver.address === null ? "تحویل حضوری به" : "گیرنده"}</h3>
-    <SummaryList
-      rows={[
-        { label: "نام", value: receiver.name },
-        { label: "شماره موبایل", value: <bdi dir="ltr">{formatStaffMobile(receiver.mobile)}</bdi> },
-        ...(receiver.address === null ? [] : [{ label: "نشانی", value: receiver.address }]),
-        ...(receiver.postalCode === null ? [] : [{ label: "کد پستی", value: <bdi dir="ltr">{receiver.postalCode}</bdi> }]),
-        ...(receiver.position === null ? [] : [{
-          label: "نقشه",
-          value: <a href={mapLink(receiver.position)} rel="noreferrer" target="_blank">دیدن محل روی نقشه</a>,
-        }]),
-        ...(note === null ? [] : [{ label: "یادداشت مشتری", value: note }]),
-      ]}
-    />
-  </div>
-);
 
 type NextStepCardProps = {
   /** What the main button needs first, such as the tracking code. */

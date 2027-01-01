@@ -41,7 +41,7 @@ The stock alert appears only while SMS and its event «موجود شد» are on 
 - The license service is built but runs nowhere yet. The grace period starts again with each start of `web`, and a suspended page answers 200.
 - A customer does not see the state of a refund; the panel does.
 - The free-shipping amount also covers the fee of a ring.
-- The Neshan map over the ring fields is a task on the owner's machine: [ROADMAP.md](../ROADMAP.md). The fields work without it. No request to Neshan, Zibal or an SMS provider ever ran here, because the network of the cloud blocks them.
+- The maps of the storefront and the panel stand on `packages/map`. The fields work without them. No request to Neshan, Zibal or an SMS provider ever ran here, because the network of the cloud blocks them.
 - JSON fields of the panel load their editor from `cdn.jsdelivr.net`. Where that host is blocked, those fields of the payment and SMS records stay empty.
 - Three texts of libraries are English in the panel: «Copy URL» on a picture, «Replace» on a payment method, «Revoke API key» on a service account.
 

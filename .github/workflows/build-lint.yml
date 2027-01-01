@@ -251,6 +251,11 @@ jobs:
         working-directory: packages/contracts
         run: bun test
 
+      - name: Test packages/map
+        if: ${{ !cancelled() }}
+        working-directory: packages/map
+        run: bun test
+
       - name: Test packages/observability
         if: ${{ !cancelled() }}
         working-directory: packages/observability

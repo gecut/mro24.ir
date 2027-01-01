@@ -8,7 +8,7 @@ cms_tests() { empty_database ci_test; export DATABASE_URL="$PG/ci_test" TEST_DAT
 ( run check-types pnpm check-types; run lint pnpm lint ) &
 ( for check in env:check env:audit check-workspace-boundaries check-cycles check-payload-schema-coverage check-nexload-adoption check-doctrine-names check-design-tokens brand:check; do run "${check/:/-}" pnpm "$check"; done
   run assets-check pnpm --filter web assets:check
-  for folder in packages/schema packages/contracts packages/observability apps/api apps/license apps/web; do run "test-${folder/\//-}" tests "$folder"; done
+  for folder in packages/schema packages/contracts packages/map packages/observability apps/api apps/license apps/web; do run "test-${folder/\//-}" tests "$folder"; done
   run test-apps-cms cms_tests ) &
 wait
 [ "${1:-}" = build ] && run build-ci pnpm build:ci

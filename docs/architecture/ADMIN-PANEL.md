@@ -39,6 +39,7 @@ Paths are relative to `apps/cms/src`.
 | Numbers, amounts, dates and mobiles for staff                          | `shared/lib/staff-format.util.ts`; days in `shared/lib/tehran-day.util.ts`                                  |
 | Raw colours and all sizes                                              | `admin/theme/tokens.css`                                                                                    |
 | Panel of an order, a return request                                    | `admin/order-actions`, `admin/order-returns`; shared parts in `shared/ui`            |
+| Maps: the zones of the courier, the place of a receiver                | `admin/shop-map`, `shared/ui/_receiver-summary.comp.client.tsx`; the map itself and its colours in `packages/map`, the key through `shared/ui/map-key.provider.tsx` |
 | Printed papers                                                         | `shared/ui/print-sheet.comp.tsx`; what stands on them beside the panel that prints them                     |
 | Sections, variants and defaults of the home page                       | `packages/schema/src/modules/content/home-sections.constants.ts`; the editor in `admin/home-page`           |
 | Customers who wait for a sold-out model                                | `admin/stock-alerts` (column and page of a model), `admin/widgets/awaited-variants.comp.tsx`                |

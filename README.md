@@ -25,6 +25,7 @@ apps/* -> packages/contracts -> packages/schema
 - `apps/web` is the Next.js storefront. It owns Persian RTL presentation, URL state, interaction, and the stored pages: complete on the server, filled by a warm-up, cleared by tags of the CMS ([how](docs/architecture/STOREFRONT-PERFORMANCE.md)).
 - `packages/schema` owns canonical project data fields through `defineEntity`.
 - `packages/contracts` owns browser/API and service/CMS communication contracts.
+- `packages/map` owns the map of Neshan in the storefront and the panel.
 - `packages/observability` owns shared logging and tracing primitives.
 
 No app imports another app or CMS-generated document types.
@@ -88,7 +89,7 @@ pnpm brand:check
 pnpm build:ci
 ```
 
-Tests: run `bun test` inside `apps/api`, `apps/cms`, `apps/web`, `packages/schema`, `packages/contracts` or `packages/observability`. The CMS integration tests need a disposable PostgreSQL database in both `DATABASE_URL` and `TEST_DATABASE_URL`; without `TEST_DATABASE_URL` they are skipped. CI runs all suites with a database, and the regression tests of the storefront against the whole running shop ([how](docs/architecture/STOREFRONT-PERFORMANCE.md#prove-that-a-change-did-not-slow-the-storefront)).
+Tests: run `bun test` inside `apps/api`, `apps/cms`, `apps/web`, `packages/schema`, `packages/contracts`, `packages/map` or `packages/observability`. The CMS integration tests need a disposable PostgreSQL database in both `DATABASE_URL` and `TEST_DATABASE_URL`; without `TEST_DATABASE_URL` they are skipped. CI runs all suites with a database, and the regression tests of the storefront against the whole running shop ([how](docs/architecture/STOREFRONT-PERFORMANCE.md#prove-that-a-change-did-not-slow-the-storefront)).
 
 ## Documentation
 

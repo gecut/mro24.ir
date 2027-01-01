@@ -8,7 +8,7 @@ import { browserApi, readableApiError } from "@/shared/lib/client";
 
 import type { AccountAddress } from "./profile.types";
 
-import { firstPlace } from "./_address-map.feature.client";
+import { firstPlace } from "./_address.constants";
 import { addressFormSchema, type AddressFormValues, type AddressPosition } from "./address.schema";
 
 export type AddressFormOptions = {

@@ -691,3 +691,56 @@
   padding-inline-start: var(--space-16);
   color: var(--danger);
 }
+
+/* A map of Neshan. The library takes `position` away from its box, so the box needs a height of its own. */
+.shop-map {
+  block-size: 320px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-secondary);
+}
+
+/* The handle on the edge of a courier ring. The map places it, so it has no margin of its own. */
+.shop-map-handle {
+  padding: var(--space-4) var(--space-8);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-control);
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: grab;
+}
+
+.next-step__map,
+.courier-map {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.next-step__map {
+  justify-items: start;
+  margin-block-start: var(--space-16);
+
+  & > div {
+    inline-size: 100%;
+  }
+}
+
+.courier-map .shop-map {
+  block-size: 420px;
+}
+
+.courier-map__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-16);
+
+  & p {
+    margin: 0;
+  }
+}

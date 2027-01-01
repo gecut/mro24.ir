@@ -47,7 +47,8 @@ const env = createEnv({
     MEILISEARCH_API_KEY: z.string().default(""),
     // Empty disables search; otherwise an http(s) URL, so a missing scheme fails here and not on the first search.
     MEILISEARCH_URL: z.union([z.literal(""), z.url({ protocol: /^https?$/ })]).default(""),
-    // The key of the map in the storefront, here only to know that customers have a map. Rings of the courier need it.
+    // The web key of the map, the same as in the storefront. The maps of the panel use it, and rings of the courier need it.
+    // It goes to the browser, so its protection is the list of domains at Neshan: the domain of the panel must be in it.
     NESHAN_WEB_KEY: z.string().default(""),
     NEXLOAD_SEAL_PUBLIC_KEY: z.string().min(1),
     NODE_ENV: z.string().default("development"),
@@ -70,6 +71,7 @@ export const cmsEnv = {
   healthcheckToken: env.CMS_HEALTHCHECK_TOKEN,
   meilisearchApiKey: env.MEILISEARCH_API_KEY,
   meilisearchUrl: env.MEILISEARCH_URL,
+  neshanWebKey: env.NESHAN_WEB_KEY || null,
   nodeEnv: env.NODE_ENV,
   paymentServiceToken: env.PAYMENT_SERVICE_TOKEN,
   sealPublicKey: env.NEXLOAD_SEAL_PUBLIC_KEY,

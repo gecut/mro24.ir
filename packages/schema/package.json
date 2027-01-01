@@ -12,6 +12,8 @@
     "./catalog/*": "./src/modules/catalog/*.entity.ts",
     "./catalog/product-pricing": "./src/modules/catalog/product-pricing.service.ts",
     "./checkout/*": "./src/modules/checkout/*.entity.ts",
+    "./checkout/courier-radius": "./src/modules/checkout/courier-radius.constants.ts",
+    "./checkout/distance": "./src/modules/checkout/distance.util.ts",
     "./checkout/discount-evaluation": "./src/modules/checkout/discount-evaluation.service.ts",
     "./checkout/shipping-policy": "./src/modules/checkout/shipping-policy.service.ts",
     "./checkout/tax-policy": "./src/modules/checkout/tax-policy.service.ts",

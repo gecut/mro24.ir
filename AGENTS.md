@@ -138,6 +138,7 @@ apps/* → packages/contracts → packages/schema
 - `apps/license` is the license service of the vendor: signed verdicts for the license check of `apps/web`, state in SQLite. It runs on the server of the vendor only; it, its private key and its admin token never enter the deployment of a shop ([LICENSE.md](docs/operations/LICENSE.md)).
 - `packages/schema` owns canonical framework-independent entity definitions and schemas.
 - `packages/contracts` owns network/service contracts and end-to-end type boundaries.
+- `packages/map` owns the map of Neshan for the browser: the look, the library and the key handling of `apps/web` and the panel. It knows no order and no address.
 - `packages/observability` owns shared logging, metrics and tracing.
 
 Hard boundaries:
@@ -190,7 +191,7 @@ pnpm brand:check
 pnpm build:ci
 ```
 
-Tests use the Bun runner: run `bun test` inside `apps/api`, `apps/cms`, `apps/license`, `apps/web`, `packages/schema`, `packages/contracts` or `packages/observability`. A change that a visitor can feel also needs the regression tests of the storefront, against the running shop: [how](docs/architecture/STOREFRONT-PERFORMANCE.md#prove-that-a-change-did-not-slow-the-storefront).
+Tests use the Bun runner: run `bun test` inside `apps/api`, `apps/cms`, `apps/license`, `apps/web`, `packages/schema`, `packages/contracts`, `packages/map` or `packages/observability`. A change that a visitor can feel also needs the regression tests of the storefront, against the running shop: [how](docs/architecture/STOREFRONT-PERFORMANCE.md#prove-that-a-change-did-not-slow-the-storefront).
 
 Architectural changes must verify at least type correctness and workspace boundaries. Do not claim runtime behavior, compatibility or successful validation unless you ran the command or inspected the source.
 

@@ -21,6 +21,7 @@ This repository is the shop «مستر اُ», an online hypermarket with one ve
 | `apps/cms` | Payload/PostgreSQL, authorization, persistence, transactions, jobs, admin, SMS and payment state | `src/payload.config.ts`, `src/modules` |
 | `packages/schema` | framework-independent entity fields and domain helpers | `src/modules/*/*.entity.ts` |
 | `packages/contracts` | CMS/API input-output contracts and projections | `src/modules/api/api.contract.ts`, `src/modules/cms/cms.contract.ts` |
+| `packages/map` | map of Neshan for the browser: light style, adapter, React hook | `src` |
 | `packages/observability` | shared logging/tracing/error primitives | `src` |
 
 Allowed runtime graph: `Browser → API → CMS → PostgreSQL`; public server reads may use `Web → CMS`. Only CMS may initialize Payload or access PostgreSQL. See [SERVICE-BOUNDARIES.md](./SERVICE-BOUNDARIES.md).

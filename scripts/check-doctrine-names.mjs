@@ -10,6 +10,7 @@ const allWorkspaces = [
   "apps/license",
   "apps/web",
   "packages/contracts",
+  "packages/map",
   "packages/observability",
   "packages/schema",
 ];
@@ -25,6 +26,7 @@ const featureFilePattern =
 export const enforcedWorkspaces = [
   "packages/schema",
   "packages/contracts",
+  "packages/map",
   "packages/observability",
   "apps/api",
   "apps/cms",

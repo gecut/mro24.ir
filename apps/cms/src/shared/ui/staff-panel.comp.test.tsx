@@ -10,6 +10,7 @@ import type { PanelRefusal, PanelState } from "./staff-panel.hook";
 
 import { textOf } from "../../../test/dashboard-fixtures";
 import { ConfirmBlock } from "./confirm-block.comp.client";
+import { MapKeyProvider } from "./map-key.provider";
 import { NextStepCard } from "./next-step-card.comp.client";
 import { PanelBlockedProvider } from "./panel-blocked.provider";
 import { PanelButton } from "./panel-button.comp";
@@ -107,6 +108,16 @@ void test("the receiver has four rows, and only a card with a receiver shows the
   assert.ok(html.includes('<bdi dir="ltr">1234567890</bdi>'));
   assert.ok(html.includes(receiver.name) && html.includes(receiver.address ?? "؟"));
   assert.equal(renderToStaticMarkup(<NextStepCard {...card} />).includes("گیرنده"), false);
+});
+
+void test("the map of the receiver waits for a click, and without a key only the link shows", () => {
+  const view = <NextStepCard {...card} receiver={{ ...receiver, position: { lat: 35.7, lng: 51.4 } }} />;
+  const withKey = renderToStaticMarkup(<MapKeyProvider mapKey="test">{view}</MapKeyProvider>);
+  const withoutKey = renderToStaticMarkup(<MapKeyProvider mapKey={null}>{view}</MapKeyProvider>);
+
+  assert.ok(withKey.includes("دیدن محل روی نقشه") && !withKey.includes("shop-map"));
+  assert.ok(!withoutKey.includes("دیدن محل روی نقشه"));
+  for (const html of [withKey, withoutKey]) assert.ok(html.includes("https://www.google.com/maps/"));
 });
 
 void test("the receiver of a pickup has a name and a number, and no empty address", () => {

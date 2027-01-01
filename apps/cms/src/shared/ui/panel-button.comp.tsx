@@ -10,8 +10,11 @@ const kindClasses = {
 
 type PanelButtonProps = {
   children: ReactNode;
+  /** The id of the part that it opens and closes; goes with `expanded`. */
+  controls?: string;
   /** The button waits: it looks switched off and ignores a click, but the keyboard keeps its place on it. */
   disabled?: boolean;
+  expanded?: boolean;
   /** `main`: the one next step. `danger`: an ending step that was asked about. `quiet`: everything else. */
   kind: keyof typeof kindClasses;
   onClick: () => void;
@@ -24,15 +27,17 @@ type PanelButtonProps = {
  * A button of an order panel. It never sends the form of the page around it. While that form has unsaved changes it
  * waits, and points to the sentence that says so.
  */
-export function PanelButton({ children, disabled = false, kind, onClick, ref, sendsNothing = false }: PanelButtonProps) {
+export function PanelButton({ children, controls, disabled = false, expanded, kind, onClick, ref, sendsNothing = false }: PanelButtonProps) {
   const reason = usePanelBlocked();
   const blocked = sendsNothing ? null : reason;
   const isWaiting = disabled || blocked !== null;
 
   return (
     <button
+      aria-controls={controls}
       aria-describedby={blocked?.id}
       aria-disabled={isWaiting || undefined}
+      aria-expanded={expanded}
       className={`btn panel-button ${kindClasses[kind]}${isWaiting ? " btn--disabled" : ""}`}
       onClick={isWaiting ? undefined : onClick}
       onKeyDown={(event) => {

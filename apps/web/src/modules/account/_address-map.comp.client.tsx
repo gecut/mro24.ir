@@ -35,8 +35,8 @@ export function AddressMap({ form, mapKey }: AddressMapProps) {
           ))
           .with("loading", "ready", () => (
             <>
-              {/* The library draws left to right; its box fills this one. */}
-              <div className="neshan-map-host absolute inset-0" dir="ltr" ref={mapRef} />
+              {/* The library draws left to right. Its styles take `position` away from the box, so only a size of its own holds. */}
+              <div className="shop-map h-full w-full" dir="ltr" ref={mapRef} />
               {status === "loading" ? <Skeleton className="absolute inset-0 h-full w-full rounded-2xl" /> : null}
 
               <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-full">
@@ -56,7 +56,7 @@ export function AddressMap({ form, mapKey }: AddressMapProps) {
               <button
                 aria-label="یافتن موقعیت فعلی من"
                 className="absolute right-2.5 top-2.5 z-10 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-background/95 px-2.5 text-[11px] font-bold text-foreground shadow-sm transition-colors hover:bg-primary hover:text-primary-foreground disabled:opacity-60"
-                disabled={isFinding}
+                disabled={isFinding || status !== "ready"}
                 onClick={findMe}
                 type="button"
               >

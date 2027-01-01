@@ -33,15 +33,6 @@ import { StatusTabs as StatusTabs_54c9e2a425b8e63a152a238373734d51 } from '@/adm
 import { OrderReturnPanel as OrderReturnPanel_f53162af93e038a3538fbb92b6361c33 } from '@/admin/order-returns/panel.comp'
 import { ModerationActions as ModerationActions_94a7aa479a0ebd24a40ae623d4364013 } from '@/admin/reviews/moderation-actions.comp.client'
 import { InquiryMenuRefresh as InquiryMenuRefresh_69e25bf1ac10801d4825c3219611285f } from '@/admin/inquiries/menu-refresh.comp.client'
-import { FormatField as FormatField_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
-import { LimitField as LimitField_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
-import { Page as Page_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
-import { SortBy as SortBy_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
-import { SortOrder as SortOrder_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
-import { SelectionToUseField as SelectionToUseField_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
-import { FieldsToExport as FieldsToExport_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
-import { CollectionField as CollectionField_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
-import { ExportPreview as ExportPreview_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
 import { ExportSaveButton as ExportSaveButton_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
 import { LogoCell as LogoCell_b479dc325cea18330e1fb5ade938ee33 } from '@/admin/lists/logo-cell.comp.client'
 import { WaitingCountCell as WaitingCountCell_09f2a9ed03cb7f1d1c720b9fb976bf5a } from '@/admin/stock-alerts/waiting-count.comp'
@@ -54,6 +45,7 @@ import { ValidatedTextFieldComponent as ValidatedTextFieldComponent_7aa0243da6d0
 import { RefundAction as RefundAction_cbf3c1a61fa235860dfd5fbaab6ec672 } from '@nexload-sdk/payment/payload/client'
 import { AmountCell as AmountCell_5e25e185ee51c5e7801ec3d63597ea44 } from '@/admin/lists/amount-cell.comp.client'
 import { CardReviewActions as CardReviewActions_cbf3c1a61fa235860dfd5fbaab6ec672 } from '@nexload-sdk/payment/payload/client'
+import { CourierMap as CourierMap_29abfcea07a49afc943c284b0038d633 } from '@/admin/shop-map/courier-map.comp.client'
 import { SealedCredentialsField as SealedCredentialsField_993c0f8ea9de85215eeab2974746004d } from '@nexload-sdk/sms/payload/client'
 import { SealedCredentialsField as SealedCredentialsField_cbf3c1a61fa235860dfd5fbaab6ec672 } from '@nexload-sdk/payment/payload/client'
 import { StaffLoginNote as StaffLoginNote_8ddd2f2d518972566eb6d818188f3bcf } from '@/admin/staff/login-note.comp'
@@ -70,6 +62,7 @@ import { BrandLoginHelp as BrandLoginHelp_7e54226f94acfe6987c2f70d878f7355 } fro
 import { StartPageHeader as StartPageHeader_653d8a0f97bc29dbf3d19392ba25a4b5 } from '@/admin/start-page/header.comp'
 import { BrandLoginHeader as BrandLoginHeader_7e54226f94acfe6987c2f70d878f7355 } from '@/admin/brand/login-header.comp'
 import { DailyLinks as DailyLinks_3675232e090ac99d1726392c3904e3ea } from '@/admin/rail/daily-links.comp'
+import { ShopMapKey as ShopMapKey_2cbca00ebcffb9981e208da9fa073096 } from '@/admin/shop-map/key.comp'
 import { ImportExportProvider as ImportExportProvider_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
 import { WaitingWorkWidget as WaitingWorkWidget_7d5d9a395dbe1ba9d6fd6219bf346715 } from '@/admin/widgets/waiting-work.comp'
 import { OngoingWorkWidget as OngoingWorkWidget_ab040c9ee51e608653874b090284c3c1 } from '@/admin/widgets/ongoing-work.comp'
@@ -118,15 +111,6 @@ export const importMap = {
   "@/admin/order-returns/panel.comp#OrderReturnPanel": OrderReturnPanel_f53162af93e038a3538fbb92b6361c33,
   "@/admin/reviews/moderation-actions.comp.client#ModerationActions": ModerationActions_94a7aa479a0ebd24a40ae623d4364013,
   "@/admin/inquiries/menu-refresh.comp.client#InquiryMenuRefresh": InquiryMenuRefresh_69e25bf1ac10801d4825c3219611285f,
-  "@payloadcms/plugin-import-export/rsc#FormatField": FormatField_cdf7e044479f899a31f804427d568b36,
-  "@payloadcms/plugin-import-export/rsc#LimitField": LimitField_cdf7e044479f899a31f804427d568b36,
-  "@payloadcms/plugin-import-export/rsc#Page": Page_cdf7e044479f899a31f804427d568b36,
-  "@payloadcms/plugin-import-export/rsc#SortBy": SortBy_cdf7e044479f899a31f804427d568b36,
-  "@payloadcms/plugin-import-export/rsc#SortOrder": SortOrder_cdf7e044479f899a31f804427d568b36,
-  "@payloadcms/plugin-import-export/rsc#SelectionToUseField": SelectionToUseField_cdf7e044479f899a31f804427d568b36,
-  "@payloadcms/plugin-import-export/rsc#FieldsToExport": FieldsToExport_cdf7e044479f899a31f804427d568b36,
-  "@payloadcms/plugin-import-export/rsc#CollectionField": CollectionField_cdf7e044479f899a31f804427d568b36,
-  "@payloadcms/plugin-import-export/rsc#ExportPreview": ExportPreview_cdf7e044479f899a31f804427d568b36,
   "@payloadcms/plugin-import-export/rsc#ExportSaveButton": ExportSaveButton_cdf7e044479f899a31f804427d568b36,
   "@/admin/lists/logo-cell.comp.client#LogoCell": LogoCell_b479dc325cea18330e1fb5ade938ee33,
   "@/admin/stock-alerts/waiting-count.comp#WaitingCountCell": WaitingCountCell_09f2a9ed03cb7f1d1c720b9fb976bf5a,
@@ -139,6 +123,7 @@ export const importMap = {
   "@nexload-sdk/payment/payload/client#RefundAction": RefundAction_cbf3c1a61fa235860dfd5fbaab6ec672,
   "@/admin/lists/amount-cell.comp.client#AmountCell": AmountCell_5e25e185ee51c5e7801ec3d63597ea44,
   "@nexload-sdk/payment/payload/client#CardReviewActions": CardReviewActions_cbf3c1a61fa235860dfd5fbaab6ec672,
+  "@/admin/shop-map/courier-map.comp.client#CourierMap": CourierMap_29abfcea07a49afc943c284b0038d633,
   "@nexload-sdk/sms/payload/client#SealedCredentialsField": SealedCredentialsField_993c0f8ea9de85215eeab2974746004d,
   "@nexload-sdk/payment/payload/client#SealedCredentialsField": SealedCredentialsField_cbf3c1a61fa235860dfd5fbaab6ec672,
   "@/admin/staff/login-note.comp#StaffLoginNote": StaffLoginNote_8ddd2f2d518972566eb6d818188f3bcf,
@@ -155,6 +140,7 @@ export const importMap = {
   "@/admin/start-page/header.comp#StartPageHeader": StartPageHeader_653d8a0f97bc29dbf3d19392ba25a4b5,
   "@/admin/brand/login-header.comp#BrandLoginHeader": BrandLoginHeader_7e54226f94acfe6987c2f70d878f7355,
   "@/admin/rail/daily-links.comp#DailyLinks": DailyLinks_3675232e090ac99d1726392c3904e3ea,
+  "@/admin/shop-map/key.comp#ShopMapKey": ShopMapKey_2cbca00ebcffb9981e208da9fa073096,
   "@payloadcms/plugin-import-export/rsc#ImportExportProvider": ImportExportProvider_cdf7e044479f899a31f804427d568b36,
   "@/admin/widgets/waiting-work.comp#WaitingWorkWidget": WaitingWorkWidget_7d5d9a395dbe1ba9d6fd6219bf346715,
   "@/admin/widgets/ongoing-work.comp#OngoingWorkWidget": OngoingWorkWidget_ab040c9ee51e608653874b090284c3c1,
