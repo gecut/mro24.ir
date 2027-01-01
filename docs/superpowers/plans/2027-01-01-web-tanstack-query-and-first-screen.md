@@ -195,7 +195,7 @@ The code knows Peyda already (`next.config.ts`, `_peyda-font.constants.ts`), but
 - Modify: `apps/web/src/styles/globals.css`
 - Test: create `apps/web/e2e/overlays.e2e.ts`
 
-- [ ] **Step 1: Failing tests** with `phone` from `_storefront`. Assert first that `matchMedia("(hover: none) and (pointer: coarse)")` matches, or the tests prove nothing. Record `backdropFilter` and `opacity` of `[data-slot="sheet-backdrop"]` in every animation frame, from the press until 400 ms after the sheet stands, and again while it closes:
+- [x] **Step 1: Failing tests** with `phone` from `_storefront`. Assert first that `matchMedia("(hover: none) and (pointer: coarse)")` matches, or the tests prove nothing. Record `backdropFilter` and `opacity` of `[data-slot="sheet-backdrop"]` in every animation frame, from the press until 400 ms after the sheet stands, and again while it closes:
 
   ```ts
   expect(new Set(frames.map((frame) => frame.filter)).size, "the blur never switches").toBe(1);
@@ -208,8 +208,8 @@ The code knows Peyda already (`next.config.ts`, `_peyda-font.constants.ts`), but
   - `a sheet that gives way to another one keeps its dim and its blur`: menu, then sign-in; at the end opacity 1 and `blur(8px)`
   - `a dialog on a computer does the same`, at 1280 px with `[data-slot="modal-backdrop"]`
   - `with reduced motion the backdrop is there in the first frame`, with `reducedMotion: "reduce"`
-- [ ] **Step 2: Run** `e2e overlays`. The first test fails with two values of the filter.
-- [ ] **Step 3: Implement.** Delete the media rule with its comment; nothing replaces it, because the rule above it with `!important` already wins over the same rule in HeroUI. Then:
+- [x] **Step 2: Run** `e2e overlays`. The first test fails with two values of the filter.
+- [x] **Step 3: Implement.** Delete the media rule with its comment; nothing replaces it, because the rule above it with `!important` already wins over the same rule in HeroUI. Then:
 
   ```css
   :root { --overlay-in: 300ms; --overlay-out: 200ms; }
@@ -220,8 +220,8 @@ The code knows Peyda already (`next.config.ts`, `_peyda-font.constants.ts`), but
   ```
 
   Keep the rule for reduced motion. Say in one comment why the filter never changes.
-- [ ] **Step 4: Check.** `e2e overlays` and `e2e navigation` are green. The reviewer runs `review-animations` on the diff.
-- [ ] **Step 5: Commit.** `fix(web): let the blur behind a sheet come gradually`
+- [x] **Step 4: Check.** `e2e overlays` and `e2e navigation` are green. The reviewer runs `review-animations` on the diff.
+- [x] **Step 5: Commit.** `fix(web): let the blur behind a sheet come gradually`
 - [ ] **Step 6: Real phones (owner).** An iPhone and a mid-range Android, product sheet and menu, five times each: smooth, and the blur comes with the sheet? If a phone cannot hold it, **controller decides** by this ladder and stops at the first step that holds: 8 px, then 4 px on touch devices, then only the dim on touch devices. Each step has one value during the whole movement. A blur that switches on after the movement is not on the ladder.
 
 ---
