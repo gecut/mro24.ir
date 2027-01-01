@@ -45,7 +45,7 @@ It writes the marks and icons of the storefront and of the panel. Commit the out
 
 ## 4. Font
 
-The storefront uses Peyda when its licensed files stand in `apps/web/src/styles/fonts` before the build, and Vazirmatn when they do not. The files are not in this repository, so whoever builds the image has to put them there first ([how](../../apps/web/src/styles/fonts/README.md)). Another font replaces `apps/web/src/modules/site-chrome/_peyda-font.constants.ts` and the list of files in `apps/web/next.config.ts`.
+The storefront uses Peyda. Its files are in the repository, in `apps/web/src/styles/fonts`, and the pages load four of them: 400, 700, 800 and 900 ([which](../../apps/web/src/styles/fonts/README.md)). Another font puts its files there and replaces the list in `apps/web/src/modules/site-chrome/_peyda-font.constants.ts`.
 
 ## 5. Pictures of the site
 

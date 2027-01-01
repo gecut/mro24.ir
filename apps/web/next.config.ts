@@ -1,14 +1,8 @@
 import type { NextConfig } from "next";
 
-import { existsSync } from "node:fs";
 import path from "node:path";
 
 const isProd = process.env.NODE_ENV === "production";
-
-/** The licensed font stands outside the repository; without all of its files the free one takes its place. */
-const hasShopFont = ["regular", "bold", "extrabold", "black"].every((weight) =>
-  existsSync(path.resolve(process.cwd(), `src/styles/fonts/peyda-${weight}.woff2`)),
-);
 
 /**
  * The directives that need no list of hosts. There is no `script-src`: Next.js writes inline scripts into the prerendered
@@ -60,7 +54,6 @@ const nextConfig: NextConfig = {
     pagesBufferLength: 2,
   },
   turbopack: {
-    resolveAlias: hasShopFont ? { "@shop-font": "./src/modules/site-chrome/_peyda-font.constants.ts" } : {},
     root: path.resolve(process.cwd(), "../.."),
   },
   cacheComponents: true,

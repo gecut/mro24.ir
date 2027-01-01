@@ -13,8 +13,7 @@
     "paths": {
       "@/*": ["./src/*"],
       "#/*": ["./public/*"],
-      "@test/*": ["./test/*"],
-      "@shop-font": ["./src/modules/site-chrome/_free-font.constants.ts"]
+      "@test/*": ["./test/*"]
     },
     "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,

@@ -1,13 +1,12 @@
 import type { Metadata, Viewport } from "next";
 
-import { shopFont } from "@shop-font";
-
 import { isShopSuspended, SuspendedPage } from "@/modules/license/server";
 import { BRAND_NAME, storeDescription, storeTitle } from "@/shared/lib";
 import "@/styles/globals.css";
 import { clientEnv, webEnv } from "@/shared/lib/server";
 
 import { AnalyticsScript } from "./_analytics-script.comp.client";
+import { shopFont } from "./_peyda-font.constants";
 
 export const rootLayoutMetadata: Metadata = {
   description: storeDescription,

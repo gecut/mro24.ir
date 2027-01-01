@@ -27,7 +27,7 @@ All tokens stand in `apps/web/src/styles/globals.css`, value for value those of 
 
 `--brand` and `--event` also stand in `shopIdentity.colors`, and `pnpm brand:check` compares them. The sale red of a discount and of the count on the cart is `bg-red-600` of the demo.
 
-The type sizes are the classes of the demo (`text-xs` to `text-3xl`, `font-bold`, `font-extrabold`, `font-black`); there are no `type-*` steps. The one font is Peyda in 400, 700, 800 and 900, or Vazirmatn without its licensed files ([how](../../apps/web/src/styles/fonts/README.md)). Code names neither: use `--font-sans`.
+The type sizes are the classes of the demo (`text-xs` to `text-3xl`, `font-bold`, `font-extrabold`, `font-black`); there are no `type-*` steps. The one font is Peyda, loaded in 400, 700, 800 and 900 from files in the repository ([which](../../apps/web/src/styles/fonts/README.md)). Code names neither: use `--font-sans`.
 
 `apps/web/src/styles/heroui.css` is generated: it imports only the HeroUI component styles in use. Run `pnpm --filter web styles:build` after the first use, or the last removal, of a component. The web lint fails when the file does not match.
 
