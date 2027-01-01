@@ -410,37 +410,43 @@ function followPanel({ isClosing, selector }) {
   });
 }
 
-async function pressAndFollow(page, button, isClosing) {
+/** A panel that never moves or never stands ends the measurement: a missing number would leave the median unnoticed. */
+async function pressAndFollow(page, button, isClosing, what) {
   await button.scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
   await page.evaluate(followPanel, { isClosing, selector: sheetPanel });
   await button.tap();
 
-  return Promise.race([page.evaluate(() => window.__panel), sleep(10_000).then(() => ({ longest: null, slow: null, start: null, travel: null }))]);
+  return Promise.race([
+    page.evaluate(() => window.__panel),
+    sleep(10_000).then(() => {
+      throw new Error(`overlays: ${what}: the panel did not move and stand within 10 s of the press`);
+    }),
+  ]);
 }
 
 /** One new visitor opens a sheet, closes it and opens it again. */
-async function useOverlay(browser, overlay) {
+async function useOverlay(browser, name, overlay, run) {
   const { close, page } = await visitor(browser, "phone");
   const open = page.locator(overlay.open).filter({ visible: true }).first();
   /** What the opener stands in, opened and standing. */
-  const reach = async () => {
+  const reach = async (step) => {
     if (!overlay.before) return;
-    await pressAndFollow(page, page.locator(overlay.before).filter({ visible: true }).first(), false);
+    await pressAndFollow(page, page.locator(overlay.before).filter({ visible: true }).first(), false, `${name}, ${step} (what its opener stands in), run ${run}`);
     await page.waitForLoadState("networkidle");
   };
 
   await page.goto(`${publicOrigin}${overlay.from}`, { waitUntil: "networkidle" });
-  await reach();
-  const first = await pressAndFollow(page, open, false);
+  await reach("first");
+  const first = await pressAndFollow(page, open, false, `${name}, first, run ${run}`);
 
   // What the sheet asks for is there before it closes, so the closing and the second opening are not a race with it.
   await page.waitForTimeout(1_000);
-  const closing = await pressAndFollow(page, page.getByRole("button", { exact: true, name: overlay.close }), true);
+  const closing = await pressAndFollow(page, page.getByRole("button", { exact: true, name: overlay.close }), true, `${name}, close, run ${run}`);
 
   await page.locator(sheetPanel).first().waitFor({ state: "detached" });
-  await reach();
-  const second = await pressAndFollow(page, open, false);
+  await reach("second");
+  const second = await pressAndFollow(page, open, false, `${name}, second, run ${run}`);
 
   await close();
 
@@ -455,7 +461,7 @@ async function measureOverlays(browser) {
   for (const [name, overlay] of Object.entries(overlays)) {
     const rows = [];
 
-    for (let run = 0; run < runs; run += 1) rows.push(await useOverlay(browser, overlay));
+    for (let run = 1; run <= runs; run += 1) rows.push(await useOverlay(browser, name, overlay, run));
     for (const step of ["first", "close", "second"]) result[`${name}: ${step}`] = summary(rows.map((row) => row[step]));
   }
 
