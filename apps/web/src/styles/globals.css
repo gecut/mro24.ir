@@ -377,6 +377,15 @@
   padding-inline-end: 0;
 }
 
+/*
+ * The dim and the blur behind a sheet or a dialog. The filter has the same value in every frame, on a phone too: only the
+ * opacity of the backdrop changes, so both come and go together. A filter that is switched on or off jumps in one frame.
+ */
+:root {
+  --overlay-in: 300ms;
+  --overlay-out: 200ms;
+}
+
 .sheet__backdrop[data-stack-index="0"].sheet__backdrop--blur,
 [data-slot="sheet-backdrop"].sheet__backdrop--blur,
 .sheet__backdrop:not(.sheet__backdrop--transparent),
@@ -402,7 +411,7 @@
   inset: 0 !important;
   animation: none !important;
   opacity: 1;
-  transition: opacity 200ms ease-out;
+  transition: opacity var(--overlay-in) ease-out;
 }
 
 @starting-style {
@@ -417,26 +426,21 @@
 .sheet__backdrop[data-exiting="true"],
 [data-slot="sheet-backdrop"][data-exiting="true"] {
   opacity: 0;
+  transition-duration: var(--overlay-out);
+}
+
+.modal__backdrop.modal__backdrop--blur[data-entering="true"] {
+  animation-duration: var(--overlay-in);
+}
+
+.modal__backdrop.modal__backdrop--blur[data-exiting="true"] {
+  animation-duration: var(--overlay-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sheet__backdrop:not(.sheet__backdrop--transparent),
   [data-slot="sheet-backdrop"]:not(.sheet__backdrop--transparent) {
     transition: none;
-  }
-}
-
-/*
- * On a touch device the blur comes when the overlay stands still: a phone that blurs the whole page behind a moving sheet
- * drops frames. HeroUI does the same for its modal; the blur above would undo it.
- */
-@media (hover: none) and (pointer: coarse) {
-  .sheet__overlay[data-entering="true"] .sheet__backdrop.sheet__backdrop--blur,
-  .sheet__overlay[data-closed] .sheet__backdrop.sheet__backdrop--blur,
-  .modal__backdrop.modal__backdrop--blur[data-entering="true"],
-  .modal__backdrop.modal__backdrop--blur[data-exiting="true"] {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
   }
 }
 
