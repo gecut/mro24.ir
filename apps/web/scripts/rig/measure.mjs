@@ -269,8 +269,8 @@ async function guestWithCart(browser) {
 const journeys = {
   "home to listing": { from: "/", link: 'a[href="/shop"]', ready: "main article, main li a[href^='/shop/']", to: "/shop" },
   // A press on a card opens the product in a sheet, and the sheet leads to its page.
-  "listing to product": { from: "/shop", link: "[role='dialog'] a[href='/shop/flower-vase']", open: "main a[href='/shop/flower-vase']", ready: "main h1", to: "/shop/flower-vase" },
-  "product to category": { from: "/shop/canvas-tote-bag", link: "main nav a[href^='/shop/c/'], main a[href^='/shop/c/']", ready: "main h1", to: "/shop/c/" },
+  "listing to product": { from: "/shop", link: "[role='dialog'] a[href='/shop/round-wall-clock']", open: "main a[href='/shop/round-wall-clock']", ready: "main h1", to: "/shop/round-wall-clock" },
+  "home to category": { from: "/", link: "main a[href^='/shop/c/']", ready: "main h1", to: "/shop/c/" },
   "magazine to article": { from: "/blogs", link: "main a[href='/blogs/desk-setup-for-focus']", ready: "main h1", to: "/blogs/desk-setup-for-focus" },
 };
 
@@ -452,6 +452,8 @@ function table(title, rows) {
 const wanted = parts.length > 0 ? parts : ["shells", "pages", "priorities", "navigation", "load", "deploy"];
 const out = path.join(rigRoot, "results", `${flags.out ?? buildName}.json`);
 const results = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : {};
+/** After each part, so a part that fails takes nothing of the others along. */
+const save = () => writeFileSync(out, `${JSON.stringify(results, null, 2)}\n`);
 
 mkdirSync(path.dirname(out), { recursive: true });
 if (wanted.includes("shells")) table("Shells of the build", results.shells = measureShells());
@@ -464,9 +466,10 @@ if (wanted.some((part) => part !== "shells")) {
     const startedAt = Date.now();
 
     table(part, results[part] = await measure(browser));
+    save();
     process.stderr.write(`rig: ${part} took ${Math.round((Date.now() - startedAt) / 1000)} s\n`);
   }
   await browser.close();
 }
 results.machine = { limits: limitKind(), node: process.version };
-writeFileSync(out, `${JSON.stringify(results, null, 2)}\n`);
+save();
