@@ -79,7 +79,8 @@ test("the own place is asked from the browser, goes to the map and gives the add
 });
 
 test("a site that the visitor blocked says how to allow it", async ({ context, page }) => {
-  await context.clearPermissions();
+  // A list without the place refuses it. After `clearPermissions` it is only not asked yet.
+  await context.grantPermissions([]);
   await answerNeshan(page);
   await openForm(page);
   await expect(findMe(page)).toBeEnabled();
