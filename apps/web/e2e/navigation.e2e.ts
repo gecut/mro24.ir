@@ -528,3 +528,39 @@ test.describe("the listing answers a press", () => {
     await context.close();
   });
 });
+
+test.describe("Back returns to the place at once", () => {
+  for (const [name, size] of [["phone", phone], ["desktop", { viewport: { height: 900, width: 1280 } }]] as const) {
+    test.describe(name, () => {
+      test.use(size);
+
+      test("to the home page", async ({ page }) => {
+        await arrive(page, "/");
+        const link = page.locator('footer a[href="/shop"]').filter({ visible: true }).first();
+
+        await link.scrollIntoViewIfNeeded();
+        const place = await page.evaluate(() => scrollY);
+
+        expect(place).toBeGreaterThan(500);
+        await link.click();
+        await page.waitForURL("**/shop");
+        await page.waitForLoadState("networkidle");
+        const ms = await page.evaluate((to) => new Promise<number>((done) => {
+          addEventListener("popstate", () => {
+            const start = performance.now();
+            const look = () => {
+              if (location.pathname === "/" && Math.abs(scrollY - to) <= 2) done(performance.now() - start);
+              else if (performance.now() - start > 3000) done(Number.POSITIVE_INFINITY);
+              else requestAnimationFrame(look);
+            };
+
+            requestAnimationFrame(look);
+          }, { once: true });
+          history.back();
+        }), place);
+
+        expect(ms).toBeLessThan(100);
+      });
+    });
+  }
+});

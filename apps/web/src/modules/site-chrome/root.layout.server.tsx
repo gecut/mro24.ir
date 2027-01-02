@@ -53,8 +53,6 @@ export async function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       className={`${shopFont.variable} light overflow-x-clip`}
-      // The page scrolls smoothly to an anchor; Next.js needs the mark to jump to the top on a navigation.
-      data-scroll-behavior="smooth"
       data-theme="light"
       dir="rtl"
       lang="fa-IR"
