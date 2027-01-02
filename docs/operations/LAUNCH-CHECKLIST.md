@@ -51,6 +51,8 @@ What stands between this repository and the first real order, in the order of th
 - [ ] A payment that is cancelled at the gateway: the order waits, and the same order can be paid again.
 - [ ] The site from a phone on a mobile network, the map, and an address outside the area.
 - [ ] A changed price in the panel reaches the page in seconds.
+- [ ] **(owner)** Five looks on an iPhone with iOS 26 or newer: at the top of the home page it is white below the bar of Safari and no footer shows; after a scroll the page is seen through the bar; the black bar at the bottom stands completely above the bar of Safari, with that bar large and small; a sheet that opens and closes leaves no colour in the bar of Safari; installed on the home screen, the black bar is clear of the home indicator.
+- [ ] **(owner)** The product sheet and the menu on an iPhone and on a mid-range Android, five times each: they move smoothly, and the blur behind them comes with the sheet.
 - [ ] The liveness and readiness addresses of each service are in the monitoring ([HEALTH-AND-INVALIDATION.md](./HEALTH-AND-INVALIDATION.md)).
 
 ## 7. Backup and way back

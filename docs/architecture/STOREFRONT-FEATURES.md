@@ -63,6 +63,39 @@ A command that the look must react to returns whether it was done: `if (await ca
 
 **A form.** The feature owns values, checks and `submit`; the look calls `submitWithFocus(form.current, submit)` in the submit event, so the first refused field takes the focus.
 
+## Queries
+
+A query stands in the functionality: in a `.feature`, or in `shared/lib` when several modules use it. The look gets data and
+commands and knows no key. `apiQueries` of `@/shared/lib/client` gives the key and the options of every call of the API.
+`shared/lib/wishlist.hook.client.ts` is the pattern for a personal list with a change, `modules/articles/list.feature.client.ts`
+for a public read.
+
+**A new query.**
+
+1. **Public or personal.** A key that starts with `catalog` or `content` is public. Every other one is personal: a sign-in or a
+   sign-out drops it. A public read under another name goes into `shared/lib/_public-query.util.ts`, with its test.
+2. **Read.** Public: `useQuery`. Personal: `useVisitorQuery`, which asks nothing before hydration and for a guest without a
+   cookie. Offer its `refetch` only with `isError`, because it asks also for a guest.
+3. **Freshness.** Choose `staleTime`. No query reads again on focus or on a new connection, and none tries twice.
+4. **Change.** A `MutationObserver` on `shopQueryClient()`.
+   - A guest without a cookie sends nothing.
+   - Take `const isSamePerson = rememberPerson()` when the change starts. A sign-in or a sign-out does not stop a change on its
+     way, so every write into the cache asks it first.
+   - `onMutate` cancels the reading of the key. `onSuccess` cancels it again before it writes, because a reading may have started
+     meanwhile.
+   - Changes that must arrive in order share a `scope`; then `mutationFn` asks `isSamePerson()` before it sends.
+   - Offline it fails at once and is never sent later.
+5. **Test** the feature with `runFeature`: the calls of a guest, and a sign-out while an answer is on its way.
+
+Four traps:
+
+- A page that Next.js keeps hidden has no observer. With `gcTime: 0`, or after five minutes by default, it loses what it shows
+  there.
+- `placeholderData: keepPreviousData` shows the answer of the last key, and it is gone when the new read fails. Where the list on
+  the screen must stay, keep the last answer in a small state.
+- An amount that the customer pays never comes from the cache: the same choice can have another amount a moment later.
+- The cart is not in the cache. Read it with `useCart()`.
+
 ## What a new look must connect
 
 Some features need a place in the page, and nothing fails when it is missing:
