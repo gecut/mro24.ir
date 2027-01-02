@@ -50,6 +50,9 @@ export function useOrderCard({ isOpen, onChanged, order, tell }: OrderCardOption
   const [cachedAt] = useState(() => shopQueryClient().getQueryState(detailKey(orderId))?.dataUpdatedAt ?? 0);
   const { data, dataUpdatedAt, error, refetch } = useQuery({
     enabled: isOpen,
+    // A page that Next keeps has no observer while it is hidden. A collected invoice would unmount the open return or
+    // refund form, with what was typed into it. A sign-in or a sign-out still removes it.
+    gcTime: Infinity,
     // The list hears of an answer here, so once for each one, also when it equals the one before, and never of the
     // cache. No `signal`: it hears of it also when the card is gone meanwhile.
     queryFn: async () => {

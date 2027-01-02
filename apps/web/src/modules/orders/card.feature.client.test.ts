@@ -205,6 +205,32 @@ test("a reading that failed beside an invoice from the cache shows why, with no 
   await page.close();
 });
 
+test("a card on a page that was left longer than the cache keeps answers still has its invoice", async () => {
+  const { hide, Kept, show } = keptPage();
+  const drawn: boolean[] = [];
+  const page = await runFeature(() => {
+    // A short `gcTime` in place of the five minutes of the shop, set before the card reads.
+    useState(() => {
+      const client = shopQueryClient();
+
+      client.setDefaultOptions({ ...client.getDefaultOptions(), queries: { ...client.getDefaultOptions().queries, gcTime: 5 } });
+    });
+    const card = useOrderCard({ isOpen: true, onChanged: () => {}, order: summary, tell: () => {} });
+
+    drawn.push(card.detail !== null);
+
+    return card;
+  }, { answers: { "GET /orders/7": detail }, within: Kept });
+
+  await page.act(() => hide());
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  drawn.length = 0;
+  await page.act(() => show());
+
+  assert.deepEqual([drawn[0], drawn.includes(false), page.calls.length], [true, false, 2]);
+  await page.close();
+});
+
 const paths = (page: { calls: Array<{ method: string; path: string }> }) => page.calls.map(({ method, path }) => `${method} ${path}`);
 
 test("a closed card asks for nothing, and an open one reads its invoice once", async () => {
