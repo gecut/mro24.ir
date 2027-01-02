@@ -551,9 +551,27 @@
   z-index: 2147483647;
 }
 
+/* `translate` carries the bar, so that nothing but it moves; its first value is the centring of HeroUI. */
 .toast-region--top {
-  top: calc(max(var(--site-bar-end, 0px), env(safe-area-inset-top, 0px)) + 0.75rem);
-  transition: top 150ms ease-out;
+  top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+  translate: -50% max(0px, var(--site-bar-end, 0px) - env(safe-area-inset-top, 0px));
+  transition: translate 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/*
+ * Over a sheet or a dialog the bar does not count: the messages stand in the strip above it, not at its button. On a phone
+ * the sheet can begin right under them, with its close button in the left corner, which they leave free. A narrower
+ * message, unlike a smaller padding, is measured anew by HeroUI, also one that was there before the sheet. The menu from
+ * the side has no strip above it and its close button is at the very top: there the messages stay below the bar.
+ */
+body:has([data-slot="sheet-content"][data-placement="bottom"], [data-slot="modal-dialog"]) .toast-region--top {
+  translate: -50% -0.25rem;
+
+  @media (width < 640px) {
+    & .toast {
+      left: 2.75rem;
+    }
+  }
 }
 
 .toast {

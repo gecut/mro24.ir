@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, type Request, test } from "@playwright/test";
 
 import { warmedUp } from "../scripts/rig/stack.mjs";
-import { fillSignIn, hydrated, phone } from "./_storefront";
+import { fillSignIn, hydrated, phone, sample } from "./_storefront";
 
 /** One animation frame of a backdrop; `null` when it is not in the page. */
 type Frame = { filter: string; isClosed: boolean; opacity: string } | null;
@@ -204,6 +204,31 @@ async function signIn(page: Page, mobile: string, address: string) {
 
 const hasFinger = (page: Page) => page.evaluate(() => window.matchMedia("(hover: none) and (pointer: coarse)").matches);
 
+/**
+ * Waits until the message with this title stands, and expects it, with those behind it, clear of the button that closes the
+ * sheet: no message touches it, and a finger at its middle reaches it.
+ */
+async function expectClearOfClose(page: Page, title: string, name: string) {
+  const message = page.locator('[data-slot="toast"][data-frontmost="true"]');
+  const close = page.getByRole("button", { exact: true, name });
+
+  await expect(message).toContainText(title);
+  await expect.poll(() => message.evaluate((element) => element.getAnimations().length + element.parentElement!.getAnimations().length)).toBe(0);
+  const button = (await close.boundingBox())!;
+
+  for (const toast of await page.locator('[data-slot="toast"]').all()) {
+    const box = (await toast.boundingBox())!;
+    const isApart = box.y + box.height <= button.y || box.x + box.width <= button.x || box.x >= button.x + button.width || box.y >= button.y + button.height;
+
+    expect.soft(isApart, `${title}: the message ${JSON.stringify(box)} and the close button ${JSON.stringify(button)}`).toBe(true);
+  }
+  expect(await close.evaluate((element) => {
+    const { height, left, top, width } = element.getBoundingClientRect();
+
+    return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+  }), `${title}: the close button takes the press`).toBe(true);
+}
+
 test.beforeAll(() => warmedUp());
 
 test.describe("on a phone", () => {
@@ -258,6 +283,81 @@ test.describe("on a phone", () => {
       await expect(page.getByRole("button", { exact: true, name: sheet.close })).toBeVisible();
     });
   }
+
+  test("a message of two lines and of one leaves the close button of the product sheet free", async ({ page }) => {
+    const { close, from, open: opener } = sheets.product;
+
+    await arrive(page, from, opener);
+    await open(page, "sheet", visible(page, opener));
+    await page.locator(panels.sheet).getByRole("button", { name: "افزودن به سبد خرید" }).tap();
+    await expectClearOfClose(page, "به سبد خرید اضافه شد", close);
+    await page.locator(panels.sheet).getByRole("button", { name: "حذف از سبد خرید" }).tap();
+    await expectClearOfClose(page, "کالا از سبد خرید حذف شد", close);
+  });
+
+  test("a message that is there when the sign-in sheet opens leaves its close button free", async ({ page }) => {
+    const { before, close, open: opener } = sheets["sign-in"];
+    const { close: closeProduct, from, open: product } = sheets.product;
+
+    // The messages come from the product sheet: nothing in the sign-in says one of one line and stays open.
+    await arrive(page, from, product);
+    for (const [press, title] of [["افزودن به سبد خرید", "به سبد خرید اضافه شد"], ["حذف از سبد خرید", "کالا از سبد خرید حذف شد"]] as const) {
+      await open(page, "sheet", visible(page, product));
+      await page.locator(panels.sheet).getByRole("button", { name: press }).tap();
+      await expect(page.locator('[data-slot="toast"][data-frontmost="true"]')).toContainText(title);
+      await page.getByRole("button", { exact: true, name: closeProduct }).tap();
+      await expect(page.locator(panels.sheet)).toHaveCount(0);
+      await visible(page, before).tap();
+      await visible(page, opener).tap();
+      await stands(page, "sheet");
+      await expectClearOfClose(page, title, close);
+      await page.getByRole("button", { exact: true, name: close }).tap();
+      await expect(page.locator(panels.sheet)).toHaveCount(0);
+    }
+  });
+
+  // The message is measured before the sheet is there, and keeps that height.
+  test("the message of a guest's heart leaves the close button of the sign-in sheet free", async ({ page }) => {
+    const heart = page.getByRole("main").getByRole("button", { name: "افزودن به علاقه‌مندی" }).filter({ visible: true }).first();
+
+    await page.goto(sample.product);
+    await page.waitForLoadState("networkidle");
+    await hydrated(heart);
+    await heart.tap();
+    await stands(page, "sheet");
+    await expectClearOfClose(page, "ورود به حساب کاربری لازم است", sheets["sign-in"].close);
+  });
+
+  // The message is measured before the sheet is there, and keeps that height.
+  test("a message that came on the page leaves the close button of the sign-in sheet free", async ({ page }) => {
+    const { before, close, open: opener } = sheets["sign-in"];
+    const add = page.getByRole("main").getByRole("button", { name: "افزودن به سبد خرید" }).filter({ visible: true }).first();
+
+    await page.goto(sample.product);
+    await page.waitForLoadState("networkidle");
+    await hydrated(add);
+    await add.tap();
+    await expect(page.locator('[data-slot="toast"][data-frontmost="true"]')).toContainText("به سبد خرید اضافه شد");
+    await visible(page, before).tap();
+    await visible(page, opener).tap();
+    await stands(page, "sheet");
+    await expectClearOfClose(page, "به سبد خرید اضافه شد", close);
+  });
+
+  // The menu reaches the top of the screen: a message in the strip would lie on its close button.
+  test("a message leaves the close button of the menu free", async ({ page }) => {
+    const { close, open: opener } = sheets.menu;
+    const add = page.getByRole("main").getByRole("button", { name: "افزودن به سبد خرید" }).filter({ visible: true }).first();
+
+    await page.goto(sample.product);
+    await page.waitForLoadState("networkidle");
+    await hydrated(add);
+    await add.tap();
+    await expect(page.locator('[data-slot="toast"][data-frontmost="true"]')).toContainText("به سبد خرید اضافه شد");
+    await visible(page, opener).tap();
+    await stands(page, "sheet");
+    await expectClearOfClose(page, "به سبد خرید اضافه شد", close);
+  });
 
   test("the sheet of a return gives the focus back to its button", async ({ page }) => {
     await signIn(page, "09130000010", "/profile?tab=orders");
