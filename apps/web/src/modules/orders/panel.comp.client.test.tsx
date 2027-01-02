@@ -60,3 +60,13 @@ test("a cancellation asks for its reason in a sheet and closes it when the order
   assert.match(page.text(), /لغوشده/);
   await page.close();
 });
+
+test("a filter without orders says so", async () => {
+  const page = await runLook(<Page orders={[order]} />, { answers: { "GET /orders/7": detail } });
+
+  assert.ok(!page.text().includes("سفارشی با این وضعیت ندارید."));
+  await page.press("تحویل‌شده");
+
+  assert.ok(page.text().includes("سفارشی با این وضعیت ندارید."));
+  await page.close();
+});

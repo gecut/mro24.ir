@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@heroui/react";
+import { Button, Skeleton } from "@heroui/react";
 import { ChatRoundDots } from "@solar-icons/react-perf/category/messages/Linear";
 import { useEffect, useRef, useState } from "react";
 
@@ -32,11 +32,37 @@ type Sheet = "cancel" | "refund-destination" | "return" | "review";
 
 const buttonClass = "w-full rounded-lg px-3 py-1.5 text-xs font-bold";
 
+/** The invoice while it is read, in the shape of `OrderInvoice`: heading, two lines, shipping, address and total. */
+function InvoiceSkeleton() {
+  return (
+    <div className="flex min-h-75 flex-col justify-between gap-3 rounded-lg bg-background p-4" role="status">
+      <span className="sr-only">در حال دریافت فاکتور...</span>
+      <div className="flex items-center justify-between pb-2">
+        <Skeleton className="h-4 w-24 rounded" />
+        <Skeleton className="h-3 w-16 rounded" />
+      </div>
+      <div className="space-y-2.5">
+        {Array.from({ length: 3 }, (_, index) => (
+          <Skeleton key={index} className="h-4 w-full rounded" />
+        ))}
+      </div>
+      <Skeleton className="h-4 w-3/4 rounded" />
+      <div className="pt-2.5">
+        <Skeleton className="h-5 w-full rounded" />
+      </div>
+    </div>
+  );
+}
+
 /** One order: its state, its invoice in place, and what the member can still do with it. */
 export function OrderCard({ isLinked, isOpen, onChanged, onOpenChange, order }: OrderCardProps) {
   const card = useRef<HTMLDivElement>(null);
+  const detailsButton = useRef<HTMLButtonElement>(null);
+  /** The sheet whose button waits for the order. */
+  const [waiting, setWaiting] = useState<null | Sheet>(null);
+  const [isCancelled, setCancelled] = useState(false);
   const [sheet, setSheet] = useState<null | Sheet>(null);
-  const { can, cancel, detail, ensureDetail, error, isPending, pay, refresh } = useOrderCard({ isOpen, onChanged, order, tell: showToast });
+  const { can, cancel, detail, ensureDetail, error, isPaying, isPending, pay, refresh } = useOrderCard({ isOpen, onChanged, order, tell: showToast });
   const returns = useOrderReturns({ order: { id: order.id, returns: detail?.returns ?? [] }, refreshOrder: refresh, tell: showToast });
   const returnOpening = useOpening(sheet === "return");
   const refundOpening = useOpening(sheet === "refund-destination");
@@ -46,13 +72,43 @@ export function OrderCard({ isLinked, isOpen, onChanged, onOpenChange, order }: 
     if (isLinked) card.current?.scrollIntoView({ block: "center" });
   }, [isLinked]);
 
+  // The button of a cancellation leaves with it, so the focus goes to the details of the same card.
+  const hasLostCancel = isCancelled && !can.cancel;
+
+  useEffect(() => {
+    if (!hasLostCancel) return;
+    let frame = requestAnimationFrame(function look() {
+      // The sheet holds the focus until it has left.
+      if (document.activeElement?.closest('[role="dialog"]')) frame = requestAnimationFrame(look);
+      else {
+        if (document.activeElement === document.body) detailsButton.current?.focus();
+        // Once: a page that is kept and shown again does not move the focus.
+        setCancelled(false);
+      }
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [hasLostCancel]);
+
+  async function cancelOrder() {
+    const isDone = await cancel.run();
+
+    if (isDone) setCancelled(true);
+
+    return isDone;
+  }
+
   async function openReturn() {
+    setWaiting("return");
     // The form needs the requests of before, to know an answer that got lost on the way.
     if ((await ensureDetail()) && (await returns.open()) === "form") setSheet("return");
+    setWaiting(null);
   }
 
   async function openRefundDestination() {
+    setWaiting("refund-destination");
     if (await ensureDetail()) setSheet("refund-destination");
+    setWaiting(null);
   }
 
   return (
@@ -68,7 +124,8 @@ export function OrderCard({ isLinked, isOpen, onChanged, onOpenChange, order }: 
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-          {detail ? <span>روش ارسال: {detail.shippingMethod.title}</span> : null}
+          {/* Its place is kept, so the amount does not move when the line comes. */}
+          {detail ? <span>روش ارسال: {detail.shippingMethod.title}</span> : error ? <span /> : <Skeleton className="h-4 w-24 rounded" />}
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-foreground">
             مبلغ کل: <Price amount={order.finalAmount} />
           </span>
@@ -92,15 +149,15 @@ export function OrderCard({ isLinked, isOpen, onChanged, onOpenChange, order }: 
                 </div>
               ) : null}
             </OrderInvoice>
-          ) : (
+          ) : error ? (
             <div className="space-y-3 rounded-lg bg-background p-4 text-xs text-muted" role="status">
-              <p>{error ?? "در حال دریافت فاکتور..."}</p>
-              {error ? (
-                <Button className="rounded-lg px-3 py-1.5 text-xs font-bold" onPress={() => void refresh()} size="sm" variant="primary">
-                  تلاش دوباره
-                </Button>
-              ) : null}
+              <p>{error}</p>
+              <Button className="rounded-lg px-3 py-1.5 text-xs font-bold" onPress={() => void refresh()} size="sm" variant="primary">
+                تلاش دوباره
+              </Button>
             </div>
+          ) : (
+            <InvoiceSkeleton />
           )}
         </div>
       </div>
@@ -111,6 +168,7 @@ export function OrderCard({ isLinked, isOpen, onChanged, onOpenChange, order }: 
           className={`${buttonClass} ${isOpen ? "" : "bg-background text-foreground"}`}
           fullWidth
           onPress={() => onOpenChange(!isOpen)}
+          ref={detailsButton}
           size="sm"
           variant={isOpen ? "primary" : "tertiary"}
         >
@@ -123,18 +181,18 @@ export function OrderCard({ isLinked, isOpen, onChanged, onOpenChange, order }: 
         </Button>
 
         {can.pay ? (
-          <Button className={buttonClass} fullWidth isDisabled={isPending} onPress={() => void pay()} size="sm" variant="primary">
-            پرداخت دوباره
+          <Button className={buttonClass} fullWidth isDisabled={isPending && !isPaying} isPending={isPaying} onPress={() => void pay()} size="sm" variant="primary">
+            {isPaying ? "در حال انتقال..." : "پرداخت دوباره"}
           </Button>
         ) : null}
         {can.submitRefundDestination ? (
-          <Button className={buttonClass} fullWidth onPress={() => void openRefundDestination()} size="sm" variant="primary">
+          <Button className={buttonClass} fullWidth isPending={waiting === "refund-destination"} onPress={() => void openRefundDestination()} size="sm" variant="primary">
             ثبت حساب بازگشت وجه
           </Button>
         ) : null}
         {/* `isPending` and not `isDisabled`: a disabled button drops the focus, and the closing sheet gives it back here. */}
         {can.requestReturn ? (
-          <Button className={`${buttonClass} bg-background text-foreground data-pending:opacity-(--disabled-opacity)`} fullWidth isPending={returns.isOpening} onPress={() => void openReturn()} size="sm" variant="tertiary">
+          <Button className={`${buttonClass} bg-background text-foreground data-pending:opacity-(--disabled-opacity)`} fullWidth isPending={waiting === "return" || returns.isOpening} onPress={() => void openReturn()} size="sm" variant="tertiary">
             درخواست مرجوعی
           </Button>
         ) : null}
@@ -145,7 +203,7 @@ export function OrderCard({ isLinked, isOpen, onChanged, onOpenChange, order }: 
         ) : null}
       </div>
 
-      <OrderCancelSheet {...sheetProps("cancel")} cancel={cancel} isPending={isPending} orderNumber={order.number} />
+      <OrderCancelSheet {...sheetProps("cancel")} cancel={{ ...cancel, run: cancelOrder }} isPending={isPending} orderNumber={order.number} />
       {detail && refundOpening > 0 ? (
         <RefundDestinationSheet key={`refund-${refundOpening}`} {...sheetProps("refund-destination")} onSubmitted={refresh} order={detail} />
       ) : null}

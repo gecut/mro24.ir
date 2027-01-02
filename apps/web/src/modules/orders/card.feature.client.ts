@@ -44,6 +44,8 @@ function beginReading(orderId: OrderSummary["id"]): () => boolean {
 export function useOrderCard({ isOpen, onChanged, order, tell }: OrderCardOptions) {
   const orderId = order.id;
   const [reason, setReason] = useState("");
+  /** Which of the two is pending: a payment, or else a cancellation. */
+  const [isPayment, setPayment] = useState(false);
   // One key for every try, so a payment that is still open is found again and not made twice.
   const payment = useRef<{ paymentKey: string } | null>(null);
   /** When the answer that the cache held for this card came. The card shows it, but no press relies on it. */
@@ -99,6 +101,7 @@ export function useOrderCard({ isOpen, onChanged, order, tell }: OrderCardOption
   /** Leads to the gateway, and stays pending on the way there. */
   async function pay() {
     if (!begin()) return;
+    setPayment(true);
     try {
       payment.current ??= { paymentKey: crypto.randomUUID() };
       leaveFor((await startPayment(browserApi, payment.current, orderId)).redirectUrl);
@@ -127,6 +130,7 @@ export function useOrderCard({ isOpen, onChanged, order, tell }: OrderCardOption
       return false;
     }
     if (!begin()) return false;
+    setPayment(false);
     try {
       await browserApi.orders.cancel({ orderId, reason: reason.trim() });
     } catch (cause) {
@@ -172,6 +176,8 @@ export function useOrderCard({ isOpen, onChanged, order, tell }: OrderCardOption
 
       return reading.detail ?? null;
     },
+    /** A payment is on its way, up to the gateway. */
+    isPaying: isPending && isPayment,
     /** A payment or a cancellation is on its way. */
     isPending,
     pay,

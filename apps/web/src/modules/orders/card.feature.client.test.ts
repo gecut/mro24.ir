@@ -212,6 +212,21 @@ test("a press that cannot read the order says so, and the next press tries again
   await page.close();
 });
 
+test("only a payment on its way counts as paying", async () => {
+  const cancelling = await run({ "POST /orders/7/cancel": () => new Promise(() => {}) });
+
+  await cancelling.act(({ cancel }) => cancel.setReason("پشیمان شدم"));
+  await cancelling.act(({ cancel }) => void cancel.run());
+  assert.deepEqual([cancelling.now.isPending, cancelling.now.isPaying], [true, false]);
+  await cancelling.close();
+  const paying = await run({ "POST /payments/attempts": () => new Promise(() => {}) });
+
+  await paying.act(({ pay }) => void pay());
+
+  assert.deepEqual([paying.now.isPending, paying.now.isPaying], [true, true]);
+  await paying.close();
+});
+
 test("a reading that failed beside an invoice from the cache shows why, with no invoice", async () => {
   let isDown = true;
   const { page } = await runOpening({ "GET /orders/7": () => (isDown ? refusal(404, "NOT_FOUND", "پیدا نشد.") : paid) }, { cached: detail });

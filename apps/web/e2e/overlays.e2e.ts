@@ -274,6 +274,74 @@ test.describe("on a phone", () => {
     await expect(opener).toBeFocused();
   });
 
+  test("a press on a return shows that it waits, says when the order cannot be read, and tries again", async ({ page }) => {
+    await signIn(page, "09130000010", "/profile");
+    const waiting: ((isDown: boolean) => void)[] = [];
+    // The invoice of the card that opens with the tab, so a press meets a reading on its way.
+    await page.route(/\/orders\/\d+$/, async (route) => {
+      if (await new Promise<boolean>((resolve) => waiting.push(resolve))) await route.abort();
+      else await route.continue();
+    });
+    const opener = page.getByRole("button", { name: "درخواست مرجوعی" }).first();
+
+    await expect(page.locator('[data-slot="toast"]').filter({ visible: true })).toHaveCount(0, { timeout: 30_000 });
+    await page.getByRole("tab", { name: "سفارشات انجام شده" }).tap();
+    await hydrated(opener);
+    await expect.poll(() => waiting.length).toBe(1);
+    await opener.tap();
+    await expect(opener).toHaveAttribute("data-pending", "true");
+    waiting[0]?.(true);
+    await expect(page.getByText("سفارش خوانده نشد")).toBeVisible();
+    await expect(opener).not.toHaveAttribute("data-pending", "true");
+
+    await opener.tap();
+    await expect(opener).toHaveAttribute("data-pending", "true");
+    await expect.poll(() => waiting.length).toBe(2);
+    waiting[1]?.(false);
+    await stands(page, "sheet");
+    await expect(page.getByRole("button", { exact: true, name: "بستن فرم مرجوعی" })).toBeVisible();
+  });
+
+  test("an invoice waits in its own shape, and a cancelled order leaves the focus on its details", async ({ page }) => {
+    await signIn(page, "09130000010", "/profile");
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    let isCancelled = false;
+    // The sample shop has no order of this member to cancel: the answers say it has one, and nothing changes there.
+    await page.route(/\/orders\/\d+$/, async (route) => {
+      await held;
+      const response = await route.fetch();
+      const order = await response.json() as Record<string, unknown>;
+
+      await route.fulfill({ json: { ...order, ...(isCancelled ? { availableActions: [], status: "cancelled" } : { availableActions: ["cancel"] }) }, response });
+    });
+    await page.route(/\/orders\/\d+\/cancel$/, (route) => {
+      isCancelled = true;
+
+      return route.fulfill({ headers: { "access-control-allow-credentials": "true", "access-control-allow-origin": new URL(page.url()).origin }, json: {} });
+    });
+
+    await expect(page.locator('[data-slot="toast"]').filter({ visible: true })).toHaveCount(0, { timeout: 30_000 });
+    await page.getByRole("tab", { name: "سفارشات انجام شده" }).tap();
+    const invoice = page.getByRole("status").filter({ hasText: "در حال دریافت فاکتور..." }).first();
+
+    await expect(invoice).toBeVisible();
+    await expect.poll(async () => (await invoice.boundingBox())?.height ?? 0, { message: "the place of the invoice" }).toBeGreaterThanOrEqual(300);
+    answer();
+    const cancel = page.getByRole("button", { exact: true, name: "لغو سفارش" }).first();
+
+    await cancel.tap();
+    await stands(page, "sheet");
+    await page.locator("textarea[name=cancel-reason]").fill("پشیمان شدم");
+    await page.locator(panels.sheet).getByRole("button", { exact: true, name: "لغو سفارش" }).tap();
+
+    await expect(page.locator(panels.sheet)).toHaveCount(0);
+    await expect(cancel).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "بستن جزئیات" }).first()).toBeFocused();
+  });
+
   test("a sheet that is closed while it opens goes back from where it is", async ({ page }) => {
     await arrive(page, sheets.menu.from, sheets.menu.open);
     expect(await hasFinger(page), "the test has a finger").toBe(true);
