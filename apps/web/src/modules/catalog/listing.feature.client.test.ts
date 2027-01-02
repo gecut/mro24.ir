@@ -50,6 +50,10 @@ test("the filters know how many products the results hold, and stay open while a
   await page.act(({ commit }) => commit({ patch: { inStock: true }, type: "filters" }));
 
   assert.equal(page.now.areFiltersOpen, true);
+  // Filters that close give the focus back 50 ms later. Left open at the end, that would run in the next case, when
+  // this browser is gone.
+  await page.act(({ setFiltersOpen }) => setFiltersOpen(false));
+  await new Promise((resolve) => setTimeout(resolve, 60));
   await page.close();
 });
 
