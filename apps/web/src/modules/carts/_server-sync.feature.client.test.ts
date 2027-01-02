@@ -58,6 +58,7 @@ test("an answer held over a sign-out does not become the cart that the next writ
     return { ...useCartServerSync({ apply, serverCartRef, stateRef }), serverCartRef };
   }, { answers: { "PUT /cart/items/7": () => late.answer }, cookie: guest });
 
+  listenForSessionChanges();
   hideTab();
   await page.act(({ lineQueue }) => lineQueue().enqueue(7, 3, 1));
   await page.act(() => announceSignedOut());
@@ -159,5 +160,49 @@ test("a press that still waits for the cart at a sign-out is never sent", async 
 
   assert.deepEqual(outcomes, [{ message: null, ok: false }]);
   assert.equal(page.calls.filter(({ method }) => method !== "GET").length, 0);
+  await page.close();
+});
+
+test("a removal that waits behind an add is sent after a sign-in", async () => {
+  const late = held(cartOf(1));
+  const empty = { id: "c", items: [], subtotal: 0 };
+  const page = await runFeature(useCart, {
+    answers: { "DELETE /cart/items/70": empty, "GET /cart": empty, "PUT /cart/items/7": () => late.answer },
+    cookie: guest,
+    within: CartProvider,
+  });
+
+  listenForSessionChanges();
+  await page.act(({ addItem }) => addItem({ quantity: 1, variantId: 7 }));
+  await page.act(({ updateQuantity }) => updateQuantity(7, 0));
+  hideTab();
+  await page.act(() => announceSignedIn());
+  await page.act(() => late.arrive());
+
+  assert.deepEqual(sent(page.calls), ["GET /cart", "PUT /cart/items/7", "DELETE /cart/items/70"]);
+  await page.close();
+});
+
+test("a press of the next guest while the old change is still on its way counts from the next guest's cart", async () => {
+  const late = held(cartOf(3));
+  let saved: unknown = cartOf(2);
+  let answer: () => unknown = () => late.answer;
+  const page = await runFeature(useCart, {
+    answers: { "GET /cart": () => saved, "PUT /cart/items/7": () => answer() },
+    cookie: guest,
+    within: CartProvider,
+  });
+
+  listenForSessionChanges();
+  await page.act(({ addItem }) => addItem({ quantity: 1, variantId: 7 }));
+  hideTab();
+  await page.act(() => announceSignedOut());
+  saved = cartOf(5);
+  answer = () => (saved = cartOf(6));
+  await page.act(({ addItem }) => addItem({ quantity: 1, variantId: 7 }));
+  await page.act(() => late.arrive());
+
+  assert.deepEqual(page.calls.at(-1)?.body, { quantity: 6 });
+  assert.equal(page.now.itemCount, 6);
   await page.close();
 });
