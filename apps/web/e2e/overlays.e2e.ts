@@ -102,19 +102,26 @@ function stopRecording(page: Page): Promise<Recording> {
   });
 }
 
-/** Waits until the newest panel keeps its place for five frames. */
+/** Waits until the newest panel keeps its place for five frames, and says what was missing when it never does. */
 async function stands(page: Page, kind: Kind) {
-  await page.evaluate((selector) => new Promise<void>((resolve) => {
+  await page.evaluate((selector) => new Promise<void>((resolve, reject) => {
     let at = "";
     let still = 0;
+    let isLate = false;
+    const limit = setTimeout(() => {
+      isLate = true;
+      reject(new Error(at === "" ? `no ${selector} came within 20 s` : `${selector} was still moving after 20 s, at ${at}`));
+    }, 20_000);
     const look = () => {
       const box = [...document.querySelectorAll(selector)].at(-1)?.getBoundingClientRect();
       const place = box ? `${Math.round(box.left)},${Math.round(box.top)}` : "";
 
       still = place !== "" && place === at ? still + 1 : 0;
       at = place;
-      if (still === 5) resolve();
-      else requestAnimationFrame(look);
+      if (still === 5) {
+        clearTimeout(limit);
+        resolve();
+      } else if (!isLate) requestAnimationFrame(look);
     };
 
     requestAnimationFrame(look);

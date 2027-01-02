@@ -178,18 +178,37 @@ test("a card that comes back while an old reading is on its way does not tell it
   await page.close();
 });
 
-test("a press whose reading was overtaken does not get the invoice of the cache", async () => {
-  const never = held();
+test("a press whose reading was overtaken gets the answer of the newer one, never the invoice of the cache", async () => {
+  const newer = held();
   let readings = 0;
-  const { page } = await runOpening({ "GET /orders/7": () => (++readings === 1 ? never.answer : held().answer) }, { cached: detail, isOpen: false });
+  const { page } = await runOpening({ "GET /orders/7": () => (++readings === 1 ? held().answer : newer.answer) }, { cached: detail, isOpen: false });
   let ensured: null | OrderDetail | undefined;
 
   await page.act(({ ensureDetail }) => void ensureDetail().then((next) => {
     ensured = next;
   }));
   await page.act(({ refresh }) => void refresh());
+  assert.equal(ensured, undefined);
+  await page.act(() => newer.send(paid));
 
-  assert.equal(ensured, null);
+  assert.deepEqual([(ensured as null | OrderDetail | undefined)?.status, page.calls.length], ["paid", 2]);
+  await page.close();
+});
+
+test("a press that cannot read the order says so, and the next press tries again", async () => {
+  let isDown = true;
+  const page = await run({ "GET /orders/7": () => (isDown ? refusal(404, "NOT_FOUND", "پیدا نشد.") : detail) });
+  let ensured: null | OrderDetail | undefined;
+  const press = () => page.act(async ({ ensureDetail }) => {
+    ensured = await ensureDetail();
+  });
+
+  await press();
+  assert.deepEqual([ensured, page.told], [null, [{ description: "پیدا نشد.", title: "سفارش خوانده نشد", tone: "danger" }]]);
+  isDown = false;
+  await press();
+
+  assert.deepEqual([ensured?.id, page.told.length, page.calls.length], [7, 1, 2]);
   await page.close();
 });
 

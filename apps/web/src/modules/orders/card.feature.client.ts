@@ -70,11 +70,20 @@ export function useOrderCard({ isOpen, onChanged, order, tell }: OrderCardOption
   /** A reading failed and the card has nothing but the cache: it says why, as it does without one. */
   const detail = error && dataUpdatedAt <= cachedAt ? null : (data ?? null);
 
-  /** The order from the shop, never from the cache, or null when it could not be read. It joins a reading on its way. */
-  const read = useCallback(async () => {
-    const result = await refetch({ cancelRefetch: false });
+  /**
+   * The order from the shop, never from the cache. It joins a reading on its way, and when a newer one cancels it, it joins
+   * that one. An `error` says why it could not be read. Neither: somebody signed in or out meanwhile.
+   */
+  const read = useCallback(async (): Promise<{ detail?: OrderDetail; error?: unknown }> => {
+    const isSamePerson = rememberPerson();
 
-    return result.isError || result.dataUpdatedAt <= cachedAt ? null : (result.data ?? null);
+    for (;;) {
+      const result = await refetch({ cancelRefetch: false });
+
+      if (!isSamePerson()) return {};
+      if (result.isError && !result.isFetching) return { error: result.error };
+      if (result.data && result.dataUpdatedAt > cachedAt) return { detail: result.data };
+    }
   }, [cachedAt, refetch]);
 
   /** After a payment, a cancellation or a return: a reading on its way is older than that. */
@@ -151,8 +160,18 @@ export function useOrderCard({ isOpen, onChanged, order, tell }: OrderCardOption
     detail,
     /** Why the invoice could not be read. */
     error: error ? readableApiError(error) : null,
-    /** The invoice, read first when this card has no answer of the shop yet. */
-    ensureDetail: async () => (detail && dataUpdatedAt > cachedAt ? detail : await read()),
+    /**
+     * The invoice for a press, read first when this card has no answer of the shop yet. Null: the customer was told that it
+     * could not be read, and the next press tries again; or somebody signed in or out meanwhile.
+     */
+    ensureDetail: async () => {
+      if (detail && dataUpdatedAt > cachedAt) return detail;
+      const reading = await read();
+
+      if (reading.error) tell({ description: readableApiError(reading.error), title: "سفارش خوانده نشد", tone: "danger" });
+
+      return reading.detail ?? null;
+    },
     /** A payment or a cancellation is on its way. */
     isPending,
     pay,
