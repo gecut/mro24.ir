@@ -145,7 +145,7 @@ test("a sign-in sends the change that still waits", async () => {
   await page.close();
 });
 
-test("a press that still waits for the cart at a sign-out is never sent", async () => {
+test("a press that still waits for the cart at a sign-out is never sent and says why", async () => {
   const late = held(cartOf(2));
   let read: () => unknown = () => late.answer;
   const page = await runFeature(useCart, { answers: { "GET /cart": () => read() }, cookie: guest, within: CartProvider });
@@ -158,7 +158,7 @@ test("a press that still waits for the cart at a sign-out is never sent", async 
   read = () => cartOf(0);
   await page.act(() => late.arrive());
 
-  assert.deepEqual(outcomes, [{ message: null, ok: false }]);
+  assert.deepEqual(outcomes, [{ message: "از حساب خود خارج شده‌اید. دوباره تلاش کنید.", ok: false }]);
   assert.equal(page.calls.filter(({ method }) => method !== "GET").length, 0);
   await page.close();
 });

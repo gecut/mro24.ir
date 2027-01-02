@@ -27,8 +27,11 @@ export type CartMutationDeps = {
   readState: () => CartState;
 };
 
-/** A change that a sign-out dropped before it was sent: there is nothing to tell. */
+/** A change that a sign-out dropped from the queue: there is nothing to tell. */
 const FORGOTTEN: CartOutcome = { message: null, ok: false };
+
+/** For a press that still waited for the cart: the session ended by itself, or by a sign-out in another tab. */
+const SIGNED_OUT: CartOutcome = { message: "از حساب خود خارج شده‌اید. دوباره تلاش کنید.", ok: false };
 
 const NOT_AVAILABLE = "این تعداد از این مدل موجود نیست.";
 
@@ -54,7 +57,7 @@ export function createCartMutations(deps: CartMutationDeps) {
     const isForgotten = deps.lineQueue().watchForgetting();
     const isReady = await deps.ensureReady();
 
-    if (isForgotten()) return FORGOTTEN;
+    if (isForgotten()) return SIGNED_OUT;
 
     return isReady ? null : { message: deps.readState().error ?? deps.readableError(null), ok: false };
   }
