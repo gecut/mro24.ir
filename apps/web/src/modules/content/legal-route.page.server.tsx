@@ -6,10 +6,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { contentPageMetadata, getSeoSite, skipInBuild } from "@/shared/lib/server";
-import { RouteLoading } from "@/shared/ui";
 
 import type { LegalPageKey } from "./site-chrome.types";
 
+import { LegalPageSkeleton } from "./_legal.skeleton";
 import { getLegalPage } from "./cms-reads.service.server";
 import { ContentPage } from "./document.page";
 import { legalPagePath } from "./legal-page-path.util";
@@ -36,7 +36,7 @@ export function createLegalRoute(key: LegalPageKey) {
 
   function LegalRoute() {
     return (
-      <Suspense fallback={<RouteLoading />}>
+      <Suspense fallback={<LegalPageSkeleton />}>
         <LegalRouteBody />
       </Suspense>
     );

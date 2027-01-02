@@ -20,7 +20,6 @@ export { PulseHeart } from "./pulse-heart.comp.client";
 export { QuantityCounter } from "./quantity-counter.comp.client";
 export type { RouteErrorProps } from "./route-error.comp.client";
 export { RouteError } from "./route-error.comp.client";
-export { RouteLoading } from "./route-loading.comp";
 export { SectionHeading } from "./section-heading.comp";
 export { showToast } from "./show-toast.util.client";
 export { StaticImage } from "./static-image.comp.client";

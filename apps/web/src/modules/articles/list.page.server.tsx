@@ -20,7 +20,9 @@ export async function ArticleListPage() {
       <div className="space-y-12">
         <section aria-label="کارت مقالات برگزیده" className="space-y-5">
           <SectionHeading as="h1" title="محبوب‌ترین مقالات" />
-          <ArticlesCarousel articles={popular.items} label="کروسل محبوب‌ترین مقالات" />
+          <div data-page-frame="">
+            <ArticlesCarousel articles={popular.items} label="کروسل محبوب‌ترین مقالات" />
+          </div>
         </section>
 
         <ArticleCatalog categories={categories} first={first} />

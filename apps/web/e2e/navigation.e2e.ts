@@ -114,6 +114,11 @@ test.describe("a route draws its own skeleton, and the page keeps its frame", ()
     { address: "/cart", member: "09130000117" },
     { address: "/payment/result" },
     { address: "/checkout", member: "09130000117" },
+    { address: "/blogs" },
+    { address: sample.article },
+    { address: "/terms" },
+    { address: "/privacy" },
+    { address: "/profile", member: "09130000117" },
   ] as const;
   const frame = "main [data-page-frame]";
   const skeletonFrame = "main [aria-busy=true] [data-page-frame]";
@@ -249,7 +254,7 @@ test.describe("a route draws its own skeleton, and the page keeps its frame", ()
   // The HTML of the build is what a first visit streams from: the fallback of the route, and later the one of the page.
   // Two alike begin the wait anew, and the screen goes blank between them.
   test("the build holds no skeleton twice", () => {
-    const shells = ["index", "shop", "shop/[slug]", "cart", "checkout", "payment/result", "blogs", "privacy", "terms", "contact"];
+    const shells = ["index", "shop", "shop/[slug]", "cart", "checkout", "payment/result", "blogs", "blogs/[slug]", "privacy", "terms", "contact", "profile"];
     const twice = shells.flatMap((shell) => {
       const html = readFileSync(path.join(rigRoot, `builds/testing/apps/web/.next/server/app/${shell}.html`), "utf8");
       const fallbacks = [...html.matchAll(/<template id="B:[0-9a-f]+"><\/template><div aria-busy="true"[^>]*? class="([^"]*)"/gu)].map(([, look]) => look);
@@ -325,6 +330,9 @@ test.describe("a route draws its own skeleton, and the page keeps its frame", ()
       { from: "/shop/c/bags", to: sample.product },
       { from: "/", to: "/cart" },
       { from: "/", to: "/blogs" },
+      { from: "/blogs", to: sample.article },
+      { from: "/", to: "/terms" },
+      { from: "/", member: "09130000117", to: "/profile" },
       { from: "/", to: "/privacy" },
       { from: "/", to: "/contact" },
       { from: "/cart", member: "09130000117", to: "/checkout" },

@@ -58,10 +58,11 @@ leaves the stored page, changes only the results: a half-typed word, the open sh
   has its own: `/` (in the group `(home)`, so that its `loading.tsx` is only its own), the listings from their layout, the
   product, cart, checkout and payment result from the `<Suspense>` in their page. Do not add a `loading.tsx` with the same
   skeleton above such a boundary: the second one is drawn anew and blinks. So `/blogs`, `/privacy` and `/terms` have
-  none either.
+  none either. `/contact` has no boundary and no skeleton: its stored page is whole, and a press does not wait for it.
 - A page skeleton has the class `skeleton-delay` (`apps/web/src/styles/globals.css`): invisible for 150 ms, by CSS, so a page
   that comes at once shows none. A state of a client component that takes over from such a fallback has no delay
   (`atOnce` of `CartPageSkeleton` and `CheckoutPageSkeleton`).
+- `/profile` draws the tabs and one panel: the address decides which tab opens.
 - Its `[data-page-frame]` stands where the page has its own: `apps/web/e2e/navigation.e2e.ts` holds them to 1 px.
 
 ## State of the visitor

@@ -41,7 +41,7 @@ The type sizes are the classes of the demo (`text-xs` to `text-3xl`, `font-bold`
 | `Price`, `Money`, `TomanIcon` | An amount. Never write one by hand |
 | `QuantityCounter` | The count of a product |
 | `CdnImage`, `StaticImage` | A picture of the CMS, a picture of the shop |
-| `RouteLoading`, `RouteError` | A page that loads, a page that failed |
+| `RouteError` | A page that failed |
 
 HeroUI gives every icon in a button one size; `globals.css` lets an icon with its own `size` keep it. Add a row there for a size that is new.
 
