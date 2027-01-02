@@ -35,7 +35,7 @@ async function SignedInCheckout() {
 
 export function CheckoutRoutePage() {
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 pb-28 sm:px-6 md:pb-10" data-page-frame="">
+    <div className="mx-auto max-w-7xl space-y-6 px-4 pb-28 sm:px-6 md:pb-10">
       <Breadcrumb items={[{ href: "/", label: "خانه" }, { href: "/cart", label: "سبد خرید" }, { label: "تسویه‌حساب" }]} />
       <SectionHeading as="h1" title="تسویه‌حساب و ثبت نهایی سفارش" />
       <Suspense fallback={<CheckoutPageSkeleton />}>

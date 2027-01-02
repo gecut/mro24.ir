@@ -52,6 +52,14 @@ leaves the stored page, changes only the results: a half-typed word, the open sh
 - **`catch` around a call of the API needs `unstable_rethrow(error)` first.** Next.js ends calls of a prerender with an error of
   its own.
 
+## Skeletons
+
+- **No `loading.tsx` on `(storefront)`.** It stands around every route and shows before the route's own skeleton. Each route
+  has its own: `/` (in the group `(home)`, so that its `loading.tsx` is only its own), the listings from their layout, the
+  product, cart, checkout and payment result from the `<Suspense>` in their page. Do not add a `loading.tsx` with the same
+  skeleton above such a boundary: the second one is drawn anew and blinks.
+- Its `[data-page-frame]` stands where the page has its own: `apps/web/e2e/navigation.e2e.ts` holds them to 1 px.
+
 ## State of the visitor
 
 A stored page knows nobody, so the browser holds what belongs to the visitor. Each kind has one owner. Most of it lives in the

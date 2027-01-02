@@ -68,7 +68,7 @@ export function CheckoutPanel({ customer, initial, mapKey }: CheckoutPanelProps)
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12" data-page-frame="">
       <div className="space-y-6 lg:col-span-8">
         {match(step.now)
           .with("details", () => (

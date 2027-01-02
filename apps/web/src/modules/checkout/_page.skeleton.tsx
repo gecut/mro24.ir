@@ -4,7 +4,7 @@ import { Skeleton } from "@heroui/react";
 export function CheckoutPageSkeleton() {
   return (
     <div aria-busy="true" aria-label="در حال بارگذاری تسویه‌حساب" className="grid grid-cols-1 gap-6 lg:grid-cols-12" role="status">
-      <div className="space-y-6 lg:col-span-8">
+      <div className="space-y-6 lg:col-span-8" data-page-frame="">
         <section className="space-y-5 rounded-3xl bg-default/60 p-5">
           <div className="space-y-3">
             <Skeleton className="h-5 w-28 rounded-lg" />

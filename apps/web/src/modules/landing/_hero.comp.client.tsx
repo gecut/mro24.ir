@@ -41,6 +41,7 @@ export function HeroSection({ slides }: { slides: readonly Slide[] }) {
       <div
         aria-label="بنرهای پیشنهادی فروشگاه"
         aria-roledescription="carousel"
+        data-page-frame=""
         className="group relative aspect-[21/10] w-full overflow-hidden rounded-2xl focus-visible:outline-none sm:rounded-3xl"
         onKeyDown={onKeyDown}
         role="region"

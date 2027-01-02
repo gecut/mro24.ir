@@ -17,6 +17,7 @@ export function ListingResults({ children }: { children: ReactNode }) {
       aria-label="نتایج محصولات"
       className="group/results min-w-0 space-y-5 outline-none lg:col-span-9"
       data-focus-key="results"
+      data-page-frame=""
       tabIndex={-1}
     >
       {children}

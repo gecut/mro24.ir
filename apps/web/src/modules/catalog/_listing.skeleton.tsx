@@ -41,7 +41,7 @@ export function ListingFiltersSkeleton() {
 export function ListingResultsSkeleton() {
   return (
     <div aria-busy="true" aria-label="در حال بارگذاری محصولات" className="space-y-5 lg:col-span-9" role="status">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-default/60 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-default/60 p-4" data-page-frame="">
         <div className="flex flex-wrap items-center gap-2">
           {Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-9 w-20 rounded-lg" />)}
         </div>
