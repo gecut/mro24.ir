@@ -1,8 +1,8 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 
-import { publicApiUrl, rigSecrets } from "../scripts/rig/config.mjs";
+import { publicApiUrl } from "../scripts/rig/config.mjs";
 import { warmedUp } from "../scripts/rig/stack.mjs";
-import { callsOf, resetCalls, sample } from "./_storefront";
+import { callsOf, fillSignIn, resetCalls, sample } from "./_storefront";
 
 /** Two tabs of one browser: they share the cookies, so they share the cart, the wishlist and the session. */
 
@@ -33,15 +33,6 @@ async function signIn(page: Page, phone: string) {
   await page.waitForURL("**/shop");
   await expect(account(page)).toHaveAttribute("aria-label", member);
   await page.waitForLoadState("networkidle");
-}
-
-/** The password form of the page that is open. */
-async function fillSignIn(page: Page, phone: string) {
-  await page.waitForLoadState("networkidle");
-  await page.getByRole("textbox", { name: "شماره موبایل" }).last().fill(phone);
-  await page.getByRole("button", { name: "ورود با رمز عبور" }).click();
-  await page.getByRole("textbox", { name: "رمز عبور" }).fill(rigSecrets().seedPassword as string);
-  await page.getByRole("button", { exact: true, name: "ورود" }).click();
 }
 
 test.beforeAll(() => warmedUp());

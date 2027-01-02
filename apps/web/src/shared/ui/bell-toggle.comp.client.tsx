@@ -9,6 +9,8 @@ export type BellToggleProps = {
   offLabel: string;
   onLabel: string;
   onPress: () => void;
+  /** A pointer is down on the bell: for what a press is about to need. */
+  onPressStart?: () => void;
   pressed: boolean;
   /** In pixels. */
   radius: number;
@@ -46,7 +48,7 @@ const ringKeyframes = (): Keyframe[] => [
 ];
 
 /** The bell of a sold-out product: it rings when a press turned it on. */
-export function BellToggle({ className = "", offLabel, onLabel, onPress, pressed, radius, size }: BellToggleProps) {
+export function BellToggle({ className = "", offLabel, onLabel, onPress, onPressStart, pressed, radius, size }: BellToggleProps) {
   const rootRef = useRef<HTMLSpanElement>(null);
   const glyphRef = useRef<HTMLSpanElement>(null);
   const waveLeft = useRef<SVGSVGElement>(null);
@@ -78,6 +80,7 @@ export function BellToggle({ className = "", offLabel, onLabel, onPress, pressed
 
   const hold = (event: PointerEvent<HTMLButtonElement>) => {
     lastInput.current = "pointer";
+    onPressStart?.();
     if (event.button === 0 && rootRef.current) rootRef.current.dataset.pressed = "";
   };
   const release = () => {

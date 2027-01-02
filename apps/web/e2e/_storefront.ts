@@ -16,6 +16,15 @@ export const sample = {
   product: "/shop/canvas-tote-bag",
 };
 
+/** The password form of the sign-in, on the page that is open, for a member of the sample shop. */
+export async function fillSignIn(page: Page, mobile: string) {
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("textbox", { name: "شماره موبایل" }).last().fill(mobile);
+  await page.getByRole("button", { name: "ورود با رمز عبور" }).click();
+  await page.getByRole("textbox", { name: "رمز عبور" }).fill(rigSecrets().seedPassword as string);
+  await page.getByRole("button", { exact: true, name: "ورود" }).click();
+}
+
 type Answer = { cache: string | undefined; html: string; status: number };
 
 /** Asks the storefront itself, past the edge, so the answer shows what Next.js stored. */

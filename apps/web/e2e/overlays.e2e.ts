@@ -1,8 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-import { rigSecrets } from "../scripts/rig/config.mjs";
 import { warmedUp } from "../scripts/rig/stack.mjs";
-import { phone } from "./_storefront";
+import { fillSignIn, phone } from "./_storefront";
 
 /** One animation frame of a backdrop; `null` when it is not in the page. */
 type Frame = { filter: string; isClosed: boolean; opacity: string } | null;
@@ -119,7 +118,8 @@ function expectGradual(opening: Frame[], closing: Frame[]) {
 
 /** Puts a finger down on the control, asks meanwhile, and lifts it: a tap in two halves. */
 async function hold(page: Page, control: Locator, meanwhile: () => Promise<void>) {
-  await control.scrollIntoViewIfNeeded();
+  // Not the smooth scroll of the page: a finger that lands while it runs presses another place.
+  await control.evaluate((element) => element.scrollIntoView({ behavior: "instant", block: "center" }));
   const box = await control.boundingBox();
 
   if (!box) throw new Error("the control is not on the screen");
@@ -131,13 +131,9 @@ async function hold(page: Page, control: Locator, meanwhile: () => Promise<void>
 }
 
 /** Signs in as a member of the sample shop and stays on `address`. */
-async function signIn(page: Page, phone: string, address: string) {
+async function signIn(page: Page, mobile: string, address: string) {
   await page.goto(`/auth?return=${encodeURIComponent(address)}`);
-  await page.waitForLoadState("networkidle");
-  await page.getByRole("textbox", { name: "شماره موبایل" }).last().fill(phone);
-  await page.getByRole("button", { name: "ورود با رمز عبور" }).click();
-  await page.getByRole("textbox", { name: "رمز عبور" }).fill(rigSecrets().seedPassword as string);
-  await page.getByRole("button", { exact: true, name: "ورود" }).click();
+  await fillSignIn(page, mobile);
   await page.waitForURL(`**${address}`);
   await page.waitForLoadState("networkidle");
 }

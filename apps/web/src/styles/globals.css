@@ -384,7 +384,8 @@
 :root {
   --overlay-in: 300ms;
   --overlay-out: 200ms;
-  /* A sheet from the side travels less and has left after 150 ms: its dim has to be gone by then. */
+  /* The menu, a sheet from the side, travels less: it left about 190 ms after the press, when a fade of 200 ms was still at */
+  /* 16 %. With 150 ms it leaves at 2 %. */
   --overlay-out-side: 150ms;
 }
 

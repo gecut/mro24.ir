@@ -224,7 +224,7 @@ returning visitor loads only what changed.
 ## What the browser loads
 
 - Parts that are closed when a page opens come after the load or with the first press: `LatePart` for a drawer, a dialog or a
-  lightbox, `useLazyPart` for a part whose plain stand-in is in the HTML (the search field, a menu button). `next/dynamic` replaces
+  lightbox (what opens one calls `preloadPart` on pointer down, so a press before the load does not wait for the code), `useLazyPart` for a part whose plain stand-in is in the HTML (the search field, a menu button). `next/dynamic` replaces
   the whole page by its loading state or, when the line drops, by the error page.
 - `apps/web/src/styles/heroui.css` holds the styles of the HeroUI components in use. After the first use of another component run
   `pnpm --filter web styles:build`; `pnpm lint` fails without it.

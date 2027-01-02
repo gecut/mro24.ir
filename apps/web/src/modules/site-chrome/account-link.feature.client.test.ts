@@ -36,3 +36,17 @@ test("a guest who only wants to sign in stays on the page", async () => {
   assert.equal(page.gates[0]?.goTo, undefined);
   await page.close();
 });
+
+test("a press opens the sign-in for a guest and not for a member", async () => {
+  for (const { cookie, expected } of [{ cookie: "", expected: true }, { cookie: "nexload_sid_set=1", expected: false }]) {
+    const page = await runFeature(() => useSiteChromeAccountLink(), { cookie });
+    let answer: boolean | undefined;
+
+    await page.act(({ needsSignIn }) => {
+      answer = needsSignIn();
+    });
+
+    assert.equal(answer, expected);
+    await page.close();
+  }
+});

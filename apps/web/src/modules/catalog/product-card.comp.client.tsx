@@ -98,7 +98,7 @@ export function ProductCard({
             <StockBell className="min-w-0 flex-1" radius={14} size="sm" variantId={product.soleVariant.id} />
           ) : (
             // Of several models the visitor chooses one in the sheet.
-            <BellToggle {...bellLabels} className="min-w-0 flex-1" onPress={openSheet} pressed={false} radius={14} size="sm" />
+            <BellToggle {...bellLabels} className="min-w-0 flex-1" onPress={openSheet} onPressStart={preloadQuickView} pressed={false} radius={14} size="sm" />
           )
         ) : quantity > 0 ? (
           <QuantityCounter
