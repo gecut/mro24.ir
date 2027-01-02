@@ -4,9 +4,10 @@ import test from "node:test";
 import { runFeature } from "@test/run-feature";
 import { useCallback, useRef } from "react";
 
-import { announceSignedOut } from "@/shared/lib";
+import { announceSignedIn, announceSignedOut } from "@/shared/lib";
 import { listenForSessionChanges } from "@/shared/lib/client";
 
+import type { CartOutcome } from "./_mutations.service";
 import type { CartData } from "./_state.types";
 
 import { useCartServerSync } from "./_server-sync.feature.client";
@@ -91,5 +92,72 @@ test("an answer held over a sign-out writes nothing, and the next change starts 
 
   assert.deepEqual(page.calls.at(-1)?.body, { quantity: 6 });
   assert.equal(page.now.itemCount, 6);
+  await page.close();
+});
+
+/** The cart of a guest with a change of variant 7 held on its way and one of variant 8 waiting behind it. */
+async function oneSentOneWaiting() {
+  const late = held(cartOf(3));
+  const page = await runFeature(useCart, {
+    answers: { "GET /cart": cartOf(2), "PUT /cart/items/7": () => late.answer, "PUT /cart/items/8": cartOf(2) },
+    cookie: guest,
+    within: CartProvider,
+  });
+  const waiting: CartOutcome[] = [];
+
+  listenForSessionChanges();
+  await page.act(({ addItem }) => addItem({ quantity: 1, variantId: 7 }));
+  await page.act(async ({ addItem }) => waiting.push(await addItem({ quantity: 1, variantId: 8 })));
+  hideTab();
+
+  return { late, page, waiting };
+}
+
+const sent = (calls: { method: string; path: string }[]) => calls.map(({ method, path }) => `${method} ${path}`);
+
+test("a change that still waits at a sign-out is never sent and settles without a message", async () => {
+  const { late, page, waiting } = await oneSentOneWaiting();
+  let isSettled = false;
+
+  await page.act(() => announceSignedOut());
+  assert.deepEqual(waiting, [{ message: null, ok: false }]);
+  await page.act(({ flushPendingUpdates }) => flushPendingUpdates().then(() => (isSettled = true)));
+  await page.act(() => late.arrive());
+
+  assert.equal(isSettled, true);
+  assert.deepEqual(sent(page.calls), ["GET /cart", "PUT /cart/items/7"]);
+  assert.equal(page.now.error, null);
+
+  await page.act(({ addItem }) => addItem({ quantity: 1, variantId: 8 }));
+  assert.equal(sent(page.calls).at(-1), "PUT /cart/items/8");
+  await page.close();
+});
+
+test("a sign-in sends the change that still waits", async () => {
+  const { late, page, waiting } = await oneSentOneWaiting();
+
+  await page.act(() => announceSignedIn());
+  await page.act(() => late.arrive());
+
+  assert.deepEqual(sent(page.calls), ["GET /cart", "PUT /cart/items/7", "PUT /cart/items/8"]);
+  assert.deepEqual(waiting, [{ ok: true }]);
+  await page.close();
+});
+
+test("a press that still waits for the cart at a sign-out is never sent", async () => {
+  const late = held(cartOf(2));
+  let read: () => unknown = () => late.answer;
+  const page = await runFeature(useCart, { answers: { "GET /cart": () => read() }, cookie: guest, within: CartProvider });
+  const outcomes: CartOutcome[] = [];
+
+  listenForSessionChanges();
+  await page.act(async ({ addItem }) => outcomes.push(await addItem({ quantity: 1, variantId: 7 })));
+  hideTab();
+  await page.act(() => announceSignedOut());
+  read = () => cartOf(0);
+  await page.act(() => late.arrive());
+
+  assert.deepEqual(outcomes, [{ message: null, ok: false }]);
+  assert.equal(page.calls.filter(({ method }) => method !== "GET").length, 0);
   await page.close();
 });

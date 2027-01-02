@@ -6,7 +6,7 @@ import type { CartLineQueue } from "./_sync.service";
 import { type CartAction, cartQuantityOf, type CartState } from "./_state.service";
 
 /** What a cart mutation answers once the cart is confirmed or rolled back. */
-export type CartOutcome = { message: string; ok: false } | { ok: true };
+export type CartOutcome = { message: null | string; ok: false } | { ok: true };
 
 export type CartAddItemInput = {
   product?: CartData["items"][number]["product"];
@@ -27,6 +27,9 @@ export type CartMutationDeps = {
   readState: () => CartState;
 };
 
+/** A change that a sign-out dropped before it was sent: there is nothing to tell. */
+const FORGOTTEN: CartOutcome = { message: null, ok: false };
+
 const NOT_AVAILABLE = "این تعداد از این مدل موجود نیست.";
 
 /** The API answers a line that cannot be sold in this quantity with the general text of a conflict; here the reason is known. */
@@ -46,11 +49,14 @@ export function createCartMutations(deps: CartMutationDeps) {
     return change.finally(() => running.delete(change));
   }
 
-  function notReady(): CartOutcome {
-    return {
-      message: deps.readState().error ?? deps.readableError(null),
-      ok: false,
-    };
+  /** Waits for the cart; answers the outcome of a change that must not be sent, else `null`. */
+  async function stopBeforeSending(): Promise<CartOutcome | null> {
+    const isForgotten = deps.lineQueue().watchForgetting();
+    const isReady = await deps.ensureReady();
+
+    if (isForgotten()) return FORGOTTEN;
+
+    return isReady ? null : { message: deps.readState().error ?? deps.readableError(null), ok: false };
   }
 
   async function setLine(
@@ -70,6 +76,8 @@ export function createCartMutations(deps: CartMutationDeps) {
       const result = await deps
         .lineQueue()
         .enqueue(variantId, target, sequence);
+
+      if (result === null) return FORGOTTEN;
       deps.apply({
         cart: result.cart,
         sequence: result.sequence,
@@ -87,7 +95,9 @@ export function createCartMutations(deps: CartMutationDeps) {
   }
 
   async function addItem(input: CartAddItemInput): Promise<CartOutcome> {
-    if (!(await deps.ensureReady())) return notReady();
+    const stopped = await stopBeforeSending();
+
+    if (stopped) return stopped;
 
     return setLine(
       input.variantId,
@@ -107,9 +117,9 @@ export function createCartMutations(deps: CartMutationDeps) {
     // The line is gone already, so there is nothing to remove.
     if (resolvedVariantId === undefined) return ok;
     // A sign-in or another tab may have given the line a new id.
-    if (!(await deps.ensureReady())) return notReady();
+    const stopped = await stopBeforeSending();
 
-    return setLine(resolvedVariantId, 0);
+    return stopped ?? setLine(resolvedVariantId, 0);
   }
 
   async function updateQuantity(
@@ -118,9 +128,9 @@ export function createCartMutations(deps: CartMutationDeps) {
   ): Promise<CartOutcome> {
     // The number comes from the cart on the page, so a newer cart cannot correct it. Waiting for one would only hide
     // the press, and the next press would count from the old number.
-    if (deps.readState().status !== "ready" && !(await deps.ensureReady())) return notReady();
+    const stopped = deps.readState().status === "ready" ? null : await stopBeforeSending();
 
-    return setLine(variantId, nextQuantity);
+    return stopped ?? setLine(variantId, nextQuantity);
   }
 
   return {
