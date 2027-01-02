@@ -16,34 +16,22 @@ const open: ReturnOptions = {
 const ended: ReturnOptions = { ...open, refusal: "window-ended" };
 const stopped: ReturnOptions = { ...open, refusal: "disabled" };
 
-test("open options lead to the form without another question to the server", async () => {
-  const opening = await openReturn(open, () =>
-    assert.fail("the server was asked"),
-  );
-
-  assert.deepEqual(opening, { kind: "form" });
-});
-
 test("a window that ended while the page was open answers with its reason", async () => {
-  assert.deepEqual(await openReturn(null, async () => ended), {
+  assert.deepEqual(await openReturn(async () => ended), {
     kind: "refused",
     message: returnRefusalText(ended),
   });
 });
 
 test("a shop that stopped returns answers too, although the page has no text for it", async () => {
-  const opening = await openReturn(null, async () => stopped);
+  const opening = await openReturn(async () => stopped);
 
   assert.equal(returnRefusalText(stopped), null);
   assert.ok(opening.kind === "refused" && opening.message);
 });
 
-test("options that refused before are read again", async () => {
-  assert.deepEqual(await openReturn(ended, async () => open), { kind: "form" });
-});
-
 test("options that cannot be read open nothing", async () => {
-  assert.deepEqual(await openReturn(null, async () => null), {
+  assert.deepEqual(await openReturn(async () => null), {
     kind: "unread",
   });
 });

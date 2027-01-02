@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { refusal, runFeature } from "@test/run-feature";
 
-import type { ToastMessage } from "@/shared/lib";
+import { signedOutEvent, type ToastMessage } from "@/shared/lib";
 
 import type { ReturnOptions } from "./_api.types";
 
@@ -38,14 +38,59 @@ async function run(answers: Record<string, unknown> = {}) {
   return { page, press, refreshed, told };
 }
 
-test("the press reads what can be asked for, and the next one knows it", async () => {
-  const { page, press } = await run({ "GET /orders/7/returns/options": open });
+test("every press asks what can go back, so options that ended meanwhile open no form", async () => {
+  let answer = open;
+  const { page, press, refreshed, told } = await run({ "GET /orders/7/returns/options": () => answer });
 
   assert.equal(await press(), "form");
   assert.deepEqual(page.now.options, open);
-  assert.equal(await press(), "form");
-  assert.deepEqual(page.calls.map(({ method, path }) => [method, path]), [["GET", "/orders/7/returns/options"]]);
-  assert.equal(page.now.isOpening, false);
+  answer = { ...open, refusal: "window-ended" };
+  assert.equal(await press(), "refused");
+
+  assert.deepEqual(page.calls.map(({ method, path }) => [method, path]), [["GET", "/orders/7/returns/options"], ["GET", "/orders/7/returns/options"]]);
+  assert.deepEqual([told.map(({ title }) => title), refreshed.length, page.now.isOpening], [["درخواست مرجوعی ممکن نیست"], 1, false]);
+  await page.close();
+});
+
+test("a press while the options are on their way sends nothing more", async () => {
+  let send: (value: unknown) => void = () => {};
+  const answer = new Promise((resolve) => {
+    send = resolve;
+  });
+  const { page, press } = await run({ "GET /orders/7/returns/options": () => answer });
+  let first: Promise<string> | undefined;
+
+  await page.act(({ open: openForm }) => {
+    first = openForm();
+  });
+
+  assert.equal(page.now.isOpening, true);
+  assert.equal(await press(), "unread");
+  await page.act(() => send(open));
+
+  assert.deepEqual([await first, page.calls.length, page.now.isOpening], ["form", 1, false]);
+  await page.close();
+});
+
+test("choices that cannot be read again after a request are not kept", async () => {
+  let isDown = false;
+  const { page, press } = await run({ "GET /orders/7/returns/options": () => (isDown ? refusal(400, "BAD_REQUEST", "بعداً تلاش کنید.") : open) });
+
+  await press();
+  isDown = true;
+  await page.act(({ formContext }) => formContext.onSent());
+
+  assert.equal(page.now.options, null);
+  await page.close();
+});
+
+test("the choices of the person before are gone after a sign-out", async () => {
+  const { page, press } = await run({ "GET /orders/7/returns/options": open });
+
+  await press();
+  await page.act(() => void window.dispatchEvent(new Event(signedOutEvent)));
+
+  assert.equal(page.now.options, null);
   await page.close();
 });
 
