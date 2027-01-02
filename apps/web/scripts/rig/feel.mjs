@@ -113,6 +113,8 @@ function observe() {
 
     return chain;
   };
+  // A node that left has an empty box, and one that became content a wider one.
+  const isStanding = (element) => element.isConnected && element.checkVisibility() && element.matches(busy);
   const look = () => {
     // A box that says it loads is one skeleton; the bones outside one are one for each parent.
     const groups = new Map();
@@ -134,15 +136,17 @@ function observe() {
         entry = { elements, name: elements.length > 1 ? `${elements.length} bones, ${name_}` : name_, from: performance.now(), chain: chainOf(elements) };
         known.set(key, entry);
         feel.skeletons.push(entry);
-      } else if (elements.some((element) => !entry.elements.includes(element))) {
+      } else if (!entry.isFrozen && elements.some((element) => !entry.elements.includes(element))) {
         entry.elements = [...new Set([...entry.elements, ...elements])];
         entry.chain = chainOf(entry.elements.filter((element) => element.parentElement === key || element === key));
       }
-      for (const level of entry.chain) level.box = box(around(level.nodes), level.nodes[0]);
+      // The first bone that goes freezes the box of all of them.
+      entry.isFrozen ||= !entry.elements.every(isStanding);
+      if (!entry.isFrozen) for (const level of entry.chain) level.box = box(around(level.nodes), level.nodes[0]);
     }
     for (const entry of known.values()) {
       // React may keep an element and make it the content.
-      if (entry.until === undefined && entry.elements.every((element) => !element.isConnected || !element.checkVisibility() || !element.matches(busy))) entry.until = performance.now();
+      if (entry.until === undefined && !entry.elements.some(isStanding)) entry.until = performance.now();
     }
     requestAnimationFrame(look);
   };
