@@ -8,9 +8,10 @@ import { callsOf, phone, resetCalls, sample, watchLoad } from "./_storefront";
  */
 const budgets = {
   // The home page of the demo moves its slides and its reviews, and holds a form with stars.
-  "/": { css: 46, script: 379 },
+  "/": { css: 46, script: 381 },
   "/auth": { css: 46, script: 365 },
-  "/blogs": { css: 46, script: 349 },
+  // The wishlist hearts bring `useQuery` and `MutationObserver` to `/` and here: 2 KB.
+  "/blogs": { css: 46, script: 351 },
   "/cart": { css: 46, script: 380 },
   "/shop": { css: 46, script: 410 },
   // The product cards below an article buy without leaving it, which is 5 KB more than the magazine.

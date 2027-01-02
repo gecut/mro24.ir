@@ -35,7 +35,10 @@ const wishlist = {
 };
 const asSet = (productIds: ProductIds) => new Set(productIds);
 const listening = new WeakSet<QueryClient>();
-/** The clients whose page a sign-in reached in the background: their list waits until somebody looks. */
+/**
+ * The clients whose page a sign-in reached in the background. A list that was off until then, such as a guest's, waits
+ * until somebody looks. A member's list that was on is asked again at once, by `query-client.service.client.ts`.
+ */
 const unseen = new WeakSet<QueryClient>();
 const drawers = new Set<() => void>();
 
@@ -100,8 +103,12 @@ export async function changeWishlist(productId: number | string, wished: boolean
     },
     // A list on its way is older than this change.
     onMutate: () => client.cancelQueries({ queryKey }),
-    onSuccess: ({ productIds }) => {
+    onSuccess: async ({ productIds }) => {
+      // A reading that started while this change was on its way is older than its answer.
+      await client.cancelQueries({ queryKey });
+      // Another person, or the same one after a new password or name: the answer is not written, the list is read again.
       if (isSamePerson()) client.setQueryData<ProductIds>(queryKey, productIds);
+      else void client.invalidateQueries({ queryKey });
       tellOtherTabs("wishlist");
     },
     // One after the other: each answer is the whole list, so an older one must not come last.

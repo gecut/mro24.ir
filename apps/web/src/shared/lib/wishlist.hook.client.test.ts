@@ -226,8 +226,6 @@ test("a list that was on its way during a press does not take the press back", a
   await tab.draw([8]);
   await tab.change(8, true);
   await tab.page.act(() => list.answers[0]?.(products([7])));
-  assert.deepEqual(tab.wished(8), [true]);
-  await tab.page.act(() => list.answers[1]?.(products([8, 7])));
 
   assert.deepEqual(tab.wished(8), [true]);
   await tab.page.close();
@@ -467,5 +465,62 @@ test("a stale cookie is asked about once, not again for every new heart", async 
 
   assert.deepEqual(tab.wished(7, 8), [false, false]);
   assert.equal(tab.page.calls.length, 1);
+  await tab.page.close();
+});
+
+/** A tab whose first list is there at once, while every later one waits in `list.answers`. */
+async function openThenSlow(add: ReturnType<typeof held>) {
+  const list = held();
+  let isSlow = false;
+  const tab = await open({ add: add.wait, list: () => (isSlow ? list.wait() : products([7])) });
+
+  return { list, slow: () => void (isSlow = true), tab };
+}
+
+test("a list page that opens while a press is on its way does not take the press back", async () => {
+  const add = held();
+  const { list, slow, tab } = await openThenSlow(add);
+
+  await tab.draw([8]);
+  await tab.page.act(() => void tab.hooks.changeWishlist(8, true));
+  slow();
+  await tab.draw([8], true);
+  await tab.page.act(() => add.answers[0]?.({ productIds: [7, 8] }));
+  await tab.page.act(() => list.answers[0]?.(products([7])));
+
+  assert.deepEqual(tab.wished(8), [true]);
+  await tab.page.close();
+});
+
+test("the reading after a failed press does not take back the press that waited behind it", async () => {
+  const add = held();
+  const { list, slow, tab } = await openThenSlow(add);
+
+  await tab.draw([1, 2]);
+  await tab.page.act(() => void tab.hooks.changeWishlist(1, true).catch(() => undefined));
+  await tab.page.act(() => void tab.hooks.changeWishlist(2, true));
+  slow();
+  await tab.page.act(() => add.answers[0]?.(refusal(503, "SERVICE_UNAVAILABLE", "بعداً تلاش کنید.")));
+  await tab.page.act(() => add.answers[1]?.({ productIds: [7, 2] }));
+  await tab.page.act(() => list.answers[0]?.(products([7])));
+
+  assert.deepEqual(tab.wished(2), [true]);
+  await tab.page.close();
+});
+
+test("a press that was on its way while the same person signed in again reads the list once more", async () => {
+  const add = held();
+  const { list, slow, tab } = await openThenSlow(add);
+
+  await tab.draw([8]);
+  await tab.page.act(() => void tab.hooks.changeWishlist(8, true));
+  slow();
+  // Such as after a new password: the list is read while the shop does not have the press yet.
+  await tab.page.act(() => announceSignedIn());
+  await tab.page.act(() => add.answers[0]?.({ productIds: [7, 8] }));
+  await tab.page.act(() => list.answers[0]?.(products([7])));
+  await tab.page.act(() => list.answers[1]?.(products([7, 8])));
+
+  assert.deepEqual(tab.wished(8), [true]);
   await tab.page.close();
 });
