@@ -26,7 +26,7 @@ export function CatalogProvider({ applied, children, facets }: CatalogProviderPr
   const commit = (action: CatalogAction) => {
     const next = nextCatalogState(filters, action);
 
-    if (catalogHref(next) !== catalogHref(filters)) go(next);
+    if (catalogHref(next) !== catalogHref(filters)) go(next, action.type === "page");
   };
 
   return (

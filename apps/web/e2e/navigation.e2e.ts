@@ -386,7 +386,7 @@ test.describe("the listing answers a press", () => {
     });
   }
 
-  test("keeps the sheet of a phone where it is while the page behind it goes to the new products", async ({ browser }) => {
+  test("keeps the sheet of a phone and the page behind it where they are after a filter", async ({ browser }) => {
     const context = await browser.newContext({ ...phone, ignoreHTTPSErrors: true });
     const page = await context.newPage();
 
@@ -403,6 +403,7 @@ test.describe("the listing answers a press", () => {
     await page.waitForTimeout(600);
     expect(await belowBar(page)).toBeLessThan(0);
     const stoodAt = (await sheet.boundingBox())?.y;
+    const stoodBelowBar = await belowBar(page);
 
     await holdAnswers(page);
     const show = sheet.getByRole("button", { name: /مشاهده .* کالا/u });
@@ -411,12 +412,27 @@ test.describe("the listing answers a press", () => {
     await expect(show).toHaveAttribute("data-pending", "true", { timeout: 300 });
     await page.waitForURL(/inStock=1/u);
     await expect(show).not.toHaveAttribute("data-pending", "true");
-    expect(Math.abs(await belowBar(page) - 12)).toBeLessThanOrEqual(1);
+    // Products are still to be seen, so the place stays.
+    expect(await belowBar(page)).toBe(stoodBelowBar);
     await page.waitForTimeout(600);
     await expect(sheet).toBeInViewport();
     expect((await sheet.boundingBox())?.y).toBe(stoodAt);
     await show.tap();
     await expect(sheet).toBeHidden();
+    await context.close();
+  });
+
+  test("shows the message of an empty result to a visitor who is far down, on a desktop", async ({ browser }) => {
+    const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { height: 900, width: 1280 } });
+    const page = await context.newPage();
+
+    await arrive(page, "/shop");
+    await page.evaluate(() => window.scrollTo({ behavior: "instant", top: 900 }));
+    expect(await belowBar(page)).toBeLessThan(0);
+    // The panel stays beside the products, so its search is at hand this far down.
+    await page.locator("aside").getByRole("textbox", { name: "جستجو در محصولات" }).fill("zzzzzz");
+    await page.waitForURL(/results\?q=/u);
+    await expect(results(page).getByText("محصولی با این فیلترها یافت نشد.")).toBeInViewport();
     await context.close();
   });
 
