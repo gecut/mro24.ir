@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { pause } from "@test/run-feature";
 import { runLook } from "@test/run-look";
-import { act } from "react";
 
 import { LiveSearchBar } from "./live-search-bar.comp.client";
 
@@ -20,7 +20,7 @@ async function search(text: string, answers: Record<string, unknown>, onNavigate
   const page = await runLook(<LiveSearchBar onNavigate={onNavigate} />, { answers });
 
   await page.type(field, text);
-  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 250)));
+  await pause(250);
   // Called as `runLook` types: React sees no key events in the browser of the test.
   const key = (name: string) => page.act(() => {
     const input = document.querySelector(field);

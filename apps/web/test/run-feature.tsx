@@ -51,6 +51,15 @@ const settledAfterRender = () => act(async () => {
   for (let turn = 0; turn < 3; turn += 1) await settled();
 });
 
+/** Lets time pass as on a page: React renders between the steps, so a query that a timer turned on asks in time. */
+export async function pause(milliseconds: number) {
+  const end = Date.now() + milliseconds;
+
+  do await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+  while (Date.now() < end);
+  await settledAfterRender();
+}
+
 /**
  * A page that Next.js keeps while the visitor is elsewhere: hidden, its effects are stopped and its state stays. Give
  * `Kept` as `within`, and call `hide` and `show` inside `act`.

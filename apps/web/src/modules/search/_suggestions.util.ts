@@ -89,34 +89,5 @@ export function shownResults(suggestion: SuggestionState): null | SearchResults 
     .exhaustive();
 }
 
-type CacheValue = { items: ProductCard[]; total: number };
-
 /** An answer names the price changes of the next hour only, so it is kept for much less than that. */
 export const SUGGESTION_LIFETIME_MS = 5 * 60 * 1000;
-
-export function createSuggestionCache(limit = 20, now: () => number = Date.now) {
-  const entries = new Map<string, CacheValue & { expiresAt: number }>();
-
-  return {
-    get(key: string): CacheValue | undefined {
-      const entry = entries.get(key);
-
-      if (!entry) return undefined;
-      entries.delete(key);
-      if (entry.expiresAt <= now()) return undefined;
-      entries.set(key, entry);
-
-      return { items: entry.items, total: entry.total };
-    },
-    set(key: string, value: CacheValue): void {
-      entries.delete(key);
-      entries.set(key, { ...value, expiresAt: now() + SUGGESTION_LIFETIME_MS });
-      while (entries.size > limit) {
-        const oldest = entries.keys().next();
-
-        if (oldest.done) break;
-        entries.delete(oldest.value);
-      }
-    },
-  };
-}
