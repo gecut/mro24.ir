@@ -17,7 +17,7 @@ The list of task 21 of [the plan](2027-01-01-web-tanstack-query-and-first-screen
 | 22.9 The cart page | open |
 | 22.10 The checkout page | open |
 | 22.11 Sign-in | open |
-| 22.12 Orders | open |
+| 22.12 Orders | done: 5503367, 0456b28, 71e2c7c |
 | 22.13 The dashboard and the profile form | open |
 | 22.14 The search field | open |
 | 22.15 Magazine filter, contact form, footer links | open |
