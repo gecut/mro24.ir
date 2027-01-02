@@ -72,3 +72,31 @@ test("a failed question leaves the part empty", async () => {
   assert.deepEqual(idsOf(page), []);
   await page.close();
 });
+
+test("a failed question leaves the answer before", async () => {
+  let isDown = false;
+  const page = await run({
+    "GET /catalog/suggestions": () => (isDown ? refusal(503, "SERVICE_UNAVAILABLE", "بعداً تلاش کنید.") : [suggested(5), suggested(6)]),
+    "PUT /cart/items/8": cartOf(line(70, 7, 2, 1), line(80, 8, 1, 5)),
+  });
+
+  isDown = true;
+  await page.act(({ cart }) => cart.addItem({ quantity: 1, variantId: 8 }));
+
+  assert.deepEqual([idsOf(page), questions(page)], [[6], 2]);
+  await page.close();
+});
+
+test("the same products within five minutes are not asked about again", async () => {
+  const page = await run({
+    "DELETE /cart/items/80": cartOf(line(70, 7, 2, 1)),
+    "GET /catalog/suggestions": [suggested(6)],
+    "PUT /cart/items/8": cartOf(line(70, 7, 2, 1), line(80, 8, 1, 5)),
+  });
+
+  await page.act(({ cart }) => cart.addItem({ quantity: 1, variantId: 8 }));
+  await page.act(({ cart }) => cart.removeItem(80, 8));
+
+  assert.deepEqual([idsOf(page), questions(page)], [[6], 2]);
+  await page.close();
+});
