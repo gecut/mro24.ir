@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { keptPage, refusal, runFeature } from "@test/run-feature";
-import { act, createElement } from "react";
+import { act, createElement, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 
@@ -130,11 +130,11 @@ const held = () => {
 const choose = (address: AccountAddress) => (feature: ReturnType<typeof useDeliveryAddress>) => feature.choose(address, "انتخاب شد");
 
 /** Two choices in a row, answered in the order that they were sent. */
-async function chooseTwice(first: unknown, second: unknown, shop: AccountAddress[]) {
+async function chooseTwice(first: unknown, second: unknown, reading: () => unknown = () => refusal(503, "SERVICE_UNAVAILABLE", "بعداً.")) {
   const one = held();
   const two = held();
   const page = await run({
-    answers: { "GET /customers/addresses": () => shop, "POST /customers/addresses/2/default": one.wait, "POST /customers/addresses/3/default": two.wait },
+    answers: { "GET /customers/addresses": reading, "POST /customers/addresses/2/default": one.wait, "POST /customers/addresses/3/default": two.wait },
     initial: three,
   });
 
@@ -148,25 +148,31 @@ async function chooseTwice(first: unknown, second: unknown, shop: AccountAddress
 }
 
 test("two refused changes in a row bring back the last list the shop knew", async () => {
-  const page = await chooseTwice(refused(), refused(), three);
+  const page = await chooseTwice(refused(), refused());
 
   assert.equal(page.now.current?.id, 1);
   assert.deepEqual(page.told.map(({ tone }) => tone), ["danger", "danger"]);
   await page.close();
 });
 
+test("two refused changes bring it back also while the reading hangs", async () => {
+  const page = await chooseTwice(refused(), refused(), () => new Promise(() => {}));
+
+  assert.equal(page.now.current?.id, 1);
+  await page.close();
+});
+
 test("a refused change before a confirmed one leaves the confirmed one", async () => {
-  const page = await chooseTwice(refused(), { addressId: 3 }, three);
+  const page = await chooseTwice(refused(), { addressId: 3 });
 
   assert.deepEqual([page.now.current?.id, page.told.map(({ tone }) => tone)], [3, ["danger", "success"]]);
   await page.close();
 });
 
-test("a confirmed change before a refused one leaves the confirmed one, without another reading", async () => {
-  const page = await chooseTwice({ addressId: 2 }, refused(), three);
+test("a confirmed change before a refused one leaves the confirmed one", async () => {
+  const page = await chooseTwice({ addressId: 2 }, refused());
 
   assert.deepEqual([page.now.current?.id, page.told.map(({ tone }) => tone)], [2, ["success", "danger"]]);
-  assert.equal(page.calls.filter(({ method }) => method === "GET").length, 0);
   await page.close();
 });
 
@@ -208,8 +214,11 @@ test("a change of the person before writes nothing, and the one that waited is n
   await page.act(() => window.dispatchEvent(new Event(signedOutEvent)));
   shop = [theirs];
   await page.act(() => window.dispatchEvent(new Event(signedInEvent)));
+  // Still waiting, and no longer anything to this person.
+  assert.equal(page.now.addresses?.[0]?.isDefault, true);
   await page.act(() => change.answers[0]?.(refused()));
 
+  assert.deepEqual(page.told, []);
   assert.deepEqual(ids(page.now.addresses), [9]);
   assert.deepEqual(page.calls.filter(({ method }) => method === "POST").map(({ path }) => path), ["/customers/addresses/2/default"]);
   await page.close();
@@ -287,4 +296,40 @@ test("a part that hydrates late draws what the server drew, then the list", asyn
   assert.deepEqual([errors, container.textContent], [[], "تهران"]);
   await act(async () => root?.unmount());
   await browser.close();
+});
+
+test("a confirmed change of the person before tells nothing to the next one", async () => {
+  const change = held();
+  const page = await run({ answers: { "GET /customers/addresses": three, "POST /customers/addresses/2/default": change.wait } });
+
+  listenForSessionChanges();
+  await page.act(choose(office));
+  await page.act(() => window.dispatchEvent(new Event(signedOutEvent)));
+  await page.act(() => window.dispatchEvent(new Event(signedInEvent)));
+  await page.act(() => change.answers[0]?.({ addressId: 2 }));
+
+  assert.deepEqual(page.told, []);
+  await page.close();
+});
+
+test("a kept dashboard does not write its old list over a newer choice, and a new list of the server is written", async () => {
+  const { hide, Kept, show } = keptPage();
+  const page = await runFeature(() => {
+    const [initial, receive] = useState(three);
+
+    return { ...useDeliveryAddress({ initial, tell: () => {} }), receive };
+  }, {
+    answers: { "POST /customers/addresses/2/default": { addressId: 2 } },
+    cookie: member,
+    within: Kept,
+  });
+
+  await page.act(choose(office));
+  await page.act(() => hide());
+  await page.act(() => show());
+  assert.equal(page.now.current?.id, 2);
+  await page.act(({ receive }) => receive([home]));
+
+  assert.deepEqual(ids(page.now.addresses), [1]);
+  await page.close();
 });
