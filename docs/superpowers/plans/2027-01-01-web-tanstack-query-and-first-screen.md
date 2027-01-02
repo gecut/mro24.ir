@@ -318,16 +318,18 @@ const query = useQuery({ ...options, enabled: !isUnknown && options.enabled !== 
 return { data: isUnknown ? undefined : query.data, isError: !isUnknown && query.isError, refetch: query.refetch };
 ```
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `each browser window has a client of its own, and the server keeps none`: two windows, two clients; without `window` two calls give two clients
   - `a sign-out drops what belongs to a person, also an answer on its way, and keeps the catalog`
   - `a part that hydrates late draws what the server drew, then the data`: `hydrateRoot` with a full cache; `onRecoverableError` is never called
   - `a known guest causes no call`
   - `a change without a line fails at once and is not sent later`: `onlineManager.setOnline(false)`, the mutation runs and rejects; after `setOnline(true)` no second call
   - `an aborted request writes no log line, and a lost connection still does`
-- [ ] **Step 2: Implement.** In the `catch` of `api.adapter.client.ts`, first line: `if (request.signal.aborted) throw error;`. `QueryClientProvider` with `shopQueryClient()` is the outermost provider of `StorefrontProviders` and of `runFeature`.
-- [ ] **Step 3: Traps.** Use neither `dehydrate()` nor `initialData` here: both read `Date.now()`, which is a build error on a stored page. Nothing reads a query yet: no behaviour changes in this task.
-- [ ] **Step 4: Check and commit.** `feat(web): give each browser window a query client`
+- [x] **Step 2: Implement.** In the `catch` of `api.adapter.client.ts`, first line: `if (request.signal.aborted) throw error;`. `QueryClientProvider` with `shopQueryClient()` is the outermost provider of `StorefrontProviders` and of `runFeature`.
+- [x] **Step 3: Traps.** Use neither `dehydrate()` nor `initialData` here: both read `Date.now()`, which is a build error on a stored page. Nothing reads a query yet: no behaviour changes in this task.
+- [x] **Step 4: Check and commit.** `feat(web): give each browser window a query client`
+
+**Controller's decisions (task 8):** a sign-out sets each personal query back with `query.reset()` and asks nothing: `resetQueries` asked once more as a guest, and a cookie that outlived its session made that a loop. A sign-in still uses `resetQueries`. The budget of the article page rises from 335 to 345 KB: the client and its provider are 9 KB Brotli on every page of the shop.
 
 ---
 
