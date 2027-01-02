@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { type QueryClient, useQuery } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 
 import type { Tell } from "@/shared/lib";
@@ -26,6 +26,20 @@ const summaryOf = ({ availableActions, createdAt, finalAmount, id, isPickup, num
 
 const detailKey = (orderId: OrderSummary["id"]) => apiQueries.orders.detail.queryKey({ input: { orderId } });
 
+/** The newest call for each order. Beside the client and not in the card: a card that comes back joins the reading of the one before. */
+const newestCalls = new WeakMap<QueryClient, Map<OrderSummary["id"], symbol>>();
+
+/** Call it when a reading starts; the returned check is false as soon as a later reading of this order has started. */
+function beginReading(orderId: OrderSummary["id"]): () => boolean {
+  const client = shopQueryClient();
+  const calls = newestCalls.get(client) ?? new Map<OrderSummary["id"], symbol>();
+  const call = Symbol();
+
+  newestCalls.set(client, calls.set(orderId, call));
+
+  return () => calls.get(orderId) === call;
+}
+
 /** One order of the member: its invoice, which is read when the card opens, paying it again and cancelling it. */
 export function useOrderCard({ isOpen, onChanged, order, tell }: OrderCardOptions) {
   const orderId = order.id;
@@ -34,31 +48,31 @@ export function useOrderCard({ isOpen, onChanged, order, tell }: OrderCardOption
   const payment = useRef<{ paymentKey: string } | null>(null);
   /** When the answer that the cache held for this card came. The card shows it, but no press relies on it. */
   const [cachedAt] = useState(() => shopQueryClient().getQueryState(detailKey(orderId))?.dataUpdatedAt ?? 0);
-  const newestCall = useRef(0);
   const { data, dataUpdatedAt, error, refetch } = useQuery({
     enabled: isOpen,
     // The list hears of an answer here, so once for each one, also when it equals the one before, and never of the
     // cache. No `signal`: it hears of it also when the card is gone meanwhile.
     queryFn: async () => {
-      const call = ++newestCall.current;
+      const isNewest = beginReading(orderId);
       const isSamePerson = rememberPerson();
       const next = await browserApi.orders.detail({ orderId });
 
-      if (call === newestCall.current && isSamePerson()) onChanged(summaryOf(next));
+      if (isNewest() && isSamePerson()) onChanged(summaryOf(next));
 
       return next;
     },
     queryKey: detailKey(orderId),
     staleTime: 0,
   });
-  const detail = data ?? null;
+  /** A reading failed and the card has nothing but the cache: it says why, as it does without one. */
+  const detail = error && dataUpdatedAt <= cachedAt ? null : (data ?? null);
 
-  /** The order from the shop, or null when it could not be read. It joins a reading that is on its way. */
+  /** The order from the shop, never from the cache, or null when it could not be read. It joins a reading on its way. */
   const read = useCallback(async () => {
     const result = await refetch({ cancelRefetch: false });
 
-    return result.isError ? null : (result.data ?? null);
-  }, [refetch]);
+    return result.isError || result.dataUpdatedAt <= cachedAt ? null : (result.data ?? null);
+  }, [cachedAt, refetch]);
 
   /** After a payment, a cancellation or a return: a reading on its way is older than that. */
   const readAgain = useCallback(async () => {

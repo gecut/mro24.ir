@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { keptPage, refusal, runFeature } from "@test/run-feature";
-import { useState } from "react";
+import { createElement, useState } from "react";
 
 import { signedInEvent, signedOutEvent, type ToastMessage } from "@/shared/lib";
 import { apiQueries, shopQueryClient } from "@/shared/lib/client";
@@ -146,6 +146,64 @@ for (const kept of [false, true]) {
     await page.close();
   });
 }
+
+test("a card that comes back while an old reading is on its way does not tell it after a cancellation", async () => {
+  const old = held();
+  const heard: string[] = [];
+  let readings = 0;
+  let setShown: (shown: boolean) => void = () => {};
+  let card: ReturnType<typeof useOrderCard> | undefined;
+
+  function Card() {
+    card = useOrderCard({ isOpen: true, onChanged: ({ status }) => void heard.push(status), order: summary, tell: () => {} });
+
+    return null;
+  }
+  function List() {
+    const [isShown, change] = useState(true);
+
+    setShown = change;
+
+    return isShown ? createElement(Card) : null;
+  }
+  const page = await runFeature(() => null, { answers: { "GET /orders/7": () => (++readings === 1 ? old.answer : cancelled), "POST /orders/7/cancel": {} }, within: List });
+
+  await page.act(() => setShown(false));
+  await page.act(() => setShown(true));
+  await page.act(() => card?.cancel.setReason("پشیمان شدم"));
+  await page.act(() => card?.cancel.run());
+  await page.act(() => old.send(detail));
+
+  assert.deepEqual([card?.detail?.status, heard], ["cancelled", ["cancelled"]]);
+  await page.close();
+});
+
+test("a press whose reading was overtaken does not get the invoice of the cache", async () => {
+  const never = held();
+  let readings = 0;
+  const { page } = await runOpening({ "GET /orders/7": () => (++readings === 1 ? never.answer : held().answer) }, { cached: detail, isOpen: false });
+  let ensured: null | OrderDetail | undefined;
+
+  await page.act(({ ensureDetail }) => void ensureDetail().then((next) => {
+    ensured = next;
+  }));
+  await page.act(({ refresh }) => void refresh());
+
+  assert.equal(ensured, null);
+  await page.close();
+});
+
+test("a reading that failed beside an invoice from the cache shows why, with no invoice", async () => {
+  let isDown = true;
+  const { page } = await runOpening({ "GET /orders/7": () => (isDown ? refusal(404, "NOT_FOUND", "پیدا نشد.") : paid) }, { cached: detail });
+
+  assert.deepEqual([page.now.detail, page.now.error], [null, "پیدا نشد."]);
+  isDown = false;
+  await page.act(({ refresh }) => refresh());
+
+  assert.deepEqual([page.now.detail?.status, page.now.error], ["paid", null]);
+  await page.close();
+});
 
 const paths = (page: { calls: Array<{ method: string; path: string }> }) => page.calls.map(({ method, path }) => `${method} ${path}`);
 

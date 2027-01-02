@@ -1,11 +1,10 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
 import type { Tell } from "@/shared/lib";
 
-import { apiQueries, clientEnv, readableApiError } from "@/shared/lib/client";
+import { browserApi, clientEnv, readableApiError } from "@/shared/lib/client";
 
 import type { OrderDetail, OrderReturn, ReturnOptions } from "./_api.types";
 import type { ReturnFormContext, UnansweredReturn } from "./_return.types";
@@ -24,29 +23,25 @@ const refused = "درخواست مرجوعی ممکن نیست";
 
 /** Whether goods of an order can go back, and what the form of the next request needs. */
 export function useOrderReturns({ order, refreshOrder, tell }: OrderReturnsOptions) {
-  /** Asked only by a press or after a request, never by itself, and not kept for a later card. */
-  const { data, isError, refetch } = useQuery({
-    ...apiQueries.returns.options.queryOptions({ input: { orderId: order.id } }),
-    enabled: false,
-    gcTime: 0,
-    staleTime: 0,
-  });
+  const [options, setOptions] = useState<null | ReturnOptions>(null);
   const [isOpening, setOpening] = useState(false);
   // A ref beside `isOpening`, because two presses can come before the page is drawn again.
   const isBusy = useRef(false);
   const [unanswered, setUnanswered] = useState<null | UnansweredReturn>(null);
-  const options: null | ReturnOptions = isError ? null : (data ?? null);
 
   async function readOptions() {
-    const result = await refetch();
+    try {
+      const next = await browserApi.returns.options({ orderId: order.id });
 
-    if (result.isError) {
-      tell({ description: readableApiError(result.error), title: "شرایط مرجوعی خوانده نشد", tone: "danger" });
+      setOptions(next);
+
+      return next;
+    } catch (cause) {
+      setOptions(null);
+      tell({ description: readableApiError(cause), title: "شرایط مرجوعی خوانده نشد", tone: "danger" });
 
       return null;
     }
-
-    return result.data ?? null;
   }
 
   async function open(): Promise<ReturnOpening["kind"]> {
@@ -57,6 +52,8 @@ export function useOrderReturns({ order, refreshOrder, tell }: OrderReturnsOptio
     const opening = await openReturn(readOptions);
 
     if (opening.kind === "refused") {
+      // A form that the card still holds as open, such as one whose choices failed to load again, is not drawn for this.
+      setOptions(null);
       tell({ description: opening.message, title: refused, tone: "warning" });
       await refreshOrder();
     }

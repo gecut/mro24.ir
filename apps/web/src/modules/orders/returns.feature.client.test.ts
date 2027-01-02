@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { refusal, runFeature } from "@test/run-feature";
+import { keptPage, refusal, runFeature } from "@test/run-feature";
 
-import { signedOutEvent, type ToastMessage } from "@/shared/lib";
+import type { ToastMessage } from "@/shared/lib";
 
 import type { ReturnOptions } from "./_api.types";
 
@@ -18,12 +18,12 @@ const open: ReturnOptions = {
 };
 const endedText = "مهلت بازگرداندن کالاهای این سفارش ۱۲ دی ۱۴۰۵ تمام شد.";
 
-async function run(answers: Record<string, unknown> = {}) {
+async function run(answers: Record<string, unknown> = {}, { within }: { within?: ReturnType<typeof keptPage>["Kept"] } = {}) {
   const refreshed: string[] = [];
   const told: ToastMessage[] = [];
   const page = await runFeature(
     () => useOrderReturns({ order: { id: 7, returns: [] }, refreshOrder: async () => void refreshed.push("refreshed"), tell: (message) => void told.push(message) }),
-    { answers },
+    { answers, within },
   );
   const press = async () => {
     let result: string | undefined;
@@ -49,6 +49,8 @@ test("every press asks what can go back, so options that ended meanwhile open no
 
   assert.deepEqual(page.calls.map(({ method, path }) => [method, path]), [["GET", "/orders/7/returns/options"], ["GET", "/orders/7/returns/options"]]);
   assert.deepEqual([told.map(({ title }) => title), refreshed.length, page.now.isOpening], [["درخواست مرجوعی ممکن نیست"], 1, false]);
+  // No form is drawn beside the message, also when the card still holds it as open.
+  assert.equal(page.now.options, null);
   await page.close();
 });
 
@@ -84,13 +86,16 @@ test("choices that cannot be read again after a request are not kept", async () 
   await page.close();
 });
 
-test("the choices of the person before are gone after a sign-out", async () => {
-  const { page, press } = await run({ "GET /orders/7/returns/options": open });
+test("a page that is kept keeps the choices of its open form", async () => {
+  const { hide, Kept, show } = keptPage();
+  const { page, press } = await run({ "GET /orders/7/returns/options": open }, { within: Kept });
 
   await press();
-  await page.act(() => void window.dispatchEvent(new Event(signedOutEvent)));
+  await page.act(() => hide());
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await page.act(() => show());
 
-  assert.equal(page.now.options, null);
+  assert.deepEqual(page.now.options, open);
   await page.close();
 });
 
