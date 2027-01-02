@@ -3,7 +3,7 @@
 import { QueryClient, type QueryKey } from "@tanstack/react-query";
 
 import { isPublicQueryKey } from "./_public-query.util";
-import { signedInEvent } from "./signed-in.util";
+import { sessionRenewedEvent, signedInEvent } from "./signed-in.util";
 import { signedOutEvent } from "./signed-out.util";
 
 /** By window, because code outside React needs the client too, and each test opens a window of its own. */
@@ -42,6 +42,10 @@ export function shopQueryClient(): QueryClient {
     drop();
     void client.resetQueries(personal);
   });
+  // The same person with a new cookie: what is shown stays until the new answer. A reading on its way may carry the old one.
+  window.addEventListener(sessionRenewedEvent, () => {
+    void client.cancelQueries(personal).then(() => client.invalidateQueries(personal));
+  });
   // A sign-out asks nothing: a query is still on until React renders, and a stale cookie would be refused again and again.
   window.addEventListener(signedOutEvent, drop);
 
@@ -51,8 +55,7 @@ export function shopQueryClient(): QueryClient {
 /**
  * For a change: call it when the change starts. The returned function says whether the same person is still there. A
  * sign-in or a sign-out does not stop a change on its way, so a callback that writes into the cache asks first, and writes
- * nothing when not. A sign-in of the same person, such as after a new password, counts as another one: the client asks
- * for every active query then anyway.
+ * nothing when not. A renewed session, such as after a new password, is the same person.
  */
 export function rememberPerson(): () => boolean {
   const client = shopQueryClient();

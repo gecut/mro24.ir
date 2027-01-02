@@ -24,7 +24,7 @@ export { recipientNameOf } from "./recipient-name.util";
 export { isPossibleSlug, safeDecodeSlug } from "./route-slug.util";
 export { isNotFoundError, parseOrderId } from "./route.util";
 export { forwardedCookieHeader, hasSessionCookie } from "./session-cookie.util";
-export { announceSignedIn, signedInEvent } from "./signed-in.util";
+export { announceSessionRenewed, announceSignedIn, sessionRenewedEvent, signedInEvent } from "./signed-in.util";
 export { announceSignedOut, signedOutEvent } from "./signed-out.util";
 export { singleFlight } from "./single-flight.util";
 export {

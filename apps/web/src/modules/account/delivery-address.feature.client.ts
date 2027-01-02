@@ -65,7 +65,7 @@ async function change(waiting: Waiting, shown: AccountAddress[], send: () => Pro
       if (isSamePerson()) void client.invalidateQueries({ queryKey });
     },
     onSuccess: async () => {
-      // Another person, or the same one after a new password or name: nothing is written, the list is read again.
+      // Somebody signed in or out meanwhile: nothing is written, the list is read again.
       if (!isSamePerson()) return void client.invalidateQueries({ queryKey });
       await confirm(() => writeList((now) => edit(now ?? shown)), isSamePerson);
     },

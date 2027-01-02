@@ -106,7 +106,7 @@ export async function changeWishlist(productId: number | string, wished: boolean
     onSuccess: async ({ productIds }) => {
       // A reading that started while this change was on its way is older than its answer.
       await client.cancelQueries({ queryKey });
-      // Another person, or the same one after a new password or name: the answer is not written, the list is read again.
+      // Somebody signed in or out meanwhile: the answer is not written, the list is read again.
       if (isSamePerson()) client.setQueryData<ProductIds>(queryKey, productIds);
       else void client.invalidateQueries({ queryKey });
       tellOtherTabs("wishlist");

@@ -74,7 +74,8 @@ Rules:
 3. **Say what the visitor wants**, "add" or "remove", never "the other way round": the page may not know the list yet.
 4. **The tabs of a browser share the session.** After a change call `tellOtherTabs("cart" | "wishlist")`. A message says only
    *that* something changed; the other tab asks the shop, at once or when somebody looks at it. A tab never passes on what it
-   heard, or the tabs would answer each other without end. `announceSignedIn` and `announceSignedOut` tell the other tabs too.
+   heard, or the tabs would answer each other without end. `announceSignedIn`, `announceSessionRenewed` (a new number or password: the
+   same person, whose answers stay and are read again) and `announceSignedOut` tell the other tabs too.
 5. **A tab that comes back reads again** when it missed something: the cart after a minute or after the back/forward cache
    (`onPageShown`). A read that fails there keeps what the page shows.
 6. **A hidden page is still alive.** Next.js keeps the last pages mounted without their effects. A component that must follow a

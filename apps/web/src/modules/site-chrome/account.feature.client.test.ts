@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { refusal, runFeature } from "@test/run-feature";
 
-import { signedInEvent, signedOutEvent } from "@/shared/lib";
+import { announceSessionRenewed, signedInEvent, signedOutEvent } from "@/shared/lib";
 import { fetchCurrentUser } from "@/shared/lib/client";
 
 import { useSiteChromeAccount } from "./account.feature.client";
@@ -37,6 +37,20 @@ test("the header follows a sign-in and a sign-out while the page stays open", as
   await page.act(() => window.dispatchEvent(new Event(signedOutEvent)));
   assert.equal(page.now.isMember, false);
   assert.equal(page.calls.length, 1);
+  await page.close();
+});
+
+test("the header stays a member while a renewed session is asked about", async () => {
+  let calls = 0;
+  const page = await runFeature(useSiteChromeAccount, {
+    answers: { "GET /auth/me": () => (++calls === 1 ? { displayName: "مریم", id: 1 } : new Promise(() => {})) },
+    cookie: member,
+  });
+
+  await page.act(() => undefined);
+  await page.act(() => announceSessionRenewed());
+
+  assert.deepEqual([page.now.isMember, page.calls.length], [true, 2]);
   await page.close();
 });
 

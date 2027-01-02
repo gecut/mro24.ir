@@ -72,7 +72,7 @@ async function changeStockAlert(variantId: PurchaseVariant["id"], wanted: boolea
   /** A list on its way is older than what is written here. Nothing is written for somebody else. */
   const show = async (answer: StockAlertAnswer) => {
     await client.cancelQueries({ queryKey });
-    // Another person, or the same one after a new password or name: the list is read again.
+    // Somebody signed in or out meanwhile: the list is read again.
     if (isSamePerson()) client.setQueryData<StockAlertAnswer>(queryKey, answer);
     else void client.invalidateQueries({ queryKey });
   };

@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 import { missedSessionChange } from "./_session-restore.util";
 import { onPageShown } from "./page-shown.util";
-import { signedInEvent } from "./signed-in.util";
+import { sessionRenewedEvent, signedInEvent } from "./signed-in.util";
 import { signedOutEvent } from "./signed-out.util";
 import { onOtherTab } from "./tabs.service";
 import { visitorHint } from "./visitor-hint.util";
@@ -29,15 +29,19 @@ export function listenForSessionChanges(): void {
   // Not through `announceSignedIn` and `announceSignedOut`, or the tabs would answer each other.
   const dispatch = (change: SessionChange) => window.dispatchEvent(new Event(change === "signed-in" ? signedInEvent : signedOutEvent));
 
-  window.addEventListener(signedInEvent, () => {
-    isMemberPage = true;
-    heard("signed-in");
-  });
+  // A renewed session is news as a sign-in is: the server tree and the cart belong to the new cookie.
+  for (const event of [signedInEvent, sessionRenewedEvent]) {
+    window.addEventListener(event, () => {
+      isMemberPage = true;
+      heard("signed-in");
+    });
+  }
   window.addEventListener(signedOutEvent, () => {
     isMemberPage = false;
     heard("signed-out");
   });
   onOtherTab("signed-in", () => dispatch("signed-in"));
+  onOtherTab("session-renewed", () => window.dispatchEvent(new Event(sessionRenewedEvent)));
   onOtherTab("signed-out", () => dispatch("signed-out"));
   onPageShown((isRestored) => {
     const change = isRestored ? missedSessionChange({ isMember: visitorHint(document.cookie).session, wasMember: isMemberPage }) : null;

@@ -515,7 +515,7 @@ test("a press that was on its way while the same person signed in again reads th
   await tab.draw([8]);
   await tab.page.act(() => void tab.hooks.changeWishlist(8, true));
   slow();
-  // Such as after a new password: the list is read while the shop does not have the press yet.
+  // Such as a sign-in by the sheet after the session ended: the list is read while the shop does not have the press yet.
   await tab.page.act(() => announceSignedIn());
   await tab.page.act(() => add.answers[0]?.({ productIds: [7, 8] }));
   await tab.page.act(() => list.answers[0]?.(products([7])));
