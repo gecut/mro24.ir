@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import {
   createContext,
   type ReactNode,
+  startTransition,
   Suspense,
   useCallback,
   useContext,
@@ -13,6 +14,7 @@ import {
   useRef,
   useSyncExternalStore,
 } from "react";
+import { isMatching, P } from "ts-pattern";
 
 import { readableApiError } from "@/shared/lib/client";
 
@@ -59,6 +61,9 @@ type CartContextValue = {
   ) => Promise<CartOutcome>;
 };
 
+/** What ends the wait for the first cart of a page. */
+const isFirstAnswer = isMatching({ type: P.union("hydrated", "replaced", "load-failed") });
+
 const CartContext = createContext<CartContextValue | null>(null);
 /** What the cart module alone gives to the provider: the cart that a server read. */
 const CartSeederContext = createContext<((cart: CartData | null) => void) | null>(null);
@@ -104,7 +109,10 @@ export function CartProvider({ children }: CartProviderProps) {
     ) {
       serverCartRef.current = action.cart;
     }
-    dispatch(action);
+    // The first cart can arrive while the page still hydrates. An urgent change of this context would then hydrate all of
+    // it in one long task; a transition lets React yield in between.
+    if (previous.status === "idle" && isFirstAnswer(action)) startTransition(() => dispatch(action));
+    else dispatch(action);
   }, []);
 
   const { ensureReady, lineQueue, loadFirst, refreshCart, seed } = useCartServerSync({

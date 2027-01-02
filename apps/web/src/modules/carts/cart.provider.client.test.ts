@@ -7,6 +7,9 @@ import { act, createElement, type ReactNode, Suspense, use } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 
+import { announceSignedOut } from "@/shared/lib";
+import { listenForSessionChanges } from "@/shared/lib/client";
+
 import { CartProvider, useCart } from "./cart.provider.client";
 
 const guest = "nexload_gid_set=1";
@@ -132,4 +135,64 @@ test("a part that comes alive after the cart is loaded first matches the page of
   assert.equal(container.textContent, "2");
   await act(async () => root?.unmount());
   await browser.close();
+});
+
+/** A member's page whose first read of the cart the test holds back; later reads answer with `later`. */
+async function cartOnItsWay(later: () => unknown) {
+  let arrive = () => {};
+  const first = new Promise((resolve) => {
+    arrive = () => resolve(cartOf(2));
+  });
+  let reads = 0;
+  const page = await runFeature(useCart, {
+    answers: { "GET /cart": () => (reads++ === 0 ? first : later()), "PUT /cart/items/7": cartOf(3) },
+    cookie: guest,
+    within: on("/shop"),
+  });
+
+  // The answer is in the provider, and React has not drawn it: the next command meets the transition on its way.
+  const arriveThen = (press: (cart: ReturnType<typeof useCart>) => unknown) => page.act(async (cart) => {
+    arrive();
+    for (let turn = 0; turn < 3; turn += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+    await press(cart);
+  });
+
+  assert.equal(page.now.isLoading, true);
+
+  return { arriveThen, page };
+}
+
+test("a press while the first answer is on its way to the screen counts on top of that answer", async () => {
+  const { arriveThen, page } = await cartOnItsWay(() => cartOf(2));
+
+  await arriveThen(({ addItem }) => addItem({ quantity: 1, variantId: 7 }));
+
+  assert.deepEqual(page.calls.at(-1)?.body, { quantity: 3 });
+  assert.equal(page.now.itemCount, 3);
+  assert.equal(page.now.isLoading, false);
+  await page.close();
+});
+
+test("a sign-out while the first answer is on its way to the screen leaves the cart empty", async () => {
+  const { arriveThen, page } = await cartOnItsWay(() => cartOf(0));
+
+  listenForSessionChanges();
+  await arriveThen(() => announceSignedOut());
+
+  assert.equal(page.now.itemCount, 0);
+  assert.equal(page.now.isEmpty, true);
+  assert.equal(page.now.isLoading, false);
+  await page.close();
+});
+
+test("a first read that fails ends the wait and says why", async () => {
+  const page = await runFeature(useCart, {
+    answers: { "GET /cart": () => refusal(500, "INTERNAL_SERVER_ERROR", "x") },
+    cookie: guest,
+    within: on("/shop"),
+  });
+
+  assert.equal(page.now.isLoading, false);
+  assert.notEqual(page.now.error, null);
+  await page.close();
 });
