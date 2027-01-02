@@ -566,9 +566,10 @@
  * Over a sheet or a dialog the bar does not count: the messages stand in the strip above it, not at its button. On a phone
  * the sheet can begin right under them, with its close button in the corner at the end of the line, which they leave free. A narrower
  * message, unlike a smaller padding, is measured anew by HeroUI, also one that was there before the sheet. The menu from
- * the side has no strip above it and its close button is at the very top: there the messages stay below the bar.
+ * the side has no strip above it and its close button is at the very top: there the messages stay below the bar. A page that
+ * was left stays in the document with its open sheet, which React hides by `display: none`: that one does not count.
  */
-body:has([data-slot="sheet-content"][data-placement="bottom"], [data-slot="modal-dialog"]) .toast-region--top {
+body:has(:is([data-slot="sheet-content"][data-placement="bottom"], [data-slot="modal-dialog"]):not([style*="display: none"] *)) .toast-region--top {
   translate: -50% -0.25rem;
 
   @media (width < 640px) {

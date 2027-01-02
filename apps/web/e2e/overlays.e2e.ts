@@ -295,8 +295,12 @@ test.describe("on a phone", () => {
     await open(page, "sheet", visible(page, opener));
     await page.locator(panels.sheet).getByRole("button", { name: "افزودن به سبد خرید" }).tap();
     await expectClearOfClose(page, "به سبد خرید اضافه شد", close);
+    const message = page.locator('[data-slot="toast"][data-frontmost="true"]');
+
+    expect((await message.boundingBox())?.height, "a message of two lines").toBeGreaterThan(60);
     await page.locator(panels.sheet).getByRole("button", { name: "حذف از سبد خرید" }).tap();
     await expectClearOfClose(page, "کالا از سبد خرید حذف شد", close);
+    expect((await message.boundingBox())?.height, "a message of one line").toBeLessThanOrEqual(60);
   });
 
   test("a message that is there when the sign-in sheet opens leaves its close button free", async ({ page }) => {
@@ -361,6 +365,44 @@ test.describe("on a phone", () => {
     await visible(page, opener).tap();
     await stands(page, "sheet");
     await expectClearOfClose(page, "به سبد خرید اضافه شد", close);
+  });
+
+  // Back does not close this sheet: Next keeps the page that is left, hidden, and the sheet of that page with it.
+  test("a sheet of a page that Back has left does not hold the messages", async ({ page }) => {
+    const menu = visible(page, sheets.menu.open);
+    const fromMenu = async (address: string) => {
+      await menu.tap();
+      await stands(page, "sheet");
+      await visible(page, `[data-slot="sheet-content"] a[href="${address}"]`).tap();
+      await page.waitForURL(`**${address}`);
+      await page.waitForLoadState("networkidle");
+    };
+
+    await signIn(page, "09130000010", "/");
+    await hydrated(menu);
+    await fromMenu("/profile");
+    await page.getByRole("tab", { name: /آدرس/ }).tap();
+    await page.getByRole("button", { exact: true, name: "ویرایش" }).filter({ visible: true }).first().tap();
+    await stands(page, "sheet");
+    await page.goBack();
+    await expect(page.locator(panels.sheet)).toBeHidden();
+    await expect(page.locator(panels.sheet), "the page that was left keeps its sheet").toHaveCount(1);
+
+    // A message on a page without a sheet: the heart of a product, which the sheet over the shop leads to.
+    await fromMenu("/shop");
+    await page.locator("main a[href='/shop/round-wall-clock']").first().tap();
+    await page.getByRole("link", { name: /مشاهده صفحه کامل/ }).tap();
+    await page.waitForURL("**/shop/round-wall-clock");
+    await page.waitForLoadState("networkidle");
+    const heart = page.getByRole("main").getByRole("button", { name: /علاقه/ }).filter({ visible: true }).first();
+
+    await hydrated(heart);
+    await heart.tap();
+    const message = page.locator('[data-slot="toast"]').filter({ hasText: "علاقه‌مندی", visible: true });
+
+    await expect(message).toBeVisible();
+    await expect.poll(async () => (await message.boundingBox())?.width, { message: "the whole width" }).toBe(phone.viewport.width - 32);
+    await expect.poll(async () => (await message.boundingBox())?.y, { message: "below the bar of the site, not in the strip" }).toBeGreaterThan(8);
   });
 
   test("the sheet of a return gives the focus back to its button", async ({ page }) => {
