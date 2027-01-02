@@ -1,14 +1,17 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, type Request, test } from "@playwright/test";
 
 import { warmedUp } from "../scripts/rig/stack.mjs";
-import { fillSignIn, phone } from "./_storefront";
+import { fillSignIn, hydrated, phone } from "./_storefront";
 
 /** One animation frame of a backdrop; `null` when it is not in the page. */
 type Frame = { filter: string; isClosed: boolean; opacity: string } | null;
-/** One CSS fade of that backdrop: its length, and whether the backdrop left the page while a visible part was still to come. */
-type Fade = { duration: number; isCut: boolean };
+/**
+ * One CSS fade of that backdrop: its length, its two ends, whether it jumps in steps, and whether the backdrop left the page
+ * while a visible part was still to come.
+ */
+type Fade = { duration: number; from: number; isCut: boolean; isStepped: boolean; to: number };
 type Recording = { fades: Fade[]; frames: Frame[] };
-type Recorder = Window & { __fades: { duration: number; isCut: Promise<boolean> }[]; __frames: Frame[]; __recording?: object };
+type Recorder = Window & { __fades: (Omit<Fade, "isCut"> & { isCut: Promise<boolean> })[]; __frames: Frame[]; __recording?: object };
 type Kind = "modal" | "sheet";
 
 const panels = { modal: '[data-slot="modal-dialog"]', sheet: '[data-slot="sheet-content"]' };
@@ -26,7 +29,7 @@ const visible = (page: Page, selector: string) => page.locator(selector).filter(
 async function arrive(page: Page, address: string, opener: string) {
   await page.goto(address);
   await page.waitForLoadState("networkidle");
-  await expect.poll(() => visible(page, opener).evaluate((element) => Object.keys(element).some((key) => key.startsWith("__reactProps")))).toBe(true);
+  await hydrated(visible(page, opener));
 }
 
 /** Records, frame by frame, the backdrop that the next press brings, or with `isClosing` the one that it takes away, and its fades. */
@@ -55,7 +58,9 @@ async function record(page: Page, kind: Kind, isClosing = false) {
         for (const animation of backdrop.getAnimations()) {
           const effect = animation.effect as KeyframeEffect;
 
-          if (seen.has(animation) || !effect.getKeyframes().some((keyframe) => "opacity" in keyframe)) continue;
+          const keyframes = effect.getKeyframes();
+
+          if (seen.has(animation) || !keyframes.some((keyframe) => "opacity" in keyframe)) continue;
           seen.add(animation);
           const duration = Number(effect.getComputedTiming().duration);
           let start = Number.POSITIVE_INFINITY;
@@ -65,7 +70,13 @@ async function record(page: Page, kind: Kind, isClosing = false) {
           });
           // A fade rejects when its backdrop leaves before the end. In the last tenth the ease-out has under 2 % of dim left,
           // and the side sheet leaves there; a fade that is left earlier is seen to jump.
-          recorder.__fades.push({ duration, isCut: animation.finished.then(() => false, () => performance.now() - start < 0.9 * duration) });
+          recorder.__fades.push({
+            duration,
+            from: Number(keyframes[0]?.opacity),
+            isStepped: [effect.getTiming().easing, ...keyframes.map((keyframe) => keyframe.easing)].join().includes("step"),
+            to: Number(keyframes.at(-1)?.opacity),
+            isCut: animation.finished.then(() => false, () => performance.now() - start < 0.9 * duration),
+          });
         }
       } else if (backdrop) recorder.__frames.push(null);
       requestAnimationFrame(look);
@@ -80,7 +91,7 @@ function stopRecording(page: Page): Promise<Recording> {
     const recorder = window as unknown as Recorder;
 
     delete recorder.__recording;
-    const fades = await Promise.all(recorder.__fades.map(async ({ duration, isCut }) => ({ duration, isCut: await isCut })));
+    const fades = await Promise.all(recorder.__fades.map(async (fade) => ({ ...fade, isCut: await fade.isCut })));
 
     return { fades, frames: recorder.__frames };
   });
@@ -105,13 +116,17 @@ async function stands(page: Page, kind: Kind) {
   }), panels[kind]);
 }
 
-/** Presses the opener and records until 400 ms after the overlay stands. */
+/** Presses the opener and records until the overlay stands and the dim has come. */
 async function open(page: Page, kind: Kind, opener: Locator) {
   await record(page, kind);
   await opener.click();
   await page.waitForFunction(() => (window as unknown as Recorder).__frames.length > 0);
   await stands(page, kind);
-  await page.waitForTimeout(400);
+  // The frames after the end of the fade show the dim as it stays.
+  await page.evaluate(async () => {
+    await Promise.all((window as unknown as Recorder).__fades.map((fade) => fade.isCut));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
 
   return stopRecording(page);
 }
@@ -135,19 +150,18 @@ const milliseconds = (page: Page, property: string) => page.evaluate((property) 
 }, property);
 
 /**
- * The dim comes and goes by a fade of the length that the style sheet gives it, and a frame shows it part of the way. The
- * frames are not counted: their number says how fast the machine is, not how the dim moves.
+ * The dim comes and goes by one fade over its whole way, of the length that the style sheet gives it, so it passes through
+ * every value between. No frames are counted: how many a machine draws says how fast it is, not how the dim moves.
  */
 async function expectGradual(page: Page, opening: Recording, closing: Recording, out = "--overlay-out") {
   const frames = present([...opening.frames, ...closing.frames]);
 
   expect([...new Set(frames.map((frame) => frame.filter))], "the blur never switches").toEqual(["blur(8px)"]);
-  for (const [way, recording, property] of [["comes", opening, "--overlay-in"], ["goes", closing, out]] as const) {
+  for (const [way, recording, property, from, to] of [["comes", opening, "--overlay-in", 0, 1], ["goes", closing, out, 1, 0]] as const) {
     const duration = await milliseconds(page, property);
 
     expect(duration, property).toBeGreaterThan(0);
-    expect(recording.fades, `the dim ${way} by one whole fade`).toEqual([{ duration, isCut: false }]);
-    expect(present(recording.frames).map((frame) => Number(frame.opacity)).filter((opacity) => opacity > 0 && opacity < 1), `the dim ${way} gradually`).not.toEqual([]);
+    expect(recording.fades, `the dim ${way} by one whole fade`).toEqual([{ duration, from, isCut: false, isStepped: false, to }]);
   }
   expect(opening.frames.at(-1)?.opacity).toBe("1");
 }
@@ -215,6 +229,7 @@ test.describe("on a phone", () => {
       const sheet = sheets[name];
       const before = "before" in sheet ? sheet.before : undefined;
       const asked: string[] = [];
+      const pending = new Set<Request>();
 
       // The browser never gets its quiet moment, so no part comes ahead of a press.
       await page.addInitScript(() => {
@@ -224,11 +239,17 @@ test.describe("on a phone", () => {
       if (before) await open(page, "sheet", visible(page, before));
       await page.waitForLoadState("networkidle");
       page.on("request", (request) => {
-        if (request.resourceType() === "script") asked.push(request.url());
+        if (request.resourceType() !== "script") return;
+        asked.push(request.url());
+        pending.add(request);
       });
+      page.on("requestfinished", (request) => pending.delete(request));
 
       await hold(page, visible(page, sheet.open), async () => {
-        await expect.poll(() => asked.length, { timeout: 2_000 }).toBeGreaterThan(0);
+        // The finger stays down as long as this takes, so a slow machine does not change what is tested.
+        await expect.poll(() => asked.length, { timeout: 15_000 }).toBeGreaterThan(0);
+        await expect.poll(() => pending.size, { timeout: 15_000 }).toBe(0);
+        // A part may ask for a second one once it has run.
         await page.waitForTimeout(1_000);
         // From here no script arrives: the sheet opens with what came while the finger was down.
         await page.route("**/*.js", (route) => route.abort());
@@ -242,6 +263,9 @@ test.describe("on a phone", () => {
     await signIn(page, "09130000010", "/profile?tab=orders");
     const opener = page.getByRole("button", { name: "درخواست مرجوعی" }).first();
 
+    // The note about the sign-in lies over the close button of the sheet until it leaves.
+    await expect(page.locator('[data-slot="toast"]').filter({ visible: true })).toHaveCount(0, { timeout: 30_000 });
+    await hydrated(opener);
     await opener.tap();
     await stands(page, "sheet");
     await page.getByRole("button", { exact: true, name: "بستن فرم مرجوعی" }).tap();
@@ -254,21 +278,35 @@ test.describe("on a phone", () => {
     await arrive(page, sheets.menu.from, sheets.menu.open);
     expect(await hasFinger(page), "the test has a finger").toBe(true);
     await record(page, "sheet");
-    await visible(page, sheets.menu.open).click();
-    await page.waitForFunction(() => (window as unknown as Recorder).__frames.length > 0);
-    await page.waitForTimeout(100);
-    await page.keyboard.press("Escape");
-    await page.waitForTimeout(800);
-    const { frames } = await stopRecording(page);
-    const from = frames.findIndex((frame) => frame === null || frame.isClosed);
-    const back = present(frames.slice(from)).map((frame) => Number(frame.opacity));
-    const reached = Number(frames[from - 1]?.opacity);
+    // Holds the fade a third of the way as soon as it starts, so the close lands in the opening on every machine.
+    await page.evaluate(() => {
+      document.addEventListener("transitionrun", function hold({ target }) {
+        if (!(target instanceof Element) || target.getAttribute("data-slot") !== "sheet-backdrop") return;
+        const fade = target.getAnimations()[0];
 
-    expect(from, "the sheet closed").toBeGreaterThan(0);
+        if (!fade) return;
+        document.removeEventListener("transitionrun", hold);
+        fade.pause();
+        fade.currentTime = Number(fade.effect?.getComputedTiming().duration) / 3;
+        (window as unknown as { __reached: number }).__reached = Number(getComputedStyle(target).opacity);
+      });
+    });
+    await visible(page, sheets.menu.open).click();
+    const reached = await (await page.waitForFunction(() => (window as unknown as { __reached?: number }).__reached)).jsonValue() as number;
+
+    // The sheet hears Escape once it has the focus.
+    await page.waitForFunction(() => document.activeElement?.closest('[data-slot="sheet-overlay"]'));
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => (window as unknown as Recorder).__frames.at(-1) === null);
+    const { fades, frames } = await stopRecording(page);
+    const back = fades.at(-1);
+
+    expect(reached, "it was closed while it opened").toBeGreaterThan(0);
     expect(reached, "it was closed while it opened").toBeLessThan(1);
-    expect(back.length, "frames of the way back").toBeGreaterThan(1);
-    back.forEach((opacity, index) => expect(opacity, `frame ${index} of the way back`).toBeLessThanOrEqual(back[index - 1] ?? reached));
-    expect(frames.at(-1)?.opacity ?? "0").toBe("0");
+    expect(back?.from, "the way back starts where the opening was").toBeCloseTo(reached, 2);
+    expect(back?.to).toBe(0);
+    expect(back?.duration, "the way back takes time").toBeGreaterThan(0);
+    for (const frame of present(frames.filter((frame) => frame?.isClosed))) expect(Number(frame.opacity), "no jump on the way back").toBeLessThanOrEqual(reached + 0.01);
   });
 
   test("a sheet that gives way to another one keeps its dim and its blur", async ({ page }) => {
