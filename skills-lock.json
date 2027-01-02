@@ -637,6 +637,11 @@
       "skillPath": "skills/systematic-debugging/SKILL.md",
       "computedHash": "b7b6e98c3bffe371893bdb69845ec61124a65b6a96313dc8d6a2bce4437b13eb"
     },
+    "tanstack-query-best-practices": {
+      "source": "DeckardGer/tanstack-agent-skills",
+      "sourceType": "github",
+      "computedHash": "8e5a7e3cdc6900c3967945658aa277629ba7b5264ddadc017ee2b76359456719"
+    },
     "tdd": {
       "source": "mattpocock/skills",
       "sourceType": "github",
