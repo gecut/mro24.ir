@@ -416,9 +416,11 @@ try {
 - A change shows at once. `onMutate`: cancel, keep `before = getQueryData`, write the new list. `onError`: write `before` back only when `getQueryData(key)` is still the list of this change; otherwise invalidate. Then `tell`.
 - `take(saved)` is `setQueryData`. A failed reading leaves the list as it is.
 
-- [ ] **Step 1: Failing test** `two refused changes in a row bring back the last list the shop knew`.
-- [ ] **Step 2: Replace the store.** The seven tests of the file pass unchanged.
-- [ ] **Step 3: Check and commit.** `e2e tabs` green. `refactor(web): keep the addresses in TanStack Query`
+- [x] **Step 1: Failing test** `two refused changes in a row bring back the last list the shop knew`.
+- [x] **Step 2: Replace the store.** The seven tests of the file pass unchanged.
+- [x] **Step 3: Check and commit.** `e2e tabs` green. `refactor(web): keep the addresses in TanStack Query`
+
+**Controller's decisions (task 12):** the cache holds only what the shop knows, and the changes that still wait are applied when the list is read (`useMutationState`). The `onMutate` with `before` above took back to a list that held another unconfirmed choice, so a refused address could stay the default when the reading after it failed. Changes run one after the other. A dashboard that Next keeps no longer writes its old `initial` over a newer choice.
 
 ---
 
