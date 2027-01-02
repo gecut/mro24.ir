@@ -435,9 +435,15 @@ try {
 - After a payment visit, a cancellation or a return: invalidate that order. None of them is a mutation with a retry, and the payment key stays one per card.
 - `returns.options`: `staleTime: 0` and `gcTime: 0`. It is asked on every opening, and the old options never show first: a return may have become impossible.
 
-- [ ] **Step 1: Failing test** `an order that is opened again is read again`: the old invoice stays until the new one is there, and there are two calls.
-- [ ] **Step 2: Move the detail,** then the options. All tests of both files pass.
-- [ ] **Step 3: Check and commit.** `refactor(web): read orders and return options with TanStack Query`
+- [x] **Step 1: Failing test** `an order that is opened again is read again`: the old invoice stays until the new one is there, and there are two calls.
+- [x] **Step 2: Move the detail,** then the options. All tests of both files pass.
+- [x] **Step 3: Check and commit.** `refactor(web): read orders and return options with TanStack Query`
+
+**Controller's decisions (task 13):**
+- The return options stay in the state of the hook and every press asks the shop. A query with `gcTime: 0` lost the open form, with its text and photos, on a page that Next keeps, and gave nothing in return.
+- The order detail has `gcTime: Infinity` for the same reason. A sign-in or a sign-out still removes it.
+- A new phone number or password is announced as a renewed session (`announceSessionRenewed`): the personal queries are read again and nothing is emptied. Before, the header said "guest" and the invoice went for a round trip.
+- The list hears only the newest reading of an order, also after a card was mounted again.
 
 ---
 
