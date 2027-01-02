@@ -668,6 +668,69 @@ test.describe("a press gets an answer", () => {
   });
 });
 
+/** The two forms of a scale, read while the mouse is held on the control. The mouse lets go beside it. */
+async function heldScale(page: Page, control: Locator) {
+  await control.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(300);
+  const held = await control.evaluate((element) => ({ scale: getComputedStyle(element).scale, transform: getComputedStyle(element).transform }));
+
+  await page.mouse.move(2, 400);
+  await page.mouse.up();
+
+  return held;
+}
+
+test.describe("a press on a computer", () => {
+  test.use({ viewport: { height: 900, width: 1280 } });
+
+  test("a disabled button does not answer", async ({ page }) => {
+    await arrive(page, "/shop");
+    const tile = page.locator('section[aria-label="دسته‌بندی‌ها"] button').nth(1);
+
+    await tile.evaluate((element: HTMLButtonElement) => {
+      element.disabled = true;
+    });
+    expect((await heldScale(page, tile)).scale).toBe("none");
+  });
+
+  test("a button of HeroUI is scaled once", async ({ page }) => {
+    await arrive(page, "/shop");
+    const button = page.locator("main button.button", { hasText: "افزودن به سبد" }).first();
+
+    await button.scrollIntoViewIfNeeded();
+    expect(await heldScale(page, button)).toEqual({ scale: "none", transform: "matrix(0.97, 0, 0, 0.97, 0, 0)" });
+  });
+
+  test("a product that comes into the dialog has its height in the first frame", async ({ page }) => {
+    await arrive(page, "/shop");
+    await page.evaluate(() => {
+      Object.assign(window, {
+        __heights: new Promise<[number, number]>((done) => {
+          const watcher = new MutationObserver(() => {
+            const part = document.querySelector<HTMLElement>('[role="dialog"] .unfold');
+
+            if (!part) return;
+            watcher.disconnect();
+            requestAnimationFrame(() => {
+              const first = part.offsetHeight;
+
+              setTimeout(() => done([first, part.offsetHeight]), 600);
+            });
+          });
+
+          watcher.observe(document.body, { childList: true, subtree: true });
+        }),
+      });
+    });
+    await page.locator('main h3 a[href^="/shop/"]').filter({ visible: true }).first().click();
+    const [first, last] = await page.evaluate(() => (window as unknown as { __heights: Promise<[number, number]> }).__heights);
+
+    expect(last).toBeGreaterThan(0);
+    expect(first).toBe(last);
+  });
+});
+
 test.describe("with reduced motion", () => {
   test.use({ ...phone, contextOptions: { reducedMotion: "reduce" } });
 

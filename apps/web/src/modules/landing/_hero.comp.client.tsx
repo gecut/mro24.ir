@@ -55,7 +55,8 @@ export function HeroSection({ slides }: { slides: readonly Slide[] }) {
           {slides.map((slide, index) => (
             <div key={`${slide.image.id}-${index}`} className="relative h-full w-full shrink-0 snap-start">
               {slide.link === null ? <SlidePicture isFirst={index === 0} slide={slide} /> : (
-                <Link className="relative block h-full w-full" href={slide.link}>
+                // A drag with the mouse keeps the link pressed all the way, so it does not shrink.
+                <Link className="relative block h-full w-full" data-press="own" href={slide.link}>
                   <SlidePicture isFirst={index === 0} slide={slide} />
                 </Link>
               )}

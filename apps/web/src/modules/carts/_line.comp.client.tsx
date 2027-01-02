@@ -33,6 +33,7 @@ export function CartLine({ line: { item, remove, setQuantity } }: CartLineProps)
         <div className="min-w-0 flex-1 space-y-1">
           <Link
             className="line-clamp-2 block text-sm font-extrabold text-foreground hover:text-primary sm:text-base"
+            data-press="text"
             href={href}
           >
             {product.title}

@@ -45,7 +45,7 @@ function PhoneRow({ label, value }: { label: string; value: null | string }) {
   return value === null ? null : (
     <li>
       {label}:{" "}
-      <a className="inline-flex tabular-nums transition-colors hover:text-white" dir="ltr" href={phoneHref(value)}>
+      <a className="inline-flex tabular-nums transition-colors hover:text-white" data-press="text" dir="ltr" href={phoneHref(value)}>
         {phoneText(value)}
       </a>
     </li>
@@ -100,7 +100,7 @@ export function FooterView({ chrome }: { chrome: SiteChrome }) {
               <ul className="space-y-2.5 text-xs font-medium text-white/75">
                 {links.map(([label, href]) => (
                   <li key={href}>
-                    <IntentLink className="transition-colors hover:text-white" href={href} idle="nothing">
+                    <IntentLink className="transition-colors hover:text-white" data-press="text" href={href} idle="nothing">
                       {label}
                     </IntentLink>
                   </li>
@@ -130,7 +130,7 @@ export function FooterView({ chrome }: { chrome: SiteChrome }) {
               // On a phone they stand above the line: the bar with the row of the cart covers the very end of the page.
               <span className="order-first flex items-center gap-4 text-white/75 sm:order-none">
                 {legalLinks.map(({ key, title }) => (
-                  <IntentLink key={key} className="transition-colors hover:text-white" href={legalPagePath(key)} idle="nothing">
+                  <IntentLink key={key} className="transition-colors hover:text-white" data-press="text" href={legalPagePath(key)} idle="nothing">
                     {title}
                   </IntentLink>
                 ))}

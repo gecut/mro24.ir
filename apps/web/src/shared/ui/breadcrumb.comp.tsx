@@ -12,7 +12,7 @@ export function Breadcrumb({ items }: BreadcrumbProps) {
         <span key={item.label} className="flex items-center gap-2">
           {index > 0 ? <span aria-hidden="true">/</span> : null}
           {item.href ? (
-            <Link className="font-medium transition-colors hover:text-foreground" href={item.href}>
+            <Link className="font-medium transition-colors hover:text-foreground" data-press="text" href={item.href}>
               {item.label}
             </Link>
           ) : (

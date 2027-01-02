@@ -72,7 +72,8 @@ Use one set: `@solar-icons/react-perf`, imported per category (`@solar-icons/rea
 ## Press and entrance
 
 - Every link and button answers while it is pressed: `scale: 0.97` in 160 ms. A link in a line of text, and every control with reduced motion, fades to `opacity: 0.6` instead. One rule in `styles/globals.css` does it; a control needs no class.
-- A control that draws its own answer is not given a second one: HeroUI buttons, and `data-press="own"`. A class that names its own transition names `scale` too.
+- `data-press` has two values. `text`: a link in running text or in a list of words, which fades and does not shrink; no class tells a text link from a box. `own`: a control that draws its own answer or has none to give (the heart, the bell, a slide that is dragged, a question of the FAQ); HeroUI buttons have their own too and need no mark.
+- A class that names its own transition names `scale` too.
 - No section fades or slides in. A page is there at once, and again on Back.
 
 ## What the check refuses

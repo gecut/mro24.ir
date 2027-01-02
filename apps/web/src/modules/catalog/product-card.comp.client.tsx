@@ -67,6 +67,7 @@ export function ProductCard({
               {/* A link, so that a new tab and a search engine find the page of the product. */}
               <Link
                 className="w-full cursor-pointer text-right transition-colors hover:text-accent focus-visible:outline-none"
+                data-press="text"
                 href={`/shop/${product.slug}`}
                 onClick={(event) => {
                   if (!isPlainClick(event)) return;
