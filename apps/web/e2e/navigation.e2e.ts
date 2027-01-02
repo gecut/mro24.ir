@@ -6,7 +6,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { rigRoot } from "../scripts/rig/config.mjs";
 import { warmedUp } from "../scripts/rig/stack.mjs";
-import { fillSignIn, hydrated, phone, sample } from "./_storefront";
+import { askWeb, fillSignIn, hydrated, phone, sample } from "./_storefront";
 
 const header = (page: Page) => page.locator("[data-site-header]:visible");
 
@@ -252,15 +252,27 @@ test.describe("a route draws its own skeleton, and the page keeps its frame", ()
   });
 
   // The HTML of the build is what a first visit streams from: the fallback of the route, and later the one of the page.
-  // Two alike begin the wait anew, and the screen goes blank between them.
-  test("the build holds no skeleton twice", () => {
-    const shells = ["index", "shop", "shop/[slug]", "cart", "checkout", "payment/result", "blogs", "blogs/[slug]", "privacy", "terms", "contact", "profile"];
-    const twice = shells.flatMap((shell) => {
+  // Two alike begin the wait anew, and the screen goes blank between them. Of an article and a product the build leaves
+  // an empty file, so their stored pages are asked of the shop.
+  test("the build holds no skeleton twice", async ({ request }) => {
+    const fallbacksOf = (html: string) =>
+      [...html.matchAll(/<template id="B:[0-9a-f]+"><\/template><div aria-busy="true"[^>]*? class="([^"]*)"/gu)].map(([, look]) => look);
+    const holdsTwice = (looks: readonly unknown[]) => looks.length !== new Set(looks).size;
+    const shells = ["index", "shop", "cart", "checkout", "payment/result", "blogs", "privacy", "terms", "contact", "profile"];
+    const twice = shells.filter((shell) => {
       const html = readFileSync(path.join(rigRoot, `builds/testing/apps/web/.next/server/app/${shell}.html`), "utf8");
-      const fallbacks = [...html.matchAll(/<template id="B:[0-9a-f]+"><\/template><div aria-busy="true"[^>]*? class="([^"]*)"/gu)].map(([, look]) => look);
 
-      return fallbacks.length === new Set(fallbacks).size ? [] : [shell];
+      expect(html, shell).not.toBe("");
+
+      return holdsTwice(fallbacksOf(html));
     });
+
+    for (const address of [sample.article, sample.product]) {
+      const looks = fallbacksOf((await askWeb(request, address)).html);
+
+      expect(looks, address).not.toEqual([]);
+      if (holdsTwice(looks)) twice.push(address);
+    }
 
     expect(twice).toEqual([]);
   });
