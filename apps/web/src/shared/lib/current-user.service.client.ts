@@ -18,7 +18,8 @@ export async function fetchCurrentUser() {
   try {
     return await shopQueryClient().fetchQuery({ ...apiQueries.auth.me.queryOptions({ input: {} }), staleTime: 0 });
   } catch (error) {
-    // No end without a change of the session: only that cancels, and `auth.me` announces none when it is refused.
+    // A change of the session cancels, and so does the last reader that leaves: then one more call is made. Neither
+    // repeats itself, as `auth.me` announces no sign-out when it is refused.
     if (error instanceof CancelledError) return fetchCurrentUser();
     throw error;
   }

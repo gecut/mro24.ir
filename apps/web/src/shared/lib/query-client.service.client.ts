@@ -8,6 +8,8 @@ import { signedOutEvent } from "./signed-out.util";
 
 /** By window, because code outside React needs the client too, and each test opens a window of its own. */
 const clients = new WeakMap<Window, QueryClient>();
+/** How often somebody signed in or out, for each client. */
+const sessionChanges = new WeakMap<QueryClient, number>();
 // No timer on the server: it would keep the client of a finished render in memory.
 const gcTime = () => (typeof window === "undefined" ? Infinity : 5 * 60_000);
 const create = () => new QueryClient({ defaultOptions: {
@@ -26,6 +28,7 @@ export function shopQueryClient(): QueryClient {
   const client = create();
   const personal = { predicate: ({ queryKey }: { queryKey: QueryKey }) => !isPublicQueryKey(queryKey) };
   const drop = () => {
+    sessionChanges.set(client, (sessionChanges.get(client) ?? 0) + 1);
     void client.cancelQueries(personal);
     // Emptied first: a cancelled call that nobody reads would otherwise give its caller the answer that was kept.
     for (const query of client.getQueryCache().findAll(personal)) query.reset();
@@ -43,4 +46,17 @@ export function shopQueryClient(): QueryClient {
   window.addEventListener(signedOutEvent, drop);
 
   return client;
+}
+
+/**
+ * For a change: call it when the change starts. The returned function says whether the same person is still there. A
+ * sign-in or a sign-out does not stop a change on its way, so a callback that writes into the cache asks first, and writes
+ * nothing when not. A sign-in of the same person, such as after a new password, counts as another one: the client asks
+ * for every active query then anyway.
+ */
+export function rememberPerson(): () => boolean {
+  const client = shopQueryClient();
+  const before = sessionChanges.get(client);
+
+  return () => sessionChanges.get(client) === before;
 }

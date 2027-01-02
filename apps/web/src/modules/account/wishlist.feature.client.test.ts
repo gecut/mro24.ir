@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { type FeatureShop, keptPage, runFeature } from "@test/run-feature";
 
-import { changeWishlist, useWishedProducts } from "@/shared/lib/client";
+import { changeWishlist } from "@/shared/lib/client";
 
 import type { WishlistProduct } from "./profile.types";
 
@@ -14,14 +14,16 @@ const product = (id: number) => ({ id, title: `محصول ${id}` }) as unknown a
 
 /** The page of a member whose list the shop keeps. */
 async function run(initial: WishlistProduct[], onList: Set<number>, answers: Record<string, unknown> = {}, within?: FeatureShop["within"]) {
-  // The hearts of a tab outlive a page: a visit without a member leaves no list of the test before.
-  await (await runFeature(useWishedProducts)).close();
-
-  return runFeature(() => useAccountWishlist(initial), {
+  const page = await runFeature(() => useAccountWishlist(initial), {
     answers: { "GET /auth/me": member, "GET /wishlist": () => [...onList].map(product), ...answers },
     cookie: "nexload_sid_set=1",
     within,
   });
+
+  // The list is asked in an effect, which React runs as the first render ends: its answer needs one more turn.
+  await page.act(() => undefined);
+
+  return page;
 }
 const ids = (products: WishlistProduct[]) => products.map(({ id }) => id);
 
@@ -49,6 +51,7 @@ test("a product on the list without a card is asked for once for every change of
   const visitAgain = async () => {
     await page.act(hide);
     await page.act(show);
+    await page.act(() => undefined);
   };
 
   assert.deepEqual([ids(page.now), page.router], [[451], ["refresh"]]);

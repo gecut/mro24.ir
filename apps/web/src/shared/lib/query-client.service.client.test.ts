@@ -5,7 +5,7 @@ import { onlineManager, useMutation, useQuery } from "@tanstack/react-query";
 import { runFeature } from "@test/run-feature";
 
 import { apiQueries } from "./api-queries.adapter.client";
-import { shopQueryClient } from "./query-client.service.client";
+import { rememberPerson, shopQueryClient } from "./query-client.service.client";
 import { announceSignedIn } from "./signed-in.util";
 import { announceSignedOut } from "./signed-out.util";
 
@@ -98,4 +98,20 @@ test("a change without a line fails at once and is not sent later", async () => 
     onlineManager.setOnline(true);
     await page.close();
   }
+});
+
+test("a change knows when the person it started for is gone", async () => {
+  const page = await runFeature(() => null);
+  const beforeSignOut = rememberPerson();
+
+  assert.equal(beforeSignOut(), true);
+  announceSignedOut();
+  assert.equal(beforeSignOut(), false);
+  const beforeSignIn = rememberPerson();
+
+  assert.equal(beforeSignIn(), true);
+  announceSignedIn();
+  assert.equal(beforeSignIn(), false);
+  assert.equal(rememberPerson()(), true);
+  await page.close();
 });
