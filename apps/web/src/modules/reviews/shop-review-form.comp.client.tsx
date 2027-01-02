@@ -16,7 +16,7 @@ export function ShopReviewForm() {
   const { change, draft, isPending, notice, submit } = useShopReview({ tell: showToast });
 
   return (
-    <section aria-label="ثبت نظر مشتری" className="section-animate mx-auto max-w-7xl px-4 sm:px-6">
+    <section aria-label="ثبت نظر مشتری" className="mx-auto max-w-7xl px-4 sm:px-6">
       <form
         className="space-y-4 rounded-3xl bg-default/60 p-6 lg:grid lg:grid-cols-12 lg:items-start lg:gap-8 lg:space-y-0"
         onSubmit={(event) => {

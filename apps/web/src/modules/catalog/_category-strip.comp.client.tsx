@@ -10,7 +10,7 @@ export function CategoryStrip() {
   const row = useChosenInView(filters.category);
 
   return (
-    <section aria-label="دسته‌بندی‌ها" className="section-animate mx-auto max-w-7xl px-0 sm:px-0">
+    <section aria-label="دسته‌بندی‌ها" className="mx-auto max-w-7xl px-0 sm:px-0">
       <div ref={row} className="flex items-start gap-1.5 overflow-x-auto px-4 py-2 scroll-px-4 scrollbar-none sm:gap-2.5 sm:px-6 sm:scroll-px-6 lg:grid lg:grid-cols-8 lg:gap-3 lg:overflow-visible lg:px-0 lg:py-0">
         {facets.categories.map((category) => {
           const isActive = category.slug === filters.category;

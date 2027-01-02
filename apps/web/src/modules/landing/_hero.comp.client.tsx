@@ -37,7 +37,7 @@ export function HeroSection({ slides }: { slides: readonly Slide[] }) {
   if (slides.length === 0) return null;
 
   return (
-    <section aria-label={`بنرهای معرفی هایپرمارکت ${BRAND_NAME}`} className="section-animate mx-auto max-w-7xl px-4 pt-4 sm:px-6">
+    <section aria-label={`بنرهای معرفی هایپرمارکت ${BRAND_NAME}`} className="mx-auto max-w-7xl px-4 pt-4 sm:px-6">
       <div
         aria-label="بنرهای پیشنهادی فروشگاه"
         aria-roledescription="carousel"

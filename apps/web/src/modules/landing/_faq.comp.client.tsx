@@ -21,7 +21,7 @@ export function FaqSection({ items }: FaqSectionProps) {
   return (
     <section
       aria-label="سوالات متداول"
-      className="section-animate mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:grid lg:grid-cols-12 lg:items-start lg:gap-8 lg:space-y-0"
+      className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:grid lg:grid-cols-12 lg:items-start lg:gap-8 lg:space-y-0"
       id="faq"
     >
       <div className="space-y-2 text-center sm:text-right lg:sticky lg:top-24 lg:col-span-4">

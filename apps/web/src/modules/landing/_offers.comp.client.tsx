@@ -16,7 +16,7 @@ export function OffersSection({ offers }: { offers: LandingData["offers"] }) {
   if (running.endsAt === null) return null;
 
   return (
-    <section aria-label="آفر موقت و تخفیف‌های ویژه" className="section-animate w-full space-y-4">
+    <section aria-label="آفر موقت و تخفیف‌های ویژه" className="w-full space-y-4">
       <div className="mx-auto max-w-7xl space-y-1.5 px-4 text-center sm:px-6 sm:text-right">
         <span className="inline-block rounded-lg bg-primary px-3 py-1 text-[10px] font-black text-primary-foreground sm:text-[11px]">
           پیشنهاد شگفت‌انگیز امروز

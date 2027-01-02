@@ -85,7 +85,7 @@ export function Testimonials({ reviews }: { reviews: readonly PublicReview[] }) 
   const secondRow = reviews.length > 1 ? [...reviews.slice(middle), ...reviews.slice(0, middle)] : reviews;
 
   return (
-    <section aria-label="نظرات مشتریان" className="section-animate mx-auto max-w-7xl space-y-6 px-4 sm:px-6">
+    <section aria-label="نظرات مشتریان" className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6">
       <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4 sm:text-right">
         <div className="space-y-1.5">
           <h2 className="text-lg font-black text-foreground sm:text-2xl">نظرات مشتریان {BRAND_NAME}</h2>

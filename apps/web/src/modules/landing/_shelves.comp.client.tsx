@@ -80,7 +80,7 @@ export function ShelvesSection({ categories, firstShelf }: ShelvesSectionProps) 
   if (chosen === null || shelf === null) return null;
 
   return (
-    <section aria-label="قفسه محصولات فروشگاه" className="section-animate mx-auto max-w-7xl space-y-6">
+    <section aria-label="قفسه محصولات فروشگاه" className="mx-auto max-w-7xl space-y-6">
       <div className="px-4 sm:px-6">
         <SectionHeading title="قفسه محصولات فروشگاه" />
       </div>

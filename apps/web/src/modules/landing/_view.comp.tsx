@@ -13,7 +13,7 @@ import { ShelvesSection } from "./_shelves.comp.client";
 
 function BandSection({ text }: { text: string }) {
   return (
-    <section aria-label={`داستان فروشگاه ${BRAND_NAME}`} className="section-animate w-full bg-orange-400">
+    <section aria-label={`داستان فروشگاه ${BRAND_NAME}`} className="w-full bg-orange-400">
       <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 md:py-6 lg:py-7">
         <h2 className="text-center text-xl font-black leading-snug text-background sm:text-[clamp(1.375rem,1.5vw+0.85rem,1.875rem)]">
           {text}
@@ -25,7 +25,7 @@ function BandSection({ text }: { text: string }) {
 
 function BestSellersSection({ products }: { products: LandingData["bestSellers"] }) {
   return (
-    <section aria-label="محصولات پرفروش اخیر" className="section-animate mx-auto max-w-7xl space-y-6">
+    <section aria-label="محصولات پرفروش اخیر" className="mx-auto max-w-7xl space-y-6">
       <div className="px-4 sm:px-6">
         <SectionHeading actionHref="/shop/results?sort=best-selling" actionLabel="همه پرفروش‌ها" title="محصولات پرفروش اخیر" />
       </div>
@@ -38,7 +38,7 @@ function ArticlesSection({ articles }: { articles: LandingData["latestArticles"]
   const title = `مجله و مقالات ${BRAND_NAME}`;
 
   return (
-    <section aria-label={title} className="section-animate mx-auto max-w-7xl space-y-6 px-4 sm:px-6">
+    <section aria-label={title} className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6">
       <SectionHeading actionHref="/blogs" actionLabel="همه مقالات" title={title} />
       <ArticlesCarousel articles={articles} label={`کروسل ${title}`} />
     </section>
