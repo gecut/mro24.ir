@@ -16,6 +16,15 @@ export type LatePartProps<Props> = {
 };
 
 /**
+ * Fetches the code of a part ahead of its opening, for an opener that a finger is down on. `load` is the one of the
+ * `LatePart`: the import is shared, so a second call fetches nothing. A failure is swallowed here and not logged,
+ * because `LatePart` asks again when the part opens, and reports it then.
+ */
+export function preloadPart(load: () => Promise<unknown>): void {
+  load().catch(() => {});
+}
+
+/**
  * A part that is closed when the page opens: a drawer, a dialog, a lightbox. Its code comes after the page or with the first
  * opening. `next/dynamic` is no choice here: when its code does not arrive, it replaces the whole page by the error page,
  * also for a visitor who opened nothing, and it never tries again.

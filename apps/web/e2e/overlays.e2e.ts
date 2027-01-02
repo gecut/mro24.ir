@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
+import { rigSecrets } from "../scripts/rig/config.mjs";
 import { warmedUp } from "../scripts/rig/stack.mjs";
 import { phone } from "./_storefront";
 
@@ -109,11 +110,36 @@ const opacities = (frames: Frame[]) => new Set(present(frames).map((frame) => fr
 function expectGradual(opening: Frame[], closing: Frame[]) {
   const frames = present([...opening, ...closing]);
 
-  expect(new Set(frames.map((frame) => frame.filter)).size, "the blur never switches").toBe(1);
+  expect([...new Set(frames.map((frame) => frame.filter))], "the blur never switches").toEqual(["blur(8px)"]);
   expect(opacities(opening).size, "the dim comes gradually").toBeGreaterThan(4);
   expect(opening.at(-1)?.opacity).toBe("1");
   expect(opacities(closing).size, "the dim goes gradually").toBeGreaterThan(4);
   expect(closing.at(-1)?.opacity ?? "0").toBe("0");
+}
+
+/** Puts a finger down on the control, asks meanwhile, and lifts it: a tap in two halves. */
+async function hold(page: Page, control: Locator, meanwhile: () => Promise<void>) {
+  await control.scrollIntoViewIfNeeded();
+  const box = await control.boundingBox();
+
+  if (!box) throw new Error("the control is not on the screen");
+  const finger = await page.context().newCDPSession(page);
+
+  await finger.send("Input.dispatchTouchEvent", { touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }], type: "touchStart" });
+  await meanwhile();
+  await finger.send("Input.dispatchTouchEvent", { touchPoints: [], type: "touchEnd" });
+}
+
+/** Signs in as a member of the sample shop and stays on `address`. */
+async function signIn(page: Page, phone: string, address: string) {
+  await page.goto(`/auth?return=${encodeURIComponent(address)}`);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("textbox", { name: "شماره موبایل" }).last().fill(phone);
+  await page.getByRole("button", { name: "ورود با رمز عبور" }).click();
+  await page.getByRole("textbox", { name: "رمز عبور" }).fill(rigSecrets().seedPassword as string);
+  await page.getByRole("button", { exact: true, name: "ورود" }).click();
+  await page.waitForURL(`**${address}`);
+  await page.waitForLoadState("networkidle");
 }
 
 const hasFinger = (page: Page) => page.evaluate(() => window.matchMedia("(hover: none) and (pointer: coarse)").matches);
@@ -134,8 +160,50 @@ test.describe("on a phone", () => {
       const closing = await close(page, "sheet", sheet.close);
 
       expectGradual(opening, closing);
+      expect(Number(present(closing).at(-1)?.opacity), "the dim is gone when the sheet leaves").toBeLessThan(0.05);
     });
   }
+
+  // The filter sheet is not here: its code comes with the page.
+  for (const name of ["product", "menu", "sign-in"] as const) {
+    test(`a finger that is still down already fetches the code of a sheet: ${name}`, async ({ page }) => {
+      const sheet = sheets[name];
+      const before = "before" in sheet ? sheet.before : undefined;
+      const asked: string[] = [];
+
+      // The browser never gets its quiet moment, so no part comes ahead of a press.
+      await page.addInitScript(() => {
+        window.requestIdleCallback = () => 0;
+      });
+      await arrive(page, sheet.from, before ?? sheet.open);
+      if (before) await open(page, "sheet", visible(page, before));
+      await page.waitForLoadState("networkidle");
+      page.on("request", (request) => {
+        if (request.resourceType() === "script") asked.push(request.url());
+      });
+
+      await hold(page, visible(page, sheet.open), async () => {
+        await expect.poll(() => asked.length, { timeout: 2_000 }).toBeGreaterThan(0);
+        await page.waitForTimeout(1_000);
+        // From here no script arrives: the sheet opens with what came while the finger was down.
+        await page.route("**/*.js", (route) => route.abort());
+      });
+
+      await expect(page.getByRole("button", { exact: true, name: sheet.close })).toBeVisible();
+    });
+  }
+
+  test("the sheet of a return gives the focus back to its button", async ({ page }) => {
+    await signIn(page, "09130000010", "/profile?tab=orders");
+    const opener = page.getByRole("button", { name: "درخواست مرجوعی" }).first();
+
+    await opener.tap();
+    await stands(page, "sheet");
+    await page.getByRole("button", { exact: true, name: "بستن فرم مرجوعی" }).tap();
+    await expect(page.locator(panels.sheet)).toHaveCount(0);
+
+    await expect(opener).toBeFocused();
+  });
 
   test("a sheet that is closed while it opens goes back from where it is", async ({ page }) => {
     await arrive(page, sheets.menu.from, sheets.menu.open);
@@ -153,6 +221,7 @@ test.describe("on a phone", () => {
 
     expect(from, "the sheet closed").toBeGreaterThan(0);
     expect(reached, "it was closed while it opened").toBeLessThan(1);
+    expect(back.length, "frames of the way back").toBeGreaterThan(1);
     back.forEach((opacity, index) => expect(opacity, `frame ${index} of the way back`).toBeLessThanOrEqual(back[index - 1] ?? reached));
     expect(frames.at(-1)?.opacity ?? "0").toBe("0");
   });

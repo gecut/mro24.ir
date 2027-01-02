@@ -13,7 +13,7 @@ import { useDeliveryAddress } from "@/modules/account/features";
 import { useCart } from "@/modules/carts/features";
 import { LiveSearchBar } from "@/modules/search/client";
 import { BRAND_NAME, brandAssets, formatNumber } from "@/shared/lib";
-import { LatePart, PathnameBoundary, showToast, useOverlay } from "@/shared/ui";
+import { LatePart, PathnameBoundary, preloadPart, showToast, useOverlay } from "@/shared/ui";
 
 import { AccountLink } from "./_account-link.comp.client";
 import { useCartBump } from "./_cart-bump.hook.client";
@@ -149,6 +149,7 @@ function HeaderFrame({ mapKey, pathname }: { mapKey: null | string; pathname: nu
             aria-label="باز کردن منو"
             className="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-default/40 text-foreground transition-colors hover:bg-surface-secondary md:hidden"
             onPress={() => openOverlay("mobile-menu")}
+            onPressStart={() => preloadPart(loadMenuDrawer)}
             type="button"
           >
             <HamburgerMenu size={22} />

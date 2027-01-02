@@ -12,12 +12,15 @@ export function useSiteChromeAccountLink(reason?: string) {
   const router = useRouter();
   const openAccountGate = useAccountGate();
 
+  /** Whether a press opens the sign-in modal. */
+  const needsSignIn = () => !visitorHint(document.cookie).session;
+
   function follow() {
     // The server checks the session of the page anyway, so the press never waits for the API.
-    if (visitorHint(document.cookie).session) router.push("/profile");
+    if (!needsSignIn()) router.push("/profile");
     else if (reason === undefined) openAccountGate();
     else openAccountGate({ goTo: "/profile", reason });
   }
 
-  return { follow };
+  return { follow, needsSignIn };
 }

@@ -132,8 +132,9 @@ export function OrderCard({ isLinked, isOpen, onChanged, onOpenChange, order }: 
             ثبت حساب بازگشت وجه
           </Button>
         ) : null}
+        {/* `isPending` and not `isDisabled`: a disabled button drops the focus, and the closing sheet gives it back here. */}
         {can.requestReturn ? (
-          <Button className={`${buttonClass} bg-background text-foreground`} fullWidth isDisabled={returns.isOpening} onPress={() => void openReturn()} size="sm" variant="tertiary">
+          <Button className={`${buttonClass} bg-background text-foreground data-pending:opacity-(--disabled-opacity)`} fullWidth isPending={returns.isOpening} onPress={() => void openReturn()} size="sm" variant="tertiary">
             درخواست مرجوعی
           </Button>
         ) : null}

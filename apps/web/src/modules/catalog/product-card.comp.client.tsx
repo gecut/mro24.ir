@@ -13,6 +13,7 @@ import { ProductHeart } from "./_product-heart.comp.client";
 import { quickViewOverlay } from "./_quick-view-overlay.util";
 import { bellLabels, StockBell } from "./_stock-bell.comp.client";
 import { useCardPrice } from "./card-price.feature.client";
+import { preloadQuickView } from "./deferred-quick-view.comp.client";
 import { useVariantBuying } from "./variant-buying.feature.client";
 
 export type ProductCardProps = {
@@ -43,6 +44,7 @@ export function ProductCard({
             aria-label={`مشاهده جزئیات ${product.title}`}
             className="relative block h-full w-full cursor-pointer p-0 focus-visible:outline-none"
             onClick={openSheet}
+            onPointerDown={preloadQuickView}
             type="button"
           >
             <CdnImage
@@ -71,6 +73,7 @@ export function ProductCard({
                   event.preventDefault();
                   openSheet();
                 }}
+                onPointerDown={preloadQuickView}
                 prefetch={false}
               >
                 {product.title}
@@ -109,6 +112,7 @@ export function ProductCard({
             className="h-11! min-h-11! min-w-0 flex-1 whitespace-nowrap rounded-[10px]! bg-primary px-2 text-[10px] font-bold text-primary-foreground hover:bg-primary/90 @[200px]:rounded-[14px]! @[200px]:text-xs sm:h-9! sm:min-h-9! sm:px-3"
             fullWidth
             onPress={product.soleVariant ? () => void add() : openSheet}
+            onPressStart={product.soleVariant ? undefined : preloadQuickView}
             variant="primary"
           >
             افزودن به سبد خرید

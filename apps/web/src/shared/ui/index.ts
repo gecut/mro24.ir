@@ -7,7 +7,7 @@ export { CdnImage } from "./cdn-image.comp.client";
 export { CmsRichText } from "./cms-rich-text.comp";
 export { FreshVisit } from "./fresh-visit.comp.client";
 export { IntentLink } from "./intent-link.comp.client";
-export { LatePart } from "./late-part.comp.client";
+export { LatePart, preloadPart } from "./late-part.comp.client";
 export { Money } from "./money.comp";
 export { useOpening } from "./opening.hook.client";
 export type { OverlayId } from "./overlay.provider.client";

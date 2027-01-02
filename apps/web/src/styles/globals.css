@@ -384,6 +384,8 @@
 :root {
   --overlay-in: 300ms;
   --overlay-out: 200ms;
+  /* A sheet from the side travels less and has left after 150 ms: its dim has to be gone by then. */
+  --overlay-out-side: 150ms;
 }
 
 .sheet__backdrop[data-stack-index="0"].sheet__backdrop--blur,
@@ -427,6 +429,11 @@
 [data-slot="sheet-backdrop"][data-exiting="true"] {
   opacity: 0;
   transition-duration: var(--overlay-out);
+}
+
+[data-slot="sheet-overlay"][data-closed] [data-slot="sheet-backdrop"]:is([data-position="left"], [data-position="right"]),
+[data-slot="sheet-backdrop"]:is([data-position="left"], [data-position="right"])[data-exiting="true"] {
+  transition-duration: var(--overlay-out-side);
 }
 
 .modal__backdrop.modal__backdrop--blur[data-entering="true"] {
