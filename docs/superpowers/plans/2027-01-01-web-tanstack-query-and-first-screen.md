@@ -239,7 +239,7 @@ The code knows Peyda already (`next.config.ts`, `_peyda-font.constants.ts`), but
 
   | Found | Decision |
   | --- | --- |
-  | React Aria writes `timeline-scope` on `<html>` with every sheet, and the whole page gets its style again: 20 to 64 ms, in the sign-in sheet twice | `timeline-scope: none !important` on `html` in `globals.css`, if it removes that work and two stacked sheets look the same. No patch of the package: it would have to be checked with every upgrade |
+  | React Aria writes `timeline-scope` on `<html>` with every sheet, and the whole page gets its style again: 20 to 64 ms, in the sign-in sheet twice | Left for task 21. `timeline-scope: none !important` on `html` takes the cost away (70 to 2.6 ms on `/`), but the sheet behind another one then stands small and jumps when the front one closes. No patch of the package: it would have to be checked with every upgrade |
   | A press before the code is there: product 670 to 711 ms instead of 131 to 168, menu 795 to 878 instead of 203 to 219 | `pointerdown` starts the load, as decided above |
   | The menu leaves after 150 ms, its backdrop needs 200: the last 16 % go in one frame | 150 ms out for the sheet from the side |
   | The page becomes `inert` after the travel: 76 to 168 ms | None: nothing moves then, and the keyboard needs it |
