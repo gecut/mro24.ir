@@ -4,7 +4,8 @@ import test from "node:test";
 import { keptPage, refusal, runFeature } from "@test/run-feature";
 import { useState } from "react";
 
-import type { ToastMessage } from "@/shared/lib";
+import { signedInEvent, signedOutEvent, type ToastMessage } from "@/shared/lib";
+import { apiQueries, shopQueryClient } from "@/shared/lib/client";
 
 import type { OrderDetail, OrderSummary } from "./_api.types";
 
@@ -25,6 +26,125 @@ async function run(answers: Record<string, unknown> = {}, { isOpen = false, with
   }, { answers, within });
 
   return Object.assign(page, { told });
+}
+
+/** A card whose opening and closing the test decides, and everything the list hears from it. `cached` is what the cache holds before the card comes. */
+async function runOpening(answers: Record<string, unknown>, { cached, isOpen = true, within }: { cached?: OrderDetail; isOpen?: boolean; within?: ReturnType<typeof keptPage>["Kept"] } = {}) {
+  const heard: string[] = [];
+  let setOpen: (next: boolean) => void = () => {};
+  const page = await runFeature(() => {
+    const [open, change] = useState(isOpen);
+
+    useState(() => (cached ? shopQueryClient().setQueryData(apiQueries.orders.detail.queryKey({ input: { orderId: 7 } }), cached as never) : null));
+    setOpen = change;
+
+    return useOrderCard({ isOpen: open, onChanged: ({ status }) => void heard.push(status), order: summary, tell: () => {} });
+  }, { answers, within });
+  const toggle = (next: boolean) => page.act(() => setOpen(next));
+
+  return { heard, page, toggle };
+}
+
+/** An answer that the test sends when it wants to. */
+function held() {
+  let send: (value: unknown) => void = () => {};
+  const answer = new Promise((resolve) => {
+    send = resolve;
+  });
+
+  return { answer, send: (value: unknown) => send(value) };
+}
+
+const paid = { ...detail, availableActions: [], status: "paid" };
+
+test("an order that is opened again is read again", async () => {
+  const second = held();
+  let readings = 0;
+  const { heard, page, toggle } = await runOpening({ "GET /orders/7": () => (++readings === 1 ? detail : second.answer) });
+
+  await toggle(false);
+  await toggle(true);
+
+  assert.deepEqual([page.calls.length, page.now.detail?.status], [2, "pending-payment"]);
+  await page.act(() => second.send(paid));
+
+  assert.deepEqual([page.now.detail?.status, heard], ["paid", ["pending-payment", "paid"]]);
+  await page.close();
+});
+
+test("each answer of the shop is told to the list once, also one that equals the one before", async () => {
+  const { heard, page, toggle } = await runOpening({ "GET /orders/7": detail });
+
+  await page.act(({ refresh }) => refresh());
+  await toggle(false);
+  await toggle(true);
+
+  assert.deepEqual([page.calls.length, heard.length], [3, 3]);
+  await page.close();
+});
+
+test("an invoice from the cache is shown, but not told to the list", async () => {
+  const closed = await runOpening({}, { cached: detail, isOpen: false });
+
+  assert.deepEqual([closed.page.now.detail?.status, closed.heard, closed.page.calls], ["pending-payment", [], []]);
+  await closed.page.close();
+  const answer = held();
+  const { heard, page } = await runOpening({ "GET /orders/7": () => answer.answer }, { cached: detail });
+
+  assert.deepEqual([page.now.detail?.status, heard], ["pending-payment", []]);
+  await page.act(() => answer.send(paid));
+
+  assert.deepEqual(heard, ["paid"]);
+  await page.close();
+});
+
+test("a press waits for the shop when the invoice is only known from the cache", async () => {
+  const { page } = await runOpening({ "GET /orders/7": paid }, { cached: detail, isOpen: false });
+  let ensured: null | OrderDetail | undefined;
+
+  await page.act(async ({ ensureDetail }) => {
+    ensured = await ensureDetail();
+  });
+
+  assert.deepEqual([ensured?.status, page.calls.length], ["paid", 1]);
+  await page.act(async ({ ensureDetail }) => {
+    ensured = await ensureDetail();
+  });
+  assert.equal(page.calls.length, 1);
+  await page.close();
+});
+
+test("a reading that started before a change is not told after it", async () => {
+  const first = held();
+  let readings = 0;
+  const { heard, page } = await runOpening({ "GET /orders/7": () => (++readings === 1 ? first.answer : paid) });
+
+  await page.act(({ refresh }) => refresh());
+  await page.act(() => first.send(detail));
+
+  assert.deepEqual([page.now.detail?.status, heard], ["paid", ["paid"]]);
+  await page.close();
+});
+
+for (const kept of [false, true]) {
+  test(`an order of the person before does not stay in ${kept ? "a card on a page that was left" : "an open card"}`, async () => {
+    const { hide, Kept, show } = keptPage();
+    const late = held();
+    let readings = 0;
+    const { heard, page } = await runOpening({ "GET /orders/7": () => (++readings === 1 ? detail : readings === 2 ? late.answer : refusal(404, "NOT_FOUND", "پیدا نشد.")) }, { within: Kept });
+
+    await page.act(({ refresh }) => {
+      void refresh();
+    });
+    if (kept) await page.act(() => hide());
+    await page.act(() => void window.dispatchEvent(new Event(signedOutEvent)));
+    await page.act(() => void window.dispatchEvent(new Event(signedInEvent)));
+    await page.act(() => late.send(paid));
+    if (kept) await page.act(() => show());
+
+    assert.deepEqual([page.now.detail, heard], [null, ["pending-payment"]]);
+    await page.close();
+  });
 }
 
 const paths = (page: { calls: Array<{ method: string; path: string }> }) => page.calls.map(({ method, path }) => `${method} ${path}`);
