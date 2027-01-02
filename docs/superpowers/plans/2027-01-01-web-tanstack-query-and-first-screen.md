@@ -453,14 +453,26 @@ try {
 
 `/profile` reads the addresses on the server and passes them as `initial`. Nothing is hydrated on a stored public page: its HTML and its tags do that job.
 
-- [ ] **Step 1: Build it.** Below `requireSession` and inside `FreshVisit`: a new `QueryClient`, `setQueryData` with the addresses, `<HydrationBoundary state={dehydrate(client)}>`. `dehydrate()` is allowed here because the page is drawn for each request. The dashboard reads with a plain `useQuery`, so the addresses stand in its HTML; the header stays on `useVisitorQuery`. Remove `initial`.
-- [ ] **Step 2: Measure** these five and report yes or no with the number:
+- [x] **Step 1: Build it.** Below `requireSession` and inside `FreshVisit`: a new `QueryClient`, `setQueryData` with the addresses, `<HydrationBoundary state={dehydrate(client)}>`. `dehydrate()` is allowed here because the page is drawn for each request. The dashboard reads with a plain `useQuery`, so the addresses stand in its HTML; the header stays on `useVisitorQuery`. Remove `initial`.
+- [x] **Step 2: Measure** these five and report yes or no with the number:
   1. the addresses are in the HTML of `/profile`
   2. opening `/profile` makes no call for addresses
   3. a change in the header shows in the dashboard
   4. after a sign-out and the sign-in of another member nothing of the first one shows (`e2e tabs`)
   5. no public page got heavier (`e2e weight`)
-- [ ] **Step 3: Controller decides.** Five times yes: commit `feat(web): hydrate the addresses of the dashboard`. Otherwise take it back and keep `initial`. Write the decision and the numbers below this step.
+- [x] **Step 3: Controller decides.** Five times yes: commit `feat(web): hydrate the addresses of the dashboard`. Otherwise take it back and keep `initial`. Write the decision and the numbers below this step.
+
+**Controller's decision (task 14): no go, `initial` stays.** Measured on `/profile`:
+
+| Question | Answer |
+|---|---|
+| 1. Addresses in the HTML | yes, before and after |
+| 2. No call for addresses | **no**: one `GET` on each of three loads, before and after. The header makes it |
+| 3. A change in the header shows in the dashboard | yes |
+| 4. Nothing of the first member after the sign-in of another | yes (`tabs` 12/12) |
+| 5. No public page heavier | yes (`weight` 9/9) |
+
+The code was 7 lines shorter and not easier to understand. Hydration also has faults that `initial` does not have, shown in a test: a kept dashboard writes the list of the person before back into the cache after a sign-out, a part that hydrates late beside the header's query throws a hydration error, and a server clock that differs from the browser's makes an old list win or a new one lose.
 
 ---
 
