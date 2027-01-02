@@ -26,6 +26,11 @@ const summaryOf = ({ availableActions, createdAt, finalAmount, id, isPickup, num
 
 const detailKey = (orderId: OrderSummary["id"]) => apiQueries.orders.detail.queryKey({ input: { orderId } });
 
+const detailQuery = (orderId: OrderSummary["id"]) => shopQueryClient().getQueryCache().find({ exact: true, queryKey: detailKey(orderId) });
+
+/** How often a press joins the newer reading of the order before it gives up. */
+const readingRounds = 3;
+
 /** The newest call for each order. Beside the client and not in the card: a card that comes back joins the reading of the one before. */
 const newestCalls = new WeakMap<QueryClient, Map<OrderSummary["id"], symbol>>();
 
@@ -48,9 +53,13 @@ export function useOrderCard({ isOpen, onChanged, order, tell }: OrderCardOption
   const [isPayment, setPayment] = useState(false);
   // One key for every try, so a payment that is still open is found again and not made twice.
   const payment = useRef<{ paymentKey: string } | null>(null);
-  /** When the answer that the cache held for this card came. The card shows it, but no press relies on it. */
-  const [cachedAt] = useState(() => shopQueryClient().getQueryState(detailKey(orderId))?.dataUpdatedAt ?? 0);
-  const { data, dataUpdatedAt, error, refetch } = useQuery({
+  /** What the cache held when this card came. The card shows it, but no press relies on it. */
+  const [cached] = useState(() => {
+    const query = detailQuery(orderId);
+
+    return { answers: query?.state.dataUpdateCount ?? 0, query };
+  });
+  const { data, error, refetch } = useQuery({
     enabled: isOpen,
     // A page that Next keeps has no observer while it is hidden. A collected invoice would unmount the open return or
     // refund form, with what was typed into it. A sign-in or a sign-out still removes it.
@@ -69,8 +78,17 @@ export function useOrderCard({ isOpen, onChanged, order, tell }: OrderCardOption
     queryKey: detailKey(orderId),
     staleTime: 0,
   });
+  /**
+   * Whether the data of the cache is an answer that came after the card did. Answers are counted and not timed, because the
+   * clock of a device can stand or go back. A query that was removed and made anew counts from nought.
+   */
+  const isAnswered = useCallback(() => {
+    const query = detailQuery(orderId);
+
+    return query !== undefined && (query !== cached.query || query.state.dataUpdateCount !== cached.answers);
+  }, [cached, orderId]);
   /** A reading failed and the card has nothing but the cache: it says why, as it does without one. */
-  const detail = error && dataUpdatedAt <= cachedAt ? null : (data ?? null);
+  const detail = error && !isAnswered() ? null : (data ?? null);
 
   /**
    * The order from the shop, never from the cache. It joins a reading on its way, and when a newer one cancels it, it joins
@@ -79,14 +97,18 @@ export function useOrderCard({ isOpen, onChanged, order, tell }: OrderCardOption
   const read = useCallback(async (): Promise<{ detail?: OrderDetail; error?: unknown }> => {
     const isSamePerson = rememberPerson();
 
-    for (;;) {
+    for (let round = 0; round < readingRounds; round += 1) {
+      // A cancelled reading puts the failure of an earlier one back, which is not the answer to this press.
+      const failures = detailQuery(orderId)?.state.errorUpdateCount ?? 0;
       const result = await refetch({ cancelRefetch: false });
 
       if (!isSamePerson()) return {};
-      if (result.isError && !result.isFetching) return { error: result.error };
-      if (result.data && result.dataUpdatedAt > cachedAt) return { detail: result.data };
+      if (result.isError && !result.isFetching && result.errorUpdateCount !== failures) return { error: result.error };
+      if (result.data && isAnswered()) return { detail: result.data };
     }
-  }, [cachedAt, refetch]);
+
+    return { error: new Error("Each reading of the order was cancelled.") };
+  }, [isAnswered, orderId, refetch]);
 
   /** After a payment, a cancellation or a return: a reading on its way is older than that. */
   const readAgain = useCallback(async () => {
@@ -169,7 +191,7 @@ export function useOrderCard({ isOpen, onChanged, order, tell }: OrderCardOption
      * could not be read, and the next press tries again; or somebody signed in or out meanwhile.
      */
     ensureDetail: async () => {
-      if (detail && dataUpdatedAt > cachedAt) return detail;
+      if (detail && isAnswered()) return detail;
       const reading = await read();
 
       if (reading.error) tell({ description: readableApiError(reading.error), title: "سفارش خوانده نشد", tone: "danger" });

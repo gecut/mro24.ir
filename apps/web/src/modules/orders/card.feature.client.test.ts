@@ -227,6 +227,75 @@ test("only a payment on its way counts as paying", async () => {
   await paying.close();
 });
 
+for (const [clock, later] of [["goes back", -60_000], ["stands", 0]] as const) {
+  test(`a press gets the invoice also on a device whose clock ${clock}`, async () => {
+    const now = Date.now;
+    const start = now();
+
+    try {
+      Date.now = () => start;
+      let readings = 0;
+      // Without an end of its own a press that never takes an answer would ask for ever, and the test would hang.
+      const { page } = await runOpening({ "GET /orders/7": () => (++readings > 5 ? refusal(404, "NOT_FOUND", "پیدا نشد.") : paid) }, { cached: detail, isOpen: false });
+      let ensured: null | OrderDetail | undefined;
+
+      Date.now = () => start + later;
+      await page.act(async ({ ensureDetail }) => {
+        ensured = await ensureDetail();
+      });
+
+      assert.deepEqual([ensured?.status, page.calls.length], ["paid", 1]);
+      await page.close();
+    } finally {
+      Date.now = now;
+    }
+  });
+}
+
+test("a press gets the answer of a query that was removed and made anew", async () => {
+  const { page } = await runOpening({ "GET /orders/7": paid }, { cached: detail, isOpen: false });
+  let ensured: null | OrderDetail | undefined;
+
+  await page.act(() => shopQueryClient().removeQueries({ queryKey: apiQueries.orders.detail.queryKey({ input: { orderId: 7 } }) }));
+  await page.act(async ({ ensureDetail }) => {
+    ensured = await ensureDetail();
+  });
+
+  assert.deepEqual([ensured?.status, page.calls.length], ["paid", 1]);
+  await page.close();
+});
+
+test("a press gives up after its reading was cancelled three times, and says so", async () => {
+  const page = await run({ "GET /orders/7": () => held().answer });
+  let ensured: null | OrderDetail | undefined;
+
+  await page.act(({ ensureDetail }) => void ensureDetail().then((next) => {
+    ensured = next;
+  }));
+  for (let time = 0; time < 3; time += 1) await page.act(() => shopQueryClient().cancelQueries({ queryKey: apiQueries.orders.detail.queryKey({ input: { orderId: 7 } }) }));
+
+  assert.deepEqual([ensured, page.told.map(({ title }) => title), page.calls.length], [null, ["سفارش خوانده نشد"], 3]);
+  await page.close();
+});
+
+test("a press does not get the failure of before when a newer reading cancels its own", async () => {
+  const [mine, newer] = [held(), held()];
+  const answers = [refusal(404, "NOT_FOUND", "پیدا نشد."), mine.answer, newer.answer];
+  const page = await run({ "GET /orders/7": () => answers.shift() }, { isOpen: true });
+  let ensured: null | OrderDetail | undefined;
+
+  assert.equal(page.now.error, "پیدا نشد.");
+  await page.act(({ ensureDetail }) => void ensureDetail().then((next) => {
+    ensured = next;
+  }));
+  await page.act(({ refresh }) => void refresh());
+  assert.deepEqual([ensured, page.told], [undefined, []]);
+  await page.act(() => newer.send(detail));
+
+  assert.deepEqual([(ensured as null | OrderDetail | undefined)?.id, page.told], [7, []]);
+  await page.close();
+});
+
 test("a reading that failed beside an invoice from the cache shows why, with no invoice", async () => {
   let isDown = true;
   const { page } = await runOpening({ "GET /orders/7": () => (isDown ? refusal(404, "NOT_FOUND", "پیدا نشد.") : paid) }, { cached: detail });

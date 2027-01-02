@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { toast } from "@heroui/react";
 import { runLook } from "@test/run-look";
+
+import { signedOutEvent } from "@/shared/lib";
 
 import type { OrderSummary } from "./_api.types";
 
@@ -69,4 +72,26 @@ test("a filter without orders says so", async () => {
 
   assert.ok(page.text().includes("سفارشی با این وضعیت ندارید."));
   await page.close();
+});
+
+test("a person who changes during a press leaves no sheet, no message and a free button", async () => {
+  const shown: unknown[] = [];
+  const { danger } = toast;
+  // Without the region of the layout a message is only seen where it is queued.
+  toast.danger = (title) => String(shown.push(title));
+
+  try {
+    const page = await runLook(<Page orders={[{ ...order, availableActions: ["request-return"] }]} />, { answers: { "GET /orders/7": () => new Promise(() => {}) } });
+
+    await page.press("درخواست مرجوعی");
+    assert.equal(page.button("درخواست مرجوعی").dataset.pending, "true");
+    await page.act(() => void window.dispatchEvent(new Event(signedOutEvent)));
+
+    assert.equal(page.button("درخواست مرجوعی").dataset.pending, undefined);
+    assert.equal(document.querySelector('[role="dialog"]'), null);
+    assert.deepEqual(shown, []);
+    await page.close();
+  } finally {
+    toast.danger = danger;
+  }
 });

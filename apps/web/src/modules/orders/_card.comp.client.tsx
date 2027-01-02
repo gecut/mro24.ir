@@ -58,8 +58,9 @@ function InvoiceSkeleton() {
 export function OrderCard({ isLinked, isOpen, onChanged, onOpenChange, order }: OrderCardProps) {
   const card = useRef<HTMLDivElement>(null);
   const detailsButton = useRef<HTMLButtonElement>(null);
-  /** The sheet whose button waits for the order. */
-  const [waiting, setWaiting] = useState<null | Sheet>(null);
+  // Each button keeps its own wait: a press on the other one does not take it away.
+  const [isReturnWaiting, setReturnWaiting] = useState(false);
+  const [isRefundWaiting, setRefundWaiting] = useState(false);
   const [isCancelled, setCancelled] = useState(false);
   const [sheet, setSheet] = useState<null | Sheet>(null);
   const { can, cancel, detail, ensureDetail, error, isPaying, isPending, pay, refresh } = useOrderCard({ isOpen, onChanged, order, tell: showToast });
@@ -99,16 +100,16 @@ export function OrderCard({ isLinked, isOpen, onChanged, onOpenChange, order }: 
   }
 
   async function openReturn() {
-    setWaiting("return");
+    setReturnWaiting(true);
     // The form needs the requests of before, to know an answer that got lost on the way.
     if ((await ensureDetail()) && (await returns.open()) === "form") setSheet("return");
-    setWaiting(null);
+    setReturnWaiting(false);
   }
 
   async function openRefundDestination() {
-    setWaiting("refund-destination");
+    setRefundWaiting(true);
     if (await ensureDetail()) setSheet("refund-destination");
-    setWaiting(null);
+    setRefundWaiting(false);
   }
 
   return (
@@ -124,8 +125,8 @@ export function OrderCard({ isLinked, isOpen, onChanged, onOpenChange, order }: 
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-          {/* Its place is kept, so the amount does not move when the line comes. */}
-          {detail ? <span>روش ارسال: {detail.shippingMethod.title}</span> : error ? <span /> : <Skeleton className="h-4 w-24 rounded" />}
+          {/* While the order is read the line keeps its place, so the amount does not move when it comes. A closed card reads nothing. */}
+          {detail ? <span>روش ارسال: {detail.shippingMethod.title}</span> : isOpen && !error ? <Skeleton className="h-4 w-24 rounded" /> : null}
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-foreground">
             مبلغ کل: <Price amount={order.finalAmount} />
           </span>
@@ -186,13 +187,13 @@ export function OrderCard({ isLinked, isOpen, onChanged, onOpenChange, order }: 
           </Button>
         ) : null}
         {can.submitRefundDestination ? (
-          <Button className={buttonClass} fullWidth isPending={waiting === "refund-destination"} onPress={() => void openRefundDestination()} size="sm" variant="primary">
+          <Button className={buttonClass} fullWidth isPending={isRefundWaiting} onPress={() => void openRefundDestination()} size="sm" variant="primary">
             ثبت حساب بازگشت وجه
           </Button>
         ) : null}
         {/* `isPending` and not `isDisabled`: a disabled button drops the focus, and the closing sheet gives it back here. */}
         {can.requestReturn ? (
-          <Button className={`${buttonClass} bg-background text-foreground data-pending:opacity-(--disabled-opacity)`} fullWidth isPending={waiting === "return" || returns.isOpening} onPress={() => void openReturn()} size="sm" variant="tertiary">
+          <Button className={`${buttonClass} bg-background text-foreground data-pending:opacity-(--disabled-opacity)`} fullWidth isPending={isReturnWaiting || returns.isOpening} onPress={() => void openReturn()} size="sm" variant="tertiary">
             درخواست مرجوعی
           </Button>
         ) : null}

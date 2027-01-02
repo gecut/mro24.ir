@@ -328,6 +328,12 @@ test.describe("on a phone", () => {
     const invoice = page.getByRole("status").filter({ hasText: "در حال دریافت فاکتور..." }).first();
 
     await expect(invoice).toBeVisible();
+    // A closed card reads nothing, so nothing of it may look as if it were on its way.
+    const closed = page.locator("div.rounded-3xl").filter({ has: page.getByRole("button", { name: "جزئیات سفارش" }) });
+
+    await expect(closed).not.toHaveCount(0);
+    // The folded invoice is out of sight and hidden from readers; everything else of the card can be seen.
+    await expect(closed.locator('.skeleton:not([aria-hidden="true"] *)')).toHaveCount(0);
     await expect.poll(async () => (await invoice.boundingBox())?.height ?? 0, { message: "the place of the invoice" }).toBeGreaterThanOrEqual(300);
     answer();
     const cancel = page.getByRole("button", { exact: true, name: "لغو سفارش" }).first();
