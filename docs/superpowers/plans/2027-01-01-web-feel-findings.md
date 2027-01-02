@@ -23,7 +23,7 @@ The list of task 21 of [the plan](2027-01-01-web-tanstack-query-and-first-screen
 | 22.15 Magazine filter, contact form, footer links | open |
 | 22.16 Wishlist and addresses | open |
 | 22.17 Focus rings and small targets | open |
-| 22.18 The long tasks of the listing | open |
+| 22.18 The long tasks of the listing | done: 5e66a96. Member on /shop, 20 loads, 4x: median 182 -> 126 ms, worst 408 -> 194, over 200 ms 9 -> 0. «فیلترها» stays at about 165 ms at 4x: splitting its context gains 10 to 20 ms for four files, and the button answers at once |
 | 22.19 What the reviews left | open |
 
 ## Known before the walks
