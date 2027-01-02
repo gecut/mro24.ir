@@ -7,6 +7,7 @@ import {
   onOtherTab,
   onPageShown,
   readableApiError,
+  rememberPerson,
   tellOtherTabs,
   useSessionChange,
   visitorHint,
@@ -50,9 +51,11 @@ function createServerCart({ apply, serverCartRef, stateRef }: CartServerSyncInpu
 
   async function change(call: () => Promise<CartData>): Promise<CartData> {
     loader.changing();
+    const isSamePerson = rememberPerson();
     const cart = await call();
 
-    serverCartRef.current = cart;
+    // After a sign-out this is the cart of the person before; after a sign-in, the guest copy.
+    if (isSamePerson()) serverCartRef.current = cart;
     tellOtherTabs("cart");
 
     return cart;
