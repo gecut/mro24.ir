@@ -9,7 +9,7 @@ The list of task 21 of [the plan](2027-01-01-web-tanstack-query-and-first-screen
 | 22.1 Cart after a sign-out | done: 856c003, 9a68e77, a8645c0, 001f460. Found on the way: a waiting change was sent after the sign-out. New text: «از حساب خود خارج شده‌اید. دوباره تلاش کنید.» |
 | 22.2 The listing answers a press | done: a57b081, dc5112a, c561467. Sign of waiting after 178 ms, page 2 starts 12 px below the bar. The page goes up only after a turned page or when nothing of the new results is in view |
 | 22.3 What moves, and what answers a finger | done: 63703a6, 94bd1f8, 1bc4241, 4a25b54, de541cb |
-| 22.4 The message and long words | open |
+| 22.4 The message and long words | done: 5134cd6, 68b8f90, 8926c38. In the menu from the side the messages stay below the bar: its close button is at the very top |
 | 22.5 Skeletons on the way to a purchase | open |
 | 22.6 Skeletons of the other pages | open |
 | 22.7 Shelf and product sheet keep their room | open |
