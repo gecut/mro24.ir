@@ -8,10 +8,12 @@ import { signedOutEvent } from "./signed-out.util";
 
 /** By window, because code outside React needs the client too, and each test opens a window of its own. */
 const clients = new WeakMap<Window, QueryClient>();
+// No timer on the server: it would keep the client of a finished render in memory.
+const gcTime = () => (typeof window === "undefined" ? Infinity : 5 * 60_000);
 const create = () => new QueryClient({ defaultOptions: {
   // `always`: a press without a line fails at once and is never sent later.
   mutations: { networkMode: "always", retry: false },
-  queries: { gcTime: 5 * 60_000, networkMode: "always", refetchOnReconnect: false, refetchOnWindowFocus: false, retry: false },
+  queries: { gcTime: gcTime(), networkMode: "always", refetchOnReconnect: false, refetchOnWindowFocus: false, retry: false },
 } });
 
 /** The client of this browser window. The server gets a new one each time, so it keeps nothing of a visitor. */
@@ -25,7 +27,8 @@ export function shopQueryClient(): QueryClient {
   const personal = { predicate: ({ queryKey }: { queryKey: QueryKey }) => !isPublicQueryKey(queryKey) };
   const drop = () => {
     void client.cancelQueries(personal);
-    client.removeQueries({ ...personal, type: "inactive" });
+    // A query that a mounted part turned off counts as inactive, and that part would keep showing what it had.
+    client.removeQueries({ predicate: (query) => !isPublicQueryKey(query.queryKey) && query.getObserversCount() === 0 });
   };
 
   clients.set(window, client);

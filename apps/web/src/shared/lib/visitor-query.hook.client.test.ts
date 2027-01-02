@@ -3,12 +3,13 @@ import test from "node:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { refusal, runFeature } from "@test/run-feature";
-import { act, createElement } from "react";
+import { act, createElement, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 
 import { apiQueries } from "./api-queries.adapter.client";
 import { shopQueryClient } from "./query-client.service.client";
+import { announceSignedIn } from "./signed-in.util";
 import { signedOutEvent } from "./signed-out.util";
 import { useVisitorQuery } from "./visitor-query.hook.client";
 
@@ -109,6 +110,54 @@ test("a stale cookie costs one call that answers 401, not one after another", as
   assert.equal(page.calls.length, 1);
   assert.equal(page.now.isError, false);
   assert.equal(page.now.data, undefined);
+  await page.close();
+});
+
+/** A member whose query has its answer and was then turned off by its caller, while it stays mounted. */
+async function openTurnedOff() {
+  const page = await runFeature(() => {
+    const [enabled, setEnabled] = useState(true);
+
+    return { ...useVisitorQuery({ enabled, queryFn: async () => [31], queryKey: key }), setEnabled };
+  }, { cookie: member });
+
+  await page.act(() => undefined);
+  await page.act(({ setEnabled }) => setEnabled(false));
+  assert.deepEqual(page.now.data, [31]);
+
+  return page;
+}
+
+test("a query that its caller turned off shows nothing of the person before after a sign-in", async () => {
+  const page = await openTurnedOff();
+
+  await page.act(() => announceSignedIn());
+
+  assert.equal(page.now.data, undefined);
+  await page.close();
+});
+
+test("a query that its caller turned off shows nothing after a sign-out with a stale cookie", async () => {
+  const page = await openTurnedOff();
+
+  await page.act(() => window.dispatchEvent(new Event(signedOutEvent)));
+
+  assert.equal(page.now.data, undefined);
+  await page.close();
+});
+
+test("a guest who signs in is asked, once", async () => {
+  let asked = 0;
+  const page = await runFeature(() => useVisitorQuery({ queryFn: async () => (asked += 1, [31]), queryKey: key }));
+
+  await page.act(() => undefined);
+  assert.equal(asked, 0);
+  document.cookie = member;
+  await page.act(() => announceSignedIn());
+  await page.act(() => undefined);
+
+  assert.deepEqual(page.now.data, [31]);
+  assert.equal(asked, 1);
   await page.close();
 });
 

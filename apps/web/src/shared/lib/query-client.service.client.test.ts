@@ -25,6 +25,14 @@ test("each browser window has a client of its own, and the server keeps none", a
   await first.close();
 });
 
+test("a render on the server starts no timer that keeps its client in memory", () => {
+  const client = shopQueryClient();
+
+  assert.equal(typeof window, "undefined");
+  assert.equal(client.getQueryCache().build(client, { queryKey: ["x"] }).gcTime, Infinity);
+  client.clear();
+});
+
 test("a sign-out drops what belongs to a person, also an answer on its way, and keeps the catalog", async () => {
   let answer: (value: unknown) => void = () => undefined;
   const listing = apiQueries.catalog.listing.queryKey({ input: { page: 1 } });

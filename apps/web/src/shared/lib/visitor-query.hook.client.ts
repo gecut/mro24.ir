@@ -22,6 +22,7 @@ const isGuest = () => !visitorHint(document.cookie).session;
 /**
  * A query about the visitor. `data` is undefined and nothing is asked before hydration and for a known guest. The server
  * and a part that hydrates late say "guest", so they draw what the server drew, and then the data.
+ * `refetch` asks even for a guest: offer it only with `isError`.
  */
 export function useVisitorQuery<TData, TError = DefaultError, TSelected = TData, TKey extends QueryKey = QueryKey>(
   options: Omit<UseQueryOptions<TData, TError, TSelected, TKey>, "enabled"> & { enabled?: boolean },
