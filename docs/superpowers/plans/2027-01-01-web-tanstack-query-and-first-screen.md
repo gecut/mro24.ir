@@ -551,9 +551,22 @@ The same way as task 18, with the same four questions for `modules/checkout` (3:
 
 **Two rules decide before the numbers:** an amount from the cache never looks like a new one, because the order is made for the amount that the customer saw (`staleTime: 0`, `gcTime: 0`). And nothing is read again in the background while a payment is on its way.
 
-- [ ] **Step 1: Build the try** with a test for each of the two rules.
-- [ ] **Step 2: Report** the four answers.
-- [ ] **Step 3: Controller decides,** as in task 18. `refactor(web): read the checkout preview with TanStack Query`, or the reason below this step.
+- [x] **Step 1: Build the try** with a test for each of the two rules.
+- [x] **Step 2: Report** the four answers.
+- [x] **Step 3: Controller decides,** as in task 18. `refactor(web): read the checkout preview with TanStack Query`, or the reason below this step.
+
+**Controller's decision (task 19): no go, the checkout stays as it is.**
+
+| Question | Answer |
+|---|---|
+| Rule 1: an amount from the cache never looks like a new one | kept, and the code of today keeps it too |
+| Rule 2: nothing is read in the background while a payment is on its way | kept, and the code of today keeps it too |
+| 1. All tests green without a changed expectation | the unit tests yes (141 of 141); the browser tests were not run |
+| 2. A quarter fewer lines | **no**: 378 to 389 |
+| 3. No extra call | not measured |
+| 4. Weight | not measured |
+
+No answer of the preview may ever come from a cache, because the same choice can have another amount a moment later. Then the cache gives nothing, and it adds a fault: a session that is renewed in another tab cancels the reading of the amounts, and the amount of the choice before stays on the page with the button to pay.
 
 ---
 
