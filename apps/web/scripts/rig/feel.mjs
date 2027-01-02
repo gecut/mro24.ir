@@ -93,46 +93,68 @@ function observe() {
   const known = new Map();
   const busy = '[role="status"][aria-busy="true"], .skeleton';
   const isDrawn = (node) => node.checkVisibility() && node.getBoundingClientRect().height > 0;
-  /** The element and what holds it, each with its neighbours: a replaced parent takes the nearer marks with it. */
-  const chainOf = (element) => {
+  const around = (nodes) => {
+    const rects = nodes.map((node) => node.getBoundingClientRect());
+    const top = Math.min(...rects.map((rect) => rect.top));
+    const left = Math.min(...rects.map((rect) => rect.left));
+
+    return { top, left, height: Math.max(...rects.map((rect) => rect.bottom)) - top, width: Math.max(...rects.map((rect) => rect.right)) - left };
+  };
+  /** The nodes and what holds them, each with its neighbours: a replaced parent takes the nearer marks with it. */
+  const chainOf = (nodes) => {
     const chain = [];
 
-    for (let node = element; node.parentElement && chain.length < 10; node = node.parentElement) {
-      // What is drawn beside it now is not what replaces it later.
-      chain.push({ node, parent: node.parentElement, beside: new Set([...node.parentElement.children].filter((child) => child !== node && isDrawn(child))) });
+    for (let own = nodes; own[0].parentElement && chain.length < 10; own = [own[0].parentElement]) {
+      const parent = own[0].parentElement;
+
+      // What is drawn beside them now is not what replaces them later.
+      chain.push({ nodes: own, parent, beside: new Set([...parent.children].filter((child) => !own.includes(child) && isDrawn(child))) });
     }
 
     return chain;
   };
   const look = () => {
-    for (const element of document.querySelectorAll(busy)) {
-      // One entry for the outermost: the bones inside belong to their container.
-      if (element.parentElement?.closest('[role="status"][aria-busy="true"]') || !element.checkVisibility()) continue;
-      if (element.getBoundingClientRect().height < 40) continue;
-      let entry = known.get(element);
+    // A box that says it loads is one skeleton; the bones outside one are one for each parent.
+    const groups = new Map();
 
-      if (!entry) {
-        entry = { element, name: element.getAttribute("aria-label") || name(element), from: performance.now(), chain: chainOf(element) };
-        known.set(element, entry);
+    for (const element of document.querySelectorAll(busy)) {
+      // The bones inside a box belong to it.
+      if (element.parentElement?.closest('[role="status"][aria-busy="true"]') || !element.checkVisibility()) continue;
+      const key = element.matches('[role="status"][aria-busy="true"]') ? element : element.parentElement;
+
+      groups.set(key, [...(groups.get(key) ?? []), element]);
+    }
+    for (const [key, elements] of groups) {
+      if (around(elements).height < 40) continue;
+      let entry = known.get(key);
+
+      if (!entry || entry.until !== undefined) {
+        const name_ = elements[0].getAttribute("aria-label") || name(elements[0]);
+
+        entry = { elements, name: elements.length > 1 ? `${elements.length} bones, ${name_}` : name_, from: performance.now(), chain: chainOf(elements) };
+        known.set(key, entry);
         feel.skeletons.push(entry);
+      } else if (elements.some((element) => !entry.elements.includes(element))) {
+        entry.elements = [...new Set([...entry.elements, ...elements])];
+        entry.chain = chainOf(entry.elements.filter((element) => element.parentElement === key || element === key));
       }
-      if (entry.until === undefined) for (const level of entry.chain) level.box = box(level.node.getBoundingClientRect(), level.node);
+      for (const level of entry.chain) level.box = box(around(level.nodes), level.nodes[0]);
     }
     for (const entry of known.values()) {
-      // React may keep the element and make it the content.
-      if (entry.until === undefined && (!entry.element.isConnected || !entry.element.checkVisibility() || !entry.element.matches(busy))) entry.until = performance.now();
+      // React may keep an element and make it the content.
+      if (entry.until === undefined && entry.elements.every((element) => !element.isConnected || !element.checkVisibility() || !element.matches(busy))) entry.until = performance.now();
     }
     requestAnimationFrame(look);
   };
 
   requestAnimationFrame(look);
-  const contentOf = ({ element, chain }) => {
-    if (element.isConnected && element.checkVisibility() && !element.matches(busy)) return { level: chain[0], nodes: [element] };
+  const contentOf = ({ elements, chain }) => {
+    if (elements.every((element) => element.isConnected && element.checkVisibility() && !element.matches(busy))) return { level: chain[0], nodes: elements };
     const level = chain.find(({ parent }) => parent.isConnected && isDrawn(parent));
 
     if (!level) return { why: "nothing that held it is left" };
-    const { node: gone, parent, beside } = level;
-    const nodes = [...parent.children].filter((node) => node !== gone && node !== element && !beside.has(node) && isDrawn(node));
+    const { parent, beside } = level;
+    const nodes = [...parent.children].filter((node) => !level.nodes.includes(node) && !elements.includes(node) && !beside.has(node) && isDrawn(node));
 
     return nodes.length > 0 ? { level, nodes } : { why: `nothing stands in its place in ${name(parent)}` };
   };
@@ -148,12 +170,8 @@ function observe() {
 
       why = found.why ?? null;
       if (found.nodes) {
-        const rects = found.nodes.map((node) => node.getBoundingClientRect());
-        const top = Math.min(...rects.map((rect) => rect.top));
-        const left = Math.min(...rects.map((rect) => rect.left));
-
         skeleton = found.level.box;
-        content = { ...box({ height: Math.max(...rects.map((rect) => rect.bottom)) - top, left, top, width: Math.max(...rects.map((rect) => rect.right)) - left }, found.level.parent), element: name(found.nodes[0]) };
+        content = { ...box(around(found.nodes), found.level.parent), element: name(found.nodes[0]) };
       }
     }
 
@@ -180,7 +198,8 @@ function observe() {
       const isOwn = records.some(({ type, target, attributeName, addedNodes }) => {
         const node = target.nodeType === 1 ? target : target.parentElement;
 
-        if (!node || !feel.press) return false;
+        // The marks of the press itself (`data-pressed`, `data-focus…`, `data-hover…`) are not yet anything to see.
+        if (!node || !feel.press || (type === "attributes" && !/^(?:aria-.+|open|hidden|class|style)$/u.test(attributeName))) return false;
 
         return regions.some((region) => region.contains(node)) || attributeName === "aria-expanded" || isNew(node)
           || (type === "childList" && [...addedNodes].some((added) => added.nodeType === 1 && isNew(added)));
@@ -413,11 +432,13 @@ async function press(run, control, size) {
   // A press that loaded a new document left nothing behind to read.
   if (!feel?.press) return { press: control.label, left: page.url().replace(publicOrigin, "") };
   const { at, epoch } = feel.press;
-  const painted = screen.find((frame) => frame.at > epoch && frame.at <= epoch + limits.pressMs);
+  const waitedMs = feel.now - at;
+  const painted = screen.find((frame) => frame.at > epoch && frame.at <= epoch + waitedMs);
   const change = isPainting ? feel.own : null;
 
   return {
     press: control.label,
+    waitedMs: round(waitedMs),
     // A page that paints by itself (a carousel, a countdown) gives no honest time from the screen, only from its own DOM.
     changeMs: isPainting ? null : round(painted ? painted.at - epoch : null),
     domMs: round(change === null || change === undefined ? null : change - at),
@@ -429,11 +450,13 @@ async function press(run, control, size) {
 }
 
 /** Fills `results` press by press, so a run that is cut off keeps what it has. */
-async function pressAll(run, url, size, results) {
+async function pressAll(run, url, size, result) {
+  const { presses: results } = result;
   const { page } = run;
   const find = () => page.evaluate(findControls, { forbidden, most: limits.presses });
   const controls = await find();
 
+  result.controls = controls.map(({ label }) => label);
   for (const control of controls) {
     // Marks get lost when React draws again.
     const again = (await find()).find(({ kind }) => kind === control.kind);
@@ -489,7 +512,11 @@ async function oneRun(browser, result, { storageState, directory }) {
   const startedAt = Date.now();
   const run = await open(browser, size, storageState);
   const { page, screen, recording } = run;
-  const deadline = setTimeout(() => void run.context.close().catch(() => {}), limits.runMs);
+  let isCutOff = false;
+  const deadline = setTimeout(() => {
+    isCutOff = true;
+    void run.context.close().catch(() => {});
+  }, limits.runMs);
 
   try {
     const response = await page.goto(`${publicOrigin}${url}`, { timeout: 30_000, waitUntil: "load" });
@@ -505,9 +532,10 @@ async function oneRun(browser, result, { storageState, directory }) {
     result.load = { shift: shiftsOf(feel.shifts.filter(({ recent }) => !recent)), tasks: tasksOf(feel, 0, now), skeletons: feel.skeletons, ms: round(now) };
     await contactSheet(browser, size, screen, origin, Math.min(now, limits.loadMs), result.sheet, `${name} ${size} ${person} ${url}`);
     result.presses = [];
-    await pressAll(run, url, size, result.presses);
+    await pressAll(run, url, size, result);
   } finally {
     clearTimeout(deadline);
+    if (isCutOff) result.notReached = result.controls?.slice(result.presses.length);
     result.seconds = round((Date.now() - startedAt) / 1000);
     await run.context.close().catch(() => {});
   }
@@ -517,7 +545,7 @@ async function oneRun(browser, result, { storageState, directory }) {
 function rows(runs) {
   const list = [];
 
-  for (const { route, size, person, load: loaded, presses, error } of runs) {
+  for (const { route, size, person, load: loaded, presses, notReached, error } of runs) {
     const row = (what, value, unit, budget, element) => list.push({ route, size, person, what, value, unit, worst: round(value / budget, 2), element: (element ?? "").replaceAll("|", "/").slice(0, 170) });
     const skeletons = (found, where) => {
       for (const { name, skeleton, content, shownMs, why } of found) {
@@ -538,6 +566,7 @@ function rows(runs) {
     };
 
     if (error) row("run failed", 1, "", 0.01, error);
+    if (notReached?.length) row("presses not reached", notReached.length, "", notReached.length, notReached.map((label) => `«${label}»`).join(" "));
     if (!loaded) continue;
     if (loaded.shift.value > 0) row("load shift", loaded.shift.value, "", budgets.shift, loaded.shift.moved[0]);
     for (const task of loaded.tasks) row("load task", task.ms, "ms", budgets.task, `at ${task.at} ms ${task.by ?? ""}`);
@@ -560,7 +589,7 @@ function rows(runs) {
 
       if (change !== null && change !== undefined) row(found.paintsByItself ? "press to change (DOM)" : "press to change", change, "ms", budgets.change, opened);
       else if (found.paintsByItself) row("press not measurable", 1, "", 1, `${opened}: the page paints by itself and nothing of the press changed the DOM`);
-      else row("press shows nothing", limits.pressMs, "ms", budgets.change, opened);
+      else row("press shows nothing", found.waitedMs, "ms", budgets.change, opened);
       skeletons(found.skeletons ?? [], `after ${what}`);
     }
   }
