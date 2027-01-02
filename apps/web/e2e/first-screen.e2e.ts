@@ -1,6 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
-import { phone } from "./_storefront";
+import { fillSignIn, phone, sample } from "./_storefront";
 
 /** Short and long pages of the shop, and a product that does not exist. */
 const addresses = ["/", "/shop", "/blogs", "/contact", "/terms", "/shop/no-such-product"];
@@ -63,4 +63,61 @@ test("nothing fixed covers the bottom edge of the screen, so the page shows belo
       })
       .map((element) => element.outerHTML.slice(0, 160))), address).toEqual([]);
   }
+});
+
+/**
+ * Writes one word of sixty letters, which has no place to break, into the text and expects every line of it inside the card
+ * around it and on the screen: cut off or pushed out, it would stand outside.
+ */
+async function expectInside(text: Locator, card: Locator) {
+  await text.evaluate((element) => {
+    element.textContent = `https://${"a".repeat(52)}`;
+  });
+  const lines = await text.evaluate((element) => {
+    const range = document.createRange();
+
+    range.selectNodeContents(element);
+
+    return [...range.getClientRects()].map(({ left, right }) => ({ left, right }));
+  });
+  const box = await card.boundingBox();
+
+  if (!box) throw new Error("the card is not shown");
+
+  for (const line of lines) {
+    expect.soft(line.left, "the left end of a line").toBeGreaterThanOrEqual(Math.max(0, box.x) - 0.5);
+    expect.soft(line.right, "the right end of a line").toBeLessThanOrEqual(Math.min(phone.viewport.width, box.x + box.width) + 0.5);
+  }
+}
+
+test("a long word in the title of a product breaks inside its card", async ({ page }) => {
+  await page.goto(sample.product, { waitUntil: "networkidle" });
+  const title = page.getByRole("heading", { level: 1 });
+
+  await expectInside(title, title.locator("xpath=.."));
+});
+
+test("a long word in an article breaks inside its card", async ({ page }) => {
+  await page.goto(sample.article, { waitUntil: "networkidle" });
+  const text = page.locator(".rich-text p").first();
+
+  await expectInside(text, page.locator(".rich-text").first().locator("xpath=.."));
+});
+
+test("a long word in an address breaks inside its card", async ({ page }) => {
+  await page.goto("/auth?return=%2Fprofile");
+  await fillSignIn(page, "09130000010");
+  await page.waitForURL("**/profile");
+
+  const overview = page.getByRole("main").locator("button[aria-pressed] p").filter({ visible: true }).first();
+
+  await expectInside(overview, overview.locator("xpath=.."));
+  await expectInside(overview.locator("xpath=..").locator("span").first(), overview.locator("xpath=.."));
+  await page.goto("/profile?tab=addresses", { waitUntil: "networkidle" });
+  const address = page.getByRole("main").locator('[role="button"] p').filter({ visible: true }).first();
+
+  const addressCard = address.locator('xpath=ancestor::*[@role="button"]');
+
+  await expectInside(address, addressCard);
+  await expectInside(addressCard.locator("span").first(), addressCard);
 });

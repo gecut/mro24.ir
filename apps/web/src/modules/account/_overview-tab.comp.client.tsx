@@ -62,7 +62,7 @@ export function OverviewTab({ addresses, choose, current, onManageAddresses, ord
                   type="button"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-extrabold text-foreground">{address.label ? `${address.label} — ${address.city}` : address.city}</span>
+                    <span className="min-w-0 text-sm font-extrabold text-foreground">{address.label ? `${address.label} — ${address.city}` : address.city}</span>
                   </div>
                   <p className="text-xs leading-relaxed text-muted">{address.addressLine}</p>
                 </button>

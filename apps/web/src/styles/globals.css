@@ -151,6 +151,8 @@
   html {
     background: var(--background);
     overflow-x: clip;
+    /* A word that is longer than its line breaks, in place of being cut off. */
+    overflow-wrap: break-word;
   }
 
   /* On a page with a footer the canvas behind the body is the footer's black, so a rubber-band */
@@ -252,6 +254,8 @@
   .rich-text {
     color: color-mix(in oklch, var(--foreground) 88%, transparent);
     line-height: 2;
+    /* Also where the text stands in a flex or grid item, which would otherwise be as wide as the longest word. */
+    overflow-wrap: anywhere;
 
     & :where(h1, h2, h3, h4) {
       color: var(--foreground);
@@ -560,7 +564,7 @@
 
 /*
  * Over a sheet or a dialog the bar does not count: the messages stand in the strip above it, not at its button. On a phone
- * the sheet can begin right under them, with its close button in the left corner, which they leave free. A narrower
+ * the sheet can begin right under them, with its close button in the corner at the end of the line, which they leave free. A narrower
  * message, unlike a smaller padding, is measured anew by HeroUI, also one that was there before the sheet. The menu from
  * the side has no strip above it and its close button is at the very top: there the messages stay below the bar.
  */
@@ -569,7 +573,7 @@ body:has([data-slot="sheet-content"][data-placement="bottom"], [data-slot="modal
 
   @media (width < 640px) {
     & .toast {
-      left: 2.75rem;
+      inset-inline-end: 2.75rem;
     }
   }
 }

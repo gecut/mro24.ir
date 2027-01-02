@@ -213,11 +213,15 @@ async function expectClearOfClose(page: Page, title: string, name: string) {
   const close = page.getByRole("button", { exact: true, name });
 
   await expect(message).toContainText(title);
-  await expect.poll(() => message.evaluate((element) => element.getAnimations().length + element.parentElement!.getAnimations().length)).toBe(0);
-  const button = (await close.boundingBox())!;
+  await expect.poll(() => message.evaluate((element) => element.getAnimations().length + (element.parentElement?.getAnimations().length ?? 0))).toBe(0);
+  const button = await close.boundingBox();
+
+  if (!button) throw new Error(`${title}: the close button is not shown`);
 
   for (const toast of await page.locator('[data-slot="toast"]').all()) {
-    const box = (await toast.boundingBox())!;
+    const box = await toast.boundingBox();
+
+    if (!box) throw new Error(`${title}: a message is not shown`);
     const isApart = box.y + box.height <= button.y || box.x + box.width <= button.x || box.x >= button.x + button.width || box.y >= button.y + button.height;
 
     expect.soft(isApart, `${title}: the message ${JSON.stringify(box)} and the close button ${JSON.stringify(button)}`).toBe(true);

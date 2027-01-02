@@ -63,8 +63,8 @@ export function AddressesTab({ addresses, choose, current, mapKey, remove, take 
               >
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      {address.label ? <span className="text-sm font-extrabold text-foreground">{address.label}</span> : null}
+                    <div className="flex min-w-0 items-center gap-2">
+                      {address.label ? <span className="min-w-0 text-sm font-extrabold text-foreground">{address.label}</span> : null}
                       <Chip className="rounded-[8px] bg-default/30 px-2 py-0.5 text-xs font-bold text-foreground" color="default" size="sm">
                         {address.city}
                       </Chip>
