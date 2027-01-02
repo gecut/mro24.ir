@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { QueryClientProvider } from "@tanstack/react-query";
 import { runLook } from "@test/run-look";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { CartProvider } from "@/modules/carts/features";
+import { shopQueryClient } from "@/shared/lib/client";
 import { OverlayProvider } from "@/shared/ui";
 
 import type { LandingData } from "./_data.types";
@@ -75,7 +77,9 @@ const full: LandingData = {
 };
 
 const page = (landing: LandingData) => (
-  <AppRouterContext.Provider value={router}><CartProvider><OverlayProvider><LandingView landing={landing} /></OverlayProvider></CartProvider></AppRouterContext.Provider>
+  <QueryClientProvider client={shopQueryClient()}>
+    <AppRouterContext.Provider value={router}><CartProvider><OverlayProvider><LandingView landing={landing} /></OverlayProvider></CartProvider></AppRouterContext.Provider>
+  </QueryClientProvider>
 );
 const sections = (landing: LandingData) =>
   [...renderToStaticMarkup(page(landing)).matchAll(/<section\b[^>]*?aria-label="([^"]+)"/g)].map(([, name]) => name);
