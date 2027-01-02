@@ -336,4 +336,14 @@ test.describe("on a computer", () => {
 
     expectGradual("modal", opening, closing);
   });
+
+  // A dialog stands in the middle: a part that grows inside it would move both of its edges in every frame.
+  test("a product that comes late into the dialog takes its height at once", async ({ page }) => {
+    await arrive(page, sheets.product.from, sheets.product.open);
+    await visible(page, sheets.product.open).click();
+    const part = page.getByRole("dialog").locator(".unfold").first();
+
+    await expect(part).toBeVisible();
+    expect(await part.evaluate((element) => getComputedStyle(element).transitionProperty)).toBe("opacity, translate");
+  });
 });

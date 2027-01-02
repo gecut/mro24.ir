@@ -502,6 +502,22 @@
   }
 }
 
+/* From here on the part stands in a dialog in the middle, whose edges would both move: it takes its height at once. */
+@media (min-width: 640px) {
+  .unfold {
+    transition:
+      opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
+      translate 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  @starting-style {
+    .unfold {
+      grid-template-rows: 1fr;
+      translate: 0 8px;
+    }
+  }
+}
+
 /*
  * `transition-colors` and `transition-opacity` name their own properties and would leave the press without its transition.
  * This rule stands outside the layers, so it wins, and it names both.
@@ -751,13 +767,24 @@ select,
   animation: marqueeRightToLeft 42s linear infinite;
 }
 
-.marquee-container:hover .marquee-track {
-  animation-play-state: paused;
+@media (hover: hover) {
+  .marquee-container:hover .marquee-track {
+    animation-play-state: paused;
+  }
 }
 
+/* The rows stand still, so they are scrolled by hand, and the second copy that closed the loop goes. */
 @media (prefers-reduced-motion: reduce) {
+  .marquee-container {
+    overflow-x: auto;
+  }
+
   .marquee-track {
     animation: none;
+
+    > [aria-hidden] {
+      display: none;
+    }
   }
 }
 

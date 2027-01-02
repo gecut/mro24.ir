@@ -667,3 +667,20 @@ test.describe("a press gets an answer", () => {
     await page.mouse.up();
   });
 });
+
+test.describe("with reduced motion", () => {
+  test.use({ ...phone, contextOptions: { reducedMotion: "reduce" } });
+
+  test("the rows of the reviews are scrolled by hand to the last one, and show each review once", async ({ page }) => {
+    await arrive(page, "/");
+    const row = page.locator(".marquee-container").first();
+
+    await row.scrollIntoViewIfNeeded();
+    expect(await row.evaluate((element) => getComputedStyle(element).overflowX)).toBe("auto");
+    const last = row.locator("article").filter({ visible: true }).last();
+
+    await expect(row.locator("[aria-hidden] article").first()).toBeHidden();
+    await row.evaluate((element) => element.scrollTo({ behavior: "instant", left: element.scrollWidth }));
+    await expect(last).toBeInViewport({ ratio: 0.9 });
+  });
+});
