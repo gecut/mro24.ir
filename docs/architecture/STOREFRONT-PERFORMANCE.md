@@ -296,6 +296,11 @@ measure one part alone: `pnpm --filter web measure pages --build=after --out=try
 | `deploy` | The first visitor after a new container |
 | `load` | Pages per second and memory |
 | `shells` | What the build stored |
+| `feel` | Each route as guest and member at 390 and 1280 px: shifts, tasks over 50 ms, press to first change, skeleton against content, a sheet of pictures per load |
+
+`feel` runs only when named. It deploys nothing, so groups run side by side against one running rig, each with its own
+`--out`: `pnpm --filter web measure feel --routes=home,listing --people=guest --sizes=390 --out=feel-home`. Its routes and
+flags stand at the top of `feel.mjs`.
 
 `JS KB` counts until the network is quiet, closed drawers included; the budget of the tests counts until the load event. The pages and
 links stand at the top of `measure.mjs`; a new route is measured only after you add it there.

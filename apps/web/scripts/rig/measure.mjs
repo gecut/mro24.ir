@@ -8,8 +8,9 @@
  *   overlays    each sheet and drawer of the phone, opened, closed and opened again: how its panel moves and the frames meanwhile
  *   load        parallel requests against the web alone: latency, throughput, memory; `visits` counts what a page view asks for ahead too
  *   shells      what the build stored for each route
+ *   feel        every route as guest and member: shifts, long tasks, answers to presses, skeletons, pictures (`feel.mjs`)
  *
- * Without a part it runs all of them. Results go to .rig/results/<out>.json, and as tables to the output.
+ * Without a part it runs all of them but `feel`, which has its own flags and leaves the running web alone. Results go to .rig/results/<out>.json, and as tables to the output.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
@@ -20,6 +21,7 @@ import { gzipSync } from "node:zlib";
 import { chromium } from "@playwright/test";
 
 import { controlOrigin, ports, publicApiUrl, publicOrigin, rigRoot } from "./config.mjs";
+import { measureFeel } from "./feel.mjs";
 import { deployWeb, limitKind, webPid } from "./stack.mjs";
 
 const flags = Object.fromEntries(process.argv.slice(2).filter((word) => word.startsWith("--")).map((word) => word.slice(2).split("=")));
@@ -570,7 +572,7 @@ function table(title, rows) {
 }
 
 const wanted = parts.length > 0 ? parts : ["shells", "pages", "priorities", "navigation", "overlays", "load", "deploy"];
-const out = path.join(rigRoot, "results", `${flags.out ?? buildName}.json`);
+const out = path.join(rigRoot, "results", `${flags.out ?? (wanted.includes("feel") ? "feel" : buildName)}.json`);
 const results = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : {};
 /** After each part, so a part that fails takes nothing of the others along. */
 const save = () => writeFileSync(out, `${JSON.stringify(results, null, 2)}\n`);
@@ -578,7 +580,8 @@ const save = () => writeFileSync(out, `${JSON.stringify(results, null, 2)}\n`);
 mkdirSync(path.dirname(out), { recursive: true });
 if (wanted.includes("shells")) table("Shells of the build", results.shells = measureShells());
 if (wanted.some((part) => part !== "shells")) {
-  await deployWeb(buildName);
+  // `feel` reads the running shop only, so several of them run side by side.
+  if (wanted.some((part) => part !== "shells" && part !== "feel")) await deployWeb(buildName);
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
 
   for (const [part, measure] of [["pages", measurePages], ["priorities", measurePriorities], ["navigation", measureNavigation], ["overlays", measureOverlays], ["load", measureLoad], ["deploy", measureDeploy]]) {
@@ -588,6 +591,10 @@ if (wanted.some((part) => part !== "shells")) {
     table(part, results[part] = await measure(browser));
     save();
     process.stderr.write(`rig: ${part} took ${Math.round((Date.now() - startedAt) / 1000)} s\n`);
+  }
+  if (wanted.includes("feel")) {
+    results.feel = await measureFeel(browser, { fetchPlain, flags, guestCart: () => guestWithCart(browser), out });
+    save();
   }
   await browser.close();
 }
