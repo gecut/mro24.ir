@@ -584,9 +584,9 @@ No answer of the preview may ever come from a cache, because the same choice can
 
 **Files:** modify `apps/web/scripts/rig/measure.mjs`; create `docs/superpowers/plans/2027-01-01-web-feel-findings.md`.
 
-- [ ] **Step 1: New part `feel`** in `measure.mjs`. For every route of `apps/web/src/app`, as guest and as member, at 390 and 1280 px, with the slowed processor, it writes: layout shift of the load and after each press, tasks over 50 ms, ms from a press to the first change on the screen, place and height of the skeleton against the content, and a strip of pictures every 100 ms of the load. Commit `test(web): measure how the shop feels`.
-- [ ] **Step 2: Walk, one agent for each group of routes:** home and magazine, listing and product, cart and checkout, profile, sign-in and the small pages. Each looks at the strips and presses everything: first load, change of page, Back, scroll, every control, every sheet, empty, long and failed data. It repairs nothing. Each finding is one row: number, route and size, what the visitor feels, cause as `file:line`, number that proves it.
-- [ ] **Step 3: Start the list with these,** found in the code already:
+- [x] **Step 1: New part `feel`** in `measure.mjs`. For every route of `apps/web/src/app`, as guest and as member, at 390 and 1280 px, with the slowed processor, it writes: layout shift of the load and after each press, tasks over 50 ms, ms from a press to the first change on the screen, place and height of the skeleton against the content, and a strip of pictures every 100 ms of the load. Commit `test(web): measure how the shop feels`.
+- [x] **Step 2: Walk, one agent for each group of routes:** home and magazine, listing and product, cart and checkout, profile, sign-in and the small pages. Each looks at the strips and presses everything: first load, change of page, Back, scroll, every control, every sheet, empty, long and failed data. It repairs nothing. Each finding is one row: number, route and size, what the visitor feels, cause as `file:line`, number that proves it.
+- [x] **Step 3: Start the list with these,** found in the code already:
 
   | Found | Repair, decided |
   | --- | --- |
@@ -598,8 +598,8 @@ No answer of the preview may ever come from a cache, because the same choice can
   | `hover:scale` in `articles/card` and `_rating-input` | Must stand behind `(hover: hover)` in the built CSS |
   | `active:scale-95` in two places only | Every button and card answers a press with 0.97 in 160 ms |
 
-- [ ] **Step 4: Controller decides** for each row: the repair with its exact values, or the reason for none. Order: the way to a purchase first (home, listing, product, cart, checkout); there lag, then jumps, then motion, then polish. Write the repairs into the findings file as `### Task 22.1`, `### Task 22.2` and so on. Each has at most three files, a test, a command that proves it, and fits one agent.
-- [ ] **Step 5: Commit.** `docs(web): list what feels bad in the shop`
+- [x] **Step 4: Controller decides** for each row: the repair with its exact values, or the reason for none. Order: the way to a purchase first (home, listing, product, cart, checkout); there lag, then jumps, then motion, then polish. Write the repairs into the findings file as `### Task 22.1`, `### Task 22.2` and so on. Each has at most three files, a test, a command that proves it, and fits one agent.
+- [x] **Step 5: Commit.** `docs(web): list what feels bad in the shop`
 
 ---
 
