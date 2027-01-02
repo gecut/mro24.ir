@@ -227,12 +227,19 @@ async function open(browser, size, storageState) {
 
 const settle = (page, ms = 4000) => page.waitForLoadState("networkidle", { timeout: ms }).catch(() => {});
 
+/** Waits for the content of every skeleton: a slowed processor draws it well after the network is quiet. */
+async function arrive(page, ms) {
+  await settle(page, ms);
+  await page.waitForFunction(() => ![...document.querySelectorAll('[role="status"][aria-busy="true"]')].some((element) => element.checkVisibility()), undefined, { timeout: ms }).catch(() => {});
+  await settle(page, ms);
+}
+
 /** The page anew for the next press: loaded and taken over by React. */
 async function reload({ devtools, page }, url) {
   await slow(devtools, false);
   await page.goto(`${publicOrigin}${url}`, { timeout: 30_000, waitUntil: "load" });
   await page.waitForFunction(() => [...document.querySelectorAll("main button, header button")].some((button) => Object.keys(button).some((key) => key.startsWith("__reactProps"))), undefined, { timeout: 5_000 }).catch(() => {});
-  await settle(page, 1_500);
+  await arrive(page, 1_500);
   await slow(devtools, true);
 }
 
@@ -381,7 +388,7 @@ async function oneRun(browser, result, { storageState, directory }) {
   try {
     const response = await page.goto(`${publicOrigin}${url}`, { timeout: 30_000, waitUntil: "load" });
 
-    await settle(page);
+    await arrive(page, 5_000);
     await sleep(500);
     // After the redirects of the server and of the browser.
     Object.assign(result, { status: response?.status(), arrived: page.url().replace(publicOrigin, "") });
