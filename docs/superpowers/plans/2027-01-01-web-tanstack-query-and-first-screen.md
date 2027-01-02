@@ -494,9 +494,14 @@ The code was 7 lines shorter and not easier to understand. Hydration also has fa
 
 **Files:** modify `landing/shelves.feature.client.ts`, `carts/suggestions.feature.client.ts` and their tests.
 
-- [ ] **Step 1: Shelves.** `apiQueries.catalog.listing` for the chosen category, `staleTime: 5 * 60_000`, `enabled` only after a press and not for the first shelf. A press on a failed category calls `refetch`. `asked` and `read` go; `Shelf` keeps its three kinds. Commit `refactor(web): read the shelves with TanStack Query`.
-- [ ] **Step 2: Cart suggestions.** `apiQueries.catalog.suggestions` with the sorted ids, `staleTime: 5 * 60_000`, `enabled: !isEmpty`, `placeholderData: keepPreviousData`. A count that changes asks nothing. A failure stays silent. The lines after the effect, which choose what is shown, stay. Commit `refactor(web): read cart suggestions with TanStack Query`.
-- [ ] **Step 3:** All tests of both files pass without a changed expectation.
+- [x] **Step 1: Shelves.** `apiQueries.catalog.listing` for the chosen category, `staleTime: 5 * 60_000`, `enabled` only after a press and not for the first shelf. A press on a failed category calls `refetch`. `asked` and `read` go; `Shelf` keeps its three kinds. Commit `refactor(web): read the shelves with TanStack Query`.
+- [x] **Step 2: Cart suggestions.** `apiQueries.catalog.suggestions` with the sorted ids, `staleTime: 5 * 60_000`, `enabled: !isEmpty`, `placeholderData: keepPreviousData`. A count that changes asks nothing. A failure stays silent. The lines after the effect, which choose what is shown, stay. Commit `refactor(web): read cart suggestions with TanStack Query`.
+- [x] **Step 3:** All tests of both files pass without a changed expectation.
+
+**Controller's decisions (task 16):**
+- The cart suggestions keep the last real answer in a small state and use no `keepPreviousData`, for the reasons of task 15.
+- A category that failed is asked once more when a kept page is shown again. It is one public call and can heal the shelf, so it stays.
+- A shelf that was not shown for five minutes loads again when it is chosen: public data keeps the default `gcTime`.
 
 ---
 
