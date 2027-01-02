@@ -2,39 +2,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { openOtherTabs } from "@test/other-tabs";
 import { refusal, runFeature } from "@test/run-feature";
 import { act, createElement, Fragment, type ReactNode, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-
-import type { TabMessage } from "./tabs.service";
 
 import { shopQueryClient } from "./query-client.service.client";
 import { announceSignedIn, signedInEvent } from "./signed-in.util";
 import { announceSignedOut } from "./signed-out.util";
 
 type Hooks = typeof import("./wishlist.hook.client");
-
-// The channel between tabs does not exist in a test, so this file stands in for it. "bun:test" is loaded through a
-// variable so the tsconfig needs no Bun types.
-const bunTest = "bun:test";
-const { afterAll, mock } = await import(bunTest) as { afterAll: (run: () => void) => void; mock: { module: (path: string, factory: () => object) => void } };
-const realTabs = { ...await import("./tabs.service") };
-const otherTabs = new Map<TabMessage, Set<() => void>>();
-let tell: () => void = () => {};
-
-mock.module("./tabs.service", () => ({
-  ...realTabs,
-  onOtherTab: (message: TabMessage, listener: () => void) => {
-    otherTabs.set(message, (otherTabs.get(message) ?? new Set()).add(listener));
-
-    return () => void otherTabs.get(message)?.delete(listener);
-  },
-  tellOtherTabs: (message: TabMessage) => {
-    if (message === "wishlist") tell();
-  },
-}));
-afterAll(() => mock.module("./tabs.service", () => realTabs));
 
 const member = "nexload_sid_set=1";
 const signedIn = { displayName: null, id: 1, phone: "+989120000000", requiresProfileCompletion: false };
@@ -101,8 +79,9 @@ async function open({ add, answers: own, cookie = member, list }: Shop = {}) {
   // A module of its own for each tab, as a browser would load it.
   const path = "./wishlist.hook.client";
 
-  otherTabs.clear();
-  tell = () => void log.push("tell");
+  const otherTabTells = openOtherTabs((message) => {
+    if (message === "wishlist") log.push("tell");
+  });
   loaded.hooks = await import(`${path}?${++loads}`) as Hooks;
 
   return {
@@ -123,7 +102,7 @@ async function open({ add, answers: own, cookie = member, list }: Shop = {}) {
     hooks: loaded.hooks,
     listed,
     log,
-    otherTabTells: () => page.act(() => otherTabs.get("wishlist")?.forEach((listener) => listener())),
+    otherTabTells: () => page.act(() => otherTabTells("wishlist")),
     page,
     shop,
     show: () => page.act(() => {
