@@ -572,9 +572,9 @@ No answer of the preview may ever come from a cache, because the same choice can
 
 ### Task 20: Clean up and document the data
 
-- [ ] **Step 1:** Delete what nobody imports any more: look at `single-flight.util.ts`, `_latest-request.util.ts` and the listeners of the sign-in events. Something that is still used stays.
-- [ ] **Step 2:** `STOREFRONT-PERFORMANCE.md`, "State of the visitor": the sentence "There is no state library", the table and rules 1 to 6 say what is true now. `STOREFRONT-FEATURES.md`: where a query stands, and a recipe for a new one. `LAUNCH-CHECKLIST.md`: the five looks on an iPhone (task 3) and the two sheets on real phones (task 5).
-- [ ] **Step 3: Commit.** `docs(web): describe the data of the visitor in TanStack Query`
+- [x] **Step 1:** Delete what nobody imports any more: look at `single-flight.util.ts`, `_latest-request.util.ts` and the listeners of the sign-in events. Something that is still used stays.
+- [x] **Step 2:** `STOREFRONT-PERFORMANCE.md`, "State of the visitor": the sentence "There is no state library", the table and rules 1 to 6 say what is true now. `STOREFRONT-FEATURES.md`: where a query stands, and a recipe for a new one. `LAUNCH-CHECKLIST.md`: the five looks on an iPhone (task 3) and the two sheets on real phones (task 5).
+- [x] **Step 3: Commit.** `docs(web): describe the data of the visitor in TanStack Query`
 
 ---
 
