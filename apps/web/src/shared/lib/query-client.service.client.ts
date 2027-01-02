@@ -23,14 +23,22 @@ export function shopQueryClient(): QueryClient {
 
   const client = create();
   const personal = { predicate: ({ queryKey }: { queryKey: QueryKey }) => !isPublicQueryKey(queryKey) };
-  const forgetPerson = () => {
+  const drop = () => {
     void client.cancelQueries(personal);
     client.removeQueries({ ...personal, type: "inactive" });
-    void client.resetQueries(personal);
   };
+
   clients.set(window, client);
-  window.addEventListener(signedInEvent, forgetPerson);
-  window.addEventListener(signedOutEvent, forgetPerson);
+  // A sign-in asks again, for the new person.
+  window.addEventListener(signedInEvent, () => {
+    drop();
+    void client.resetQueries(personal);
+  });
+  // A sign-out asks nothing: a query is still on until React renders, and a stale cookie would be refused again and again.
+  window.addEventListener(signedOutEvent, () => {
+    drop();
+    for (const query of client.getQueryCache().findAll(personal)) query.reset();
+  });
 
   return client;
 }

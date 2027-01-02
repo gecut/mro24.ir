@@ -24,7 +24,7 @@ const isGuest = () => !visitorHint(document.cookie).session;
  * and a part that hydrates late say "guest", so they draw what the server drew, and then the data.
  */
 export function useVisitorQuery<TData, TError = DefaultError, TSelected = TData, TKey extends QueryKey = QueryKey>(
-  options: UseQueryOptions<TData, TError, TSelected, TKey>,
+  options: Omit<UseQueryOptions<TData, TError, TSelected, TKey>, "enabled"> & { enabled?: boolean },
 ): Pick<UseQueryResult<TSelected, TError>, "data" | "isError" | "refetch"> {
   const isUnknown = useSyncExternalStore(subscribe, isGuest, () => true);
   const query = useQuery({ ...options, enabled: !isUnknown && options.enabled !== false });

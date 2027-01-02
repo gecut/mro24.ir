@@ -14,7 +14,8 @@ const budgets = {
   "/cart": { css: 46, script: 380 },
   "/shop": { css: 46, script: 410 },
   // The product cards below an article buy without leaving it, which is 5 KB more than the magazine.
-  [sample.article]: { css: 46, script: 335 },
+  // The query client is 9 KB on every page of the shop.
+  [sample.article]: { css: 46, script: 345 },
   [sample.category]: { css: 46, script: 410 },
   [sample.product]: { css: 46, script: 410 },
 };

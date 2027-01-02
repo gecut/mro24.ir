@@ -6,6 +6,7 @@ import { runFeature } from "@test/run-feature";
 
 import { apiQueries } from "./api-queries.adapter.client";
 import { shopQueryClient } from "./query-client.service.client";
+import { announceSignedIn } from "./signed-in.util";
 import { announceSignedOut } from "./signed-out.util";
 
 test("each browser window has a client of its own, and the server keeps none", async () => {
@@ -49,6 +50,21 @@ test("a sign-out drops what belongs to a person, also an answer on its way, and 
   assert.equal(client.getQueryData(orders), undefined);
   assert.equal(client.getQueryCache().find({ exact: true, queryKey: addresses }), undefined);
   assert.deepEqual(client.getQueryData(listing), { docs: [] });
+  await page.close();
+});
+
+test("a sign-in asks an active query about the person once more, and no public one", async () => {
+  const asked = { orders: 0, public: 0 };
+  const page = await runFeature(() => {
+    useQuery({ queryFn: async () => (asked.orders += 1), queryKey: apiQueries.orders.list.queryKey({ input: {} }) });
+    useQuery({ queryFn: async () => (asked.public += 1), queryKey: apiQueries.catalog.listing.queryKey({ input: { page: 1 } }) });
+  });
+
+  await page.act(() => undefined);
+  assert.deepEqual(asked, { orders: 1, public: 1 });
+  await page.act(() => announceSignedIn());
+
+  assert.deepEqual(asked, { orders: 2, public: 1 });
   await page.close();
 });
 
