@@ -6,19 +6,24 @@ import { fillSignIn, hydrated, phone } from "./_storefront";
 /** One animation frame of a backdrop; `null` when it is not in the page. */
 type Frame = { filter: string; isClosed: boolean; opacity: string } | null;
 /**
- * One CSS fade of that backdrop: its length, its two ends, whether it jumps in steps, and whether the backdrop left the page
+ * One CSS fade of that backdrop: its length, the opacity of every keyframe, its easing, and whether the backdrop left the page
  * while a visible part was still to come.
  */
-type Fade = { duration: number; from: number; isCut: boolean; isStepped: boolean; to: number };
+type Fade = { duration: number; easing: string; isCut: boolean; opacities: number[] };
 type Recording = { fades: Fade[]; frames: Frame[] };
 type Recorder = Window & { __fades: (Omit<Fade, "isCut"> & { isCut: Promise<boolean> })[]; __frames: Frame[]; __recording?: object };
 type Kind = "modal" | "sheet";
 
 const panels = { modal: '[data-slot="modal-dialog"]', sheet: '[data-slot="sheet-content"]' };
 
+/** The lengths of the requirement in milliseconds. A sheet from the side, as the menu, leaves sooner. */
+const lengths = { in: 300, out: 200, outSide: 150 };
+/** What the style sheet eases each fade with. A `linear()` easing, which can rest or jump, is none of them. */
+const easings = { modal: "cubic-bezier(0, 0, 0.2, 1)", sheet: "ease-out" };
+
 const sheets = {
   product: { close: "بستن مشخصات محصول", from: "/shop", open: "main a[href='/shop/round-wall-clock']" },
-  menu: { close: "بستن منو", from: "/", open: 'button[aria-label="باز کردن منو"]', out: "--overlay-out-side" },
+  menu: { close: "بستن منو", from: "/", open: 'button[aria-label="باز کردن منو"]', out: lengths.outSide },
   filters: { close: "بستن فیلترها", from: "/shop", open: '[data-focus-key="filters"]' },
   "sign-in": { before: 'button[aria-label="باز کردن منو"]', close: "بستن پنجره ورود", from: "/", open: '[data-slot="sheet-content"] a:has-text("ورود / ثبت‌نام")' },
 };
@@ -72,9 +77,9 @@ async function record(page: Page, kind: Kind, isClosing = false) {
           // and the side sheet leaves there; a fade that is left earlier is seen to jump.
           recorder.__fades.push({
             duration,
-            from: Number(keyframes[0]?.opacity),
-            isStepped: [effect.getTiming().easing, ...keyframes.map((keyframe) => keyframe.easing)].join().includes("step"),
-            to: Number(keyframes.at(-1)?.opacity),
+            // A transition carries its easing on the effect, an animation on its keyframes; the rest of both is linear.
+            easing: [...new Set([effect.getTiming().easing, ...keyframes.map((keyframe) => keyframe.easing)])].filter((easing) => easing !== "linear").join(),
+            opacities: keyframes.map((keyframe) => Number(keyframe.opacity)),
             isCut: animation.finished.then(() => false, () => performance.now() - start < 0.9 * duration),
           });
         }
@@ -122,11 +127,9 @@ async function open(page: Page, kind: Kind, opener: Locator) {
   await opener.click();
   await page.waitForFunction(() => (window as unknown as Recorder).__frames.length > 0);
   await stands(page, kind);
-  // The frames after the end of the fade show the dim as it stays.
-  await page.evaluate(async () => {
-    await Promise.all((window as unknown as Recorder).__fades.map((fade) => fade.isCut));
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  });
+  await page.evaluate(() => Promise.all((window as unknown as Recorder).__fades.map((fade) => fade.isCut)));
+  // Still recording: a dim that drops a moment after it has come is seen.
+  await page.waitForTimeout(300);
 
   return stopRecording(page);
 }
@@ -142,27 +145,17 @@ async function close(page: Page, kind: Kind, name: string) {
 
 const present = (frames: Frame[]) => frames.filter((frame) => frame !== null);
 
-/** A length of the style sheet, as `--overlay-in`, in milliseconds. */
-const milliseconds = (page: Page, property: string) => page.evaluate((property) => {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(property).trim();
-
-  return Number.parseFloat(value) * (value.endsWith("ms") ? 1 : 1_000);
-}, property);
-
 /**
- * The dim comes and goes by one fade over its whole way, of the length that the style sheet gives it, so it passes through
- * every value between. No frames are counted: how many a machine draws says how fast it is, not how the dim moves.
+ * The dim comes and goes by one fade over its whole way, so it passes through every value between. No frames are counted:
+ * how many a machine draws says how fast it is, not how the dim moves.
  */
-async function expectGradual(page: Page, opening: Recording, closing: Recording, out = "--overlay-out") {
+function expectGradual(kind: Kind, opening: Recording, closing: Recording, out = lengths.out) {
   const frames = present([...opening.frames, ...closing.frames]);
+  const easing = easings[kind];
 
   expect([...new Set(frames.map((frame) => frame.filter))], "the blur never switches").toEqual(["blur(8px)"]);
-  for (const [way, recording, property, from, to] of [["comes", opening, "--overlay-in", 0, 1], ["goes", closing, out, 1, 0]] as const) {
-    const duration = await milliseconds(page, property);
-
-    expect(duration, property).toBeGreaterThan(0);
-    expect(recording.fades, `the dim ${way} by one whole fade`).toEqual([{ duration, from, isCut: false, isStepped: false, to }]);
-  }
+  expect(opening.fades, "the dim comes by one whole fade").toEqual([{ duration: lengths.in, easing, isCut: false, opacities: [0, 1] }]);
+  expect(closing.fades, "the dim goes by one whole fade").toEqual([{ duration: out, easing, isCut: false, opacities: [1, 0] }]);
   expect(opening.frames.at(-1)?.opacity).toBe("1");
 }
 
@@ -219,7 +212,7 @@ test.describe("on a phone", () => {
       const opening = await open(page, "sheet", visible(page, sheet.open));
       const closing = await close(page, "sheet", sheet.close);
 
-      await expectGradual(page, opening, closing, "out" in sheet ? sheet.out : undefined);
+      expectGradual("sheet", opening, closing, "out" in sheet ? sheet.out : undefined);
     });
   }
 
@@ -292,7 +285,10 @@ test.describe("on a phone", () => {
       });
     });
     await visible(page, sheets.menu.open).click();
-    const reached = await (await page.waitForFunction(() => (window as unknown as { __reached?: number }).__reached)).jsonValue() as number;
+    const held = await page.waitForFunction(() => (window as unknown as { __reached?: number }).__reached, undefined, { timeout: 5_000 }).catch(() => {
+      throw new Error("no fade of the dim started when the sheet opened");
+    });
+    const reached = await held.jsonValue() as number;
 
     // The sheet hears Escape once it has the focus.
     await page.waitForFunction(() => document.activeElement?.closest('[data-slot="sheet-overlay"]'));
@@ -303,9 +299,11 @@ test.describe("on a phone", () => {
 
     expect(reached, "it was closed while it opened").toBeGreaterThan(0);
     expect(reached, "it was closed while it opened").toBeLessThan(1);
-    expect(back?.from, "the way back starts where the opening was").toBeCloseTo(reached, 2);
-    expect(back?.to).toBe(0);
-    expect(back?.duration, "the way back takes time").toBeGreaterThan(0);
+    expect(fades, "the opening and the way back").toHaveLength(2);
+    expect(back, "one whole way back").toMatchObject({ easing: easings.sheet, isCut: false });
+    expect(back?.opacities, "the way back starts where the opening was").toEqual([expect.closeTo(reached, 2), 0]);
+    // The browser shortens a fade that turns around by the part of the way that it had come.
+    expect(back?.duration, "the way back takes its time").toBeGreaterThanOrEqual(lengths.outSide * reached - 1);
     for (const frame of present(frames.filter((frame) => frame?.isClosed))) expect(Number(frame.opacity), "no jump on the way back").toBeLessThanOrEqual(reached + 0.01);
   });
 
@@ -336,6 +334,6 @@ test.describe("on a computer", () => {
     const opening = await open(page, "modal", visible(page, sheets.product.open));
     const closing = await close(page, "modal", sheets.product.close);
 
-    await expectGradual(page, opening, closing);
+    expectGradual("modal", opening, closing);
   });
 });
