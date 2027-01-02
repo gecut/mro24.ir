@@ -66,7 +66,7 @@ stored in the browser.
 | Stock alerts | the cache, behind `modules/catalog/stock-alert.feature.client.ts` | `useStockAlert(variantId)` in the sold-out block |
 | Addresses | the cache, behind `modules/account/delivery-address.feature.client.ts` | `useDeliveryAddress` in the header and the dashboard |
 | Invoice of an order | the cache, behind `modules/orders/card.feature.client.ts` | `useOrderCard` |
-| Preview of the checkout | state of `modules/checkout/panel.feature.client.ts`, not in the cache | `useCheckoutPanel` |
+| Preview of the checkout | state of `modules/checkout/panel.feature.client.ts`, with its own list of addresses, not in the cache | `useCheckoutPanel` |
 | Return options of an order | state of `modules/orders/returns.feature.client.ts`, asked on every press | `useOrderReturns` |
 | Who the page belongs to | the browser events, passed on by `shared/lib/session-change.hook.client.ts` | `useSessionChange(listener)` |
 
@@ -74,21 +74,23 @@ Public reads that the browser makes itself are in the cache too: search suggesti
 suggestions and the product sheet. A key that starts with `catalog` or `content` is public (`shared/lib/_public-query.util.ts`);
 every other key belongs to a person.
 
-Nothing of the cache is filled by hydration. A page that is drawn for each request passes what it read as `initial`.
+Nothing of the cache is filled by hydration. A page that is drawn for each request passes what it read as `initial`; a feature shows it or keeps it in
+state, and only the addresses write it into the cache.
 
 Rules:
 
 1. **Ask only when a cookie says so.** `visitorHint(document.cookie)` answers "nobody" without a call, and `useVisitorQuery`
    asks nothing for a known guest. `cart.get` without a cookie makes the API create a guest.
 2. **The answer of the shop wins.** A read that was on its way before a newer change is thrown away: the cart asks again
-   (`revision` in its reducer state), a query is cancelled before the answer of the change is written. A change never waits for
+   (`revision` in `modules/carts/_loader.service.ts`), a query is cancelled before the answer of the change is written. A change never waits for
    the line: offline it fails at once and is never sent later.
 3. **Say what the visitor wants**, "add" or "remove", never "the other way round": the page may not know the list yet.
 4. **The tabs of a browser share the session.** After a change of the cart or the wishlist call `tellOtherTabs("cart" | "wishlist")`.
    A message says only *that* something changed; the other tab asks the shop, at once or when somebody looks at it. A tab never
    passes on what it heard, or the tabs would answer each other without end. Three things happen to a session, and their
    announcers tell the other tabs too:
-   - `announceSignedIn`: the personal answers are dropped and asked again.
+   - `announceSignedIn`: the personal answers are dropped and asked again; a wishlist that was off in a background tab, such
+     as a guest's, is read when somebody looks at it.
    - `announceSignedOut`: they are dropped and nothing is asked.
    - `announceSessionRenewed` (a new number or password): the same person, whose answers stay and are read again.
 5. **A tab that comes back reads again** when it missed something: the cart after a minute or after the back/forward cache
@@ -211,7 +213,7 @@ Example: "often bought together" on the product page.
    category or a brand against `getCatalogFacets`, which knows brands with a published product. Put the content under one
    `<Suspense>` with a skeleton of its shape: that is what a click shows first.
 3. **Per request:** the known parts stand in the page, and one component under `<Suspense>` awaits the request. Its fallback has the
-   shape of the content; `<main>` is never shorter than the screen, so the footer stays below it. The pages under `/profile` get the boundary
+   shape of the content; header and `<main>` together are never shorter than the large viewport, so the footer starts below the first screen. The pages under `/profile` get the boundary
    from `profile/loading.tsx`; each calls `requireSession` with its own address, because the frame of the account checks nothing.
    A new one also needs its entry in the menu (`apps/web/src/modules/account/shell.layout.client.tsx`).
 4. **In both:** the header, the frame and the footer come from the layout.
@@ -246,7 +248,7 @@ returning visitor loads only what changed.
 
 - Parts that are closed when a page opens come after the load or with the first press: `LatePart` for a drawer, a dialog or a
   lightbox (the product card with its bell, the menu button and the account link call `preloadPart` on pointer down, so a press
-  before the load does not wait for the code), `useLazyPart` for a part whose plain stand-in is in the HTML (the search field, a menu button). `next/dynamic` replaces
+  before the load does not wait for the code). `next/dynamic` replaces
   the whole page by its loading state or, when the line drops, by the error page.
 - `apps/web/src/styles/heroui.css` holds the styles of the HeroUI components in use. After the first use of another component run
   `pnpm --filter web styles:build`; `pnpm lint` fails without it.
