@@ -18,7 +18,7 @@ export { type CardPrices, type PricedCard, useCardPrices } from "./card-prices.h
 export { fetchCurrentUser } from "./current-user.service.client";
 export { onPageShown } from "./page-shown.util";
 export { usePassedMoment } from "./passed-moment.hook.client";
-export { shopQueryClient } from "./query-client.service.client";
+export { rememberPerson, shopQueryClient } from "./query-client.service.client";
 export { listenForSessionChanges, type SessionChange, useSessionChange } from "./session-change.hook.client";
 export { checkSession, type SessionCheck } from "./session-check.service.client";
 export { isSignedOutError } from "./signed-out-error.util";
