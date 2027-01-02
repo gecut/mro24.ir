@@ -382,10 +382,12 @@ try {
 - There is no optimistic value, as today. A list that cannot be read again leaves the hearts as they are: TanStack keeps the old data.
 - A message of another tab: invalidate, with `refetchType: "none"` while the page is hidden. `onPageShown` then calls `refetchQueries({ queryKey, stale: true, type: "active" })`.
 
-- [ ] **Step 1: Tests first.** Write the 13 cases of `_wishlist-store.service.test.ts` again with `runFeature`, under the same names. They must pass on the **old** code. A case that cannot be written from outside: stop and report it.
-- [ ] **Step 2: Add** `a heart that hydrates late shows no error and then the right state`.
-- [ ] **Step 3: Replace the store.** The same tests pass, no expectation changed.
-- [ ] **Step 4: Check and commit.** `e2e tabs` green. `refactor(web): keep the wishlist in TanStack Query`
+- [x] **Step 1: Tests first.** Write the 13 cases of `_wishlist-store.service.test.ts` again with `runFeature`, under the same names. They must pass on the **old** code. A case that cannot be written from outside: stop and report it.
+- [x] **Step 2: Add** `a heart that hydrates late shows no error and then the right state`.
+- [x] **Step 3: Replace the store.** The same tests pass, no expectation changed.
+- [x] **Step 4: Check and commit.** `e2e tabs` green. `refactor(web): keep the wishlist in TanStack Query`
+
+**Controller's decisions (task 10, for tasks 11 and 12 too):** a change remembers its person with `rememberPerson()`. When somebody else is there at the end it writes nothing and invalidates, and a change that still waits is not sent. `onSuccess` cancels once more before it writes: a reading that started during the change is older than its answer. Budgets: `/` 381 KB, `/blogs` 351 KB, as measured with `useQuery` and `MutationObserver` on these pages.
 
 ---
 
