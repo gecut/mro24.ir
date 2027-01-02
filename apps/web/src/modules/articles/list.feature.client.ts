@@ -1,10 +1,11 @@
 "use client";
 
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
 import type { Tell } from "@/shared/lib";
 
-import { browserApi, readableApiError } from "@/shared/lib/client";
+import { apiQueries, readableApiError } from "@/shared/lib/client";
 
 import type { ArticleListing } from "./_article.types";
 
@@ -14,60 +15,66 @@ type ArticleView = { category: null | string; page: number; search: string };
 
 const firstView: ArticleView = { category: null, page: 1, search: "" };
 const typingPauseMs = 250;
+const viewLifetimeMs = 5 * 60_000;
 
 const keyOf = ({ category, page, search }: ArticleView) => JSON.stringify([category, page, search.trim()]);
+
+const optionsOf = ({ category, page, search }: ArticleView) => {
+  const query = search.trim();
+
+  return apiQueries.content.listArticles.queryOptions({
+    input: { page, pageSize: articlesPageSize, ...(category === null ? {} : { categorySlug: category }), ...(query === "" ? {} : { query }) },
+  });
+};
 
 /**
  * The list of articles as the visitor filters it in place. `first` is the stored first page of all articles; every other view
  * comes from the shop, and the last list stays until it is there. `tell` says that a view could not be loaded.
  */
 export function useArticleList(first: ArticleListing, tell: Tell) {
-  const [view, setView] = useState(firstView);
-  const [answer, setAnswer] = useState<{ key: string; listing: ArticleListing } | null>(null);
-  const answers = useRef(new Map<string, ArticleListing>());
-  const tellRef = useRef(tell);
-  const key = keyOf(view);
-  const isFirst = key === keyOf(firstView);
-
-  useEffect(() => {
-    tellRef.current = tell;
+  const client = useQueryClient();
+  // `view` is what the visitor chose and typed, `asked` is what the shop is asked for: it follows typed words after a pause.
+  const [{ asked, view }, setViews] = useState({ asked: firstView, view: firstView });
+  const [last, setLast] = useState<ArticleListing | null>(null);
+  const told = useRef<Error | null>(null);
+  const viewKey = keyOf(view);
+  const isFirst = viewKey === keyOf(firstView);
+  const isAsked = viewKey === keyOf(asked);
+  const isCurrent = !isFirst && isAsked;
+  const { data, error, isFetching, isPlaceholderData } = useQuery({
+    ...optionsOf(asked),
+    // Off while words are typed, so a view that failed is asked again when its words are typed again.
+    enabled: isCurrent,
+    placeholderData: keepPreviousData,
+    staleTime: viewLifetimeMs,
   });
+  const answer = isCurrent && !isPlaceholderData ? data : undefined;
+
+  // `placeholderData` does not stand in for an answer that failed, so the last list is kept here.
+  if (answer && answer !== last) setLast(answer);
 
   useEffect(() => {
-    if (isFirst) return;
-    let isCurrent = true;
-    const known = answers.current.get(key);
-    const [category, page, query] = JSON.parse(key) as [null | string, number, string];
+    if (isAsked) return;
+    const wait = view.search.trim() === "" || client.getQueryData(optionsOf(view).queryKey) ? 0 : typingPauseMs;
+    const timer = setTimeout(() => setViews((current) => ({ ...current, asked: current.view })), wait);
 
-    async function load() {
-      try {
-        const listing = await browserApi.content.listArticles({
-          page,
-          pageSize: articlesPageSize,
-          ...(category === null ? {} : { categorySlug: category }),
-          ...(query === "" ? {} : { query }),
-        });
+    return () => clearTimeout(timer);
+  }, [client, isAsked, view]);
 
-        answers.current.set(key, listing);
-        if (isCurrent) setAnswer({ key, listing });
-      } catch (error) {
-        if (isCurrent) tellRef.current({ description: readableApiError(error), title: "مقاله‌ها بارگذاری نشد", tone: "danger" });
-      }
-    }
+  useEffect(() => {
+    // By the error itself: a part that is shown again runs this once more for the same failure.
+    if (!isCurrent || isFetching || !error || data !== undefined || told.current === error) return;
+    told.current = error;
+    tell({ description: readableApiError(error), title: "مقاله‌ها بارگذاری نشد", tone: "danger" });
+  }, [data, error, isCurrent, isFetching, tell]);
 
-    // Only typing waits: a press on a category or a page is a whole wish.
-    const timer = setTimeout(() => {
-      if (known) setAnswer({ key, listing: known });
-      else void load();
-    }, known || query === "" ? 0 : typingPauseMs);
+  const listing = isFirst ? first : ((isCurrent ? data : undefined) ?? last ?? first);
+  /** A press is a whole wish: it is asked at once. */
+  const choose = (change: Partial<ArticleView>) => setViews((current) => {
+    const next = { ...current.view, ...change };
 
-    return () => {
-      isCurrent = false;
-      clearTimeout(timer);
-    };
-  }, [isFirst, key]);
-
-  const listing = isFirst ? first : (answer?.listing ?? first);
+    return { asked: next, view: next };
+  });
 
   return {
     articles: listing.items,
@@ -75,9 +82,9 @@ export function useArticleList(first: ArticleListing, tell: Tell) {
     page: Math.min(view.page, Math.max(1, listing.totalPages)),
     search: view.search,
     /** Null shows every article. */
-    selectCategory: (category: null | string) => setView((current) => ({ ...current, category, page: 1 })),
-    setPage: (page: number) => setView((current) => ({ ...current, page })),
-    setSearch: (search: string) => setView((current) => ({ ...current, page: 1, search })),
+    selectCategory: (category: null | string) => choose({ category, page: 1 }),
+    setPage: (page: number) => choose({ page }),
+    setSearch: (search: string) => setViews((current) => ({ ...current, view: { ...current.view, page: 1, search } })),
     totalItems: listing.totalItems,
     totalPages: listing.totalPages,
   };
