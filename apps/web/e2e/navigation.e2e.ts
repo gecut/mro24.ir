@@ -2,7 +2,7 @@ import { instant } from "@next/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 import { warmedUp } from "../scripts/rig/stack.mjs";
-import { phone, sample } from "./_storefront";
+import { hydrated, phone, sample } from "./_storefront";
 
 const header = (page: Page) => page.locator("[data-site-header]:visible");
 
@@ -313,4 +313,134 @@ test("text that was typed into the search field before React came is still there
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(2_500);
   await expect(field).toHaveValue("کیف");
+});
+
+test.describe("the listing answers a press", () => {
+  const results = (page: Page) => page.locator('main [data-focus-key="results"]').filter({ visible: true });
+  /** The products of the results, or the message that there are none. */
+  const products = (page: Page) => results(page).locator("[data-results-body]");
+  /** Where the top of the results stands below the end of the site bar. */
+  const belowBar = (page: Page) => page.evaluate(() => {
+    const top = [...document.querySelectorAll('main [data-focus-key="results"]')].find((element) => element.getClientRects().length > 0)?.getBoundingClientRect().top ?? Number.NaN;
+    const bar = Math.max(0, ...[...document.querySelectorAll("[data-site-bar]")].map((element) => element.getBoundingClientRect().bottom));
+
+    return Math.round(top - bar);
+  });
+  /** Every further answer of the listing takes a second. */
+  const holdAnswers = (page: Page) => page.route("**/shop**", async (route) => {
+    if (route.request().headers().rsc) await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.fallback();
+  });
+
+  test("shows within 300 ms that the products are on their way", async ({ page }) => {
+    await arrive(page, "/shop");
+    await holdAnswers(page);
+    const sort = page.locator('[data-focus-key="sort:price-asc"]').filter({ visible: true });
+    const waited = await sort.evaluate((button: HTMLElement) => new Promise<number>((resolve) => {
+      const start = performance.now();
+      const look = () => {
+        const section = button.closest('[data-focus-key="results"]');
+        const body = section?.querySelector("[data-results-body]");
+        const dimmed = section?.getAttribute("aria-busy") === "true" && body != null && Number(getComputedStyle(body).opacity) < 1;
+
+        if (dimmed || performance.now() - start > 900) resolve(Math.round(performance.now() - start));
+        else requestAnimationFrame(look);
+      };
+
+      button.click();
+      look();
+    }));
+
+    test.info().annotations.push({ description: String(waited), type: "ms to the sign of waiting" });
+    expect(waited).toBeLessThanOrEqual(300);
+    await expect(products(page)).toHaveCSS("opacity", "0.6");
+    await expect(sort).toHaveCSS("opacity", "1");
+    await expect(page).toHaveURL(/sort=price-asc/u);
+    await expect(results(page)).not.toHaveAttribute("aria-busy", "true");
+    await expect(products(page)).toHaveCSS("opacity", "1");
+  });
+
+  for (const [name, size] of [["phone", phone], ["desktop", { viewport: { height: 900, width: 1280 } }]] as const) {
+    test(`shows the next page of products from its top, on a ${name}`, async ({ browser }) => {
+      const context = await browser.newContext({ ...size, ignoreHTTPSErrors: true });
+      const page = await context.newPage();
+
+      await arrive(page, "/shop");
+      const row = results(page).locator("[data-results-body] > div").first();
+
+      // A visitor of a phone is at the end of the sideways row; in right-to-left it scrolls below zero.
+      await row.evaluate((element) => element.scrollBy({ behavior: "instant", left: -10_000 }));
+      const next = page.getByRole("link", { name: "صفحه ۲" });
+
+      await next.scrollIntoViewIfNeeded();
+      expect(await belowBar(page)).toBeLessThan(0);
+      await next.click();
+      await page.waitForURL(/page=2|\/page\/2/u);
+      await expect(page.getByRole("link", { name: "صفحه ۲" })).toHaveAttribute("aria-current", "page");
+      const place = await belowBar(page);
+
+      test.info().annotations.push({ description: String(place), type: "px from the bar to the results after page 2" });
+      expect(Math.abs(place - 12)).toBeLessThanOrEqual(1);
+      expect(await row.evaluate((element) => element.scrollLeft)).toBe(0);
+      await context.close();
+    });
+  }
+
+  test("keeps the sheet of a phone where it is while the page behind it goes to the new products", async ({ browser }) => {
+    const context = await browser.newContext({ ...phone, ignoreHTTPSErrors: true });
+    const page = await context.newPage();
+
+    await arrive(page, "/shop");
+    const sheet = page.getByRole("dialog");
+    const trigger = page.locator("main").getByRole("button", { exact: true, name: "فیلترها" });
+
+    await hydrated(trigger);
+    // As far as a visitor can be who still presses the button: the top of the results is just under the bar.
+    // Twice: the bar of a phone is lower at the top of the page than further down.
+    for (let turn = 0; turn < 2; turn += 1) await page.evaluate((by) => window.scrollBy({ behavior: "instant", top: by }), await belowBar(page) + 10);
+    // Pressed in the page: a tap of Playwright would first scroll the button to another place.
+    await trigger.evaluate((button: HTMLElement) => button.click());
+    await page.waitForTimeout(600);
+    expect(await belowBar(page)).toBeLessThan(0);
+    const stoodAt = (await sheet.boundingBox())?.y;
+
+    await holdAnswers(page);
+    const show = sheet.getByRole("button", { name: /مشاهده .* کالا/u });
+
+    await sheet.getByText("فقط موجود").tap();
+    await expect(show).toHaveAttribute("data-pending", "true", { timeout: 300 });
+    await page.waitForURL(/inStock=1/u);
+    await expect(show).not.toHaveAttribute("data-pending", "true");
+    expect(Math.abs(await belowBar(page) - 12)).toBeLessThanOrEqual(1);
+    await page.waitForTimeout(600);
+    await expect(sheet).toBeInViewport();
+    expect((await sheet.boundingBox())?.y).toBe(stoodAt);
+    await show.tap();
+    await expect(sheet).toBeHidden();
+    await context.close();
+  });
+
+  test("brings the chosen category into its row without scrolling the page", async ({ browser }) => {
+    const context = await browser.newContext({ ...phone, ignoreHTTPSErrors: true });
+    const page = await context.newPage();
+    /** Whether the chosen item lies inside its row. */
+    const inRow = (item: Element) => {
+      const row = (item.parentElement ?? item).getBoundingClientRect();
+      const { left, right } = item.getBoundingClientRect();
+
+      return left >= row.left - 1 && right <= row.right + 1;
+    };
+
+    await arrive(page, "/shop/c/desk");
+    const chosen = page.locator('main section[aria-label="دسته‌بندی‌ها"] button[aria-pressed="true"]').filter({ visible: true });
+
+    await expect.poll(() => chosen.evaluate(inRow)).toBe(true);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await page.locator("main").getByRole("button", { exact: true, name: "فیلترها" }).tap();
+    const chip = page.getByRole("dialog").getByRole("button", { exact: true, name: "میز کار" });
+
+    await expect.poll(() => chip.evaluate(inRow)).toBe(true);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await context.close();
+  });
 });

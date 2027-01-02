@@ -8,6 +8,7 @@ import { createContext, use, useCallback, useEffect, useOptimistic, useRef, useS
 import type { CatalogState } from "./_state.util";
 
 import { findShown, focusSelector, isShown, resultsSelector } from "./_focus-return.util";
+import { showResultsFromTop } from "./_results-place.util";
 import { catalogHref } from "./_state.util";
 
 type LeftFocus = {
@@ -17,7 +18,7 @@ type LeftFocus = {
 };
 
 type ListingNavigation = {
-  /** The results of this address are on the screen, `total` of them on all pages. Gives the focus back. */
+  /** The results of this address are on the screen, `total` of them on all pages. Shows their top and gives the focus back. */
   arrive: (href: string, total: number) => void;
   /** The state of the last press while its results load. */
   asked: CatalogState | null;
@@ -38,7 +39,7 @@ const ListingNavigationContext = createContext<ListingNavigation | null>(null);
 /**
  * Lives in the layout of the listing, so one press shows in the filter panel and in the results alike. The address is the
  * only store: a press goes to the next address, and a further press before the answer builds on it and replaces it. The
- * page stays where the visitor pressed.
+ * page stays where the visitor pressed, unless the top of the new results would be out of sight above.
  */
 export function ListingNavigationProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -64,6 +65,8 @@ export function ListingNavigationProvider({ children }: { children: ReactNode })
     setTotal(count);
     if (current?.href !== href) return;
     left.current = null;
+    // The jump belongs to the press: Back and a link keep the place that Next.js gives them.
+    showResultsFromTop();
     const { activeElement } = document;
 
     if (activeElement && activeElement !== document.body && isShown(activeElement)) return;
