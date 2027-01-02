@@ -6,7 +6,8 @@
  *
  * It only reads the running rig (no deploy), so several groups run side by side, each with its own `--out`:
  * `--routes=home,listing --people=guest,member --sizes=390,1280 --out=name`. It writes .rig/results/<out>.json, the
- * table of the worst as .rig/results/<out>.txt and the sheets into .rig/results/<out>/. Numbers of groups that run at
+ * table of the worst as .rig/results/<out>.txt and the sheets into .rig/results/<out>/; without `--out` the name comes
+ * from the flags, as `feel-cart-member-390`. Numbers of groups that run at
  * the same time share the processor, so compare them only with runs of the same load.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -46,12 +47,12 @@ const sizes = {
 const memberMobile = "09130000001";
 /** No press that buys, signs out, deletes, sends or writes. */
 const forbidden = "افزودن|اضافه|خرید$|تکمیل خرید|پرداخت|ثبت سفارش|ثبت نظر|ثبت‌نام و|خروج|حذف|پاک|لغو سفارش|ارسال|ذخیره|علاقه|افزایش|کاهش|زیاد کردن|کم کردن|مرجوع|تأیید|خبر بده|خبرم|ستاره|رفتن به محتوای اصلی";
-const limits = { presses: 12, loadMs: 6000, pressMs: 500, runMs: 90_000 };
+const limits = { presses: 12, loadMs: 6000, pressMs: 500, arriveMs: 4000, quietMs: 1200, runMs: 90_000 };
 const budgets = { shift: 0.1, task: 50, change: 100, skeleton: 100 };
 
 /** Runs in the page before any script: collects what the browser reports, and watches the skeletons. */
 function observe() {
-  const feel = { shifts: [], tasks: [], frames: [], skeletons: [], press: null, mutation: null };
+  const feel = { shifts: [], tasks: [], frames: [], skeletons: [], press: null };
   const name = (node) => {
     if (!node || node.nodeType !== 1) return node?.parentElement ? name(node.parentElement) : "?";
     const classes = [...node.classList].slice(0, 3).join(".");
@@ -87,54 +88,110 @@ function observe() {
   addEventListener("pointerdown", (event) => {
     if (feel.press) return;
     feel.press = { at: event.timeStamp, epoch: performance.timeOrigin + event.timeStamp };
-    new MutationObserver((_, observer) => {
-      feel.mutation = performance.now();
-      observer.disconnect();
-    }).observe(document, { attributes: true, characterData: true, childList: true, subtree: true });
   }, { capture: true });
 
   const known = new Map();
+  const busy = '[role="status"][aria-busy="true"], .skeleton';
+  const isDrawn = (node) => node.checkVisibility() && node.getBoundingClientRect().height > 0;
+  /** The element and what holds it, each with its neighbours: a replaced parent takes the nearer marks with it. */
+  const chainOf = (element) => {
+    const chain = [];
+
+    for (let node = element; node.parentElement && chain.length < 10; node = node.parentElement) {
+      // What is drawn beside it now is not what replaces it later.
+      chain.push({ node, parent: node.parentElement, beside: new Set([...node.parentElement.children].filter((child) => child !== node && isDrawn(child))) });
+    }
+
+    return chain;
+  };
   const look = () => {
-    for (const element of document.querySelectorAll('[role="status"][aria-busy="true"], .skeleton')) {
+    for (const element of document.querySelectorAll(busy)) {
       // One entry for the outermost: the bones inside belong to their container.
       if (element.parentElement?.closest('[role="status"][aria-busy="true"]') || !element.checkVisibility()) continue;
-      const rect = element.getBoundingClientRect();
-
-      if (rect.height < 40) continue;
+      if (element.getBoundingClientRect().height < 40) continue;
       let entry = known.get(element);
 
       if (!entry) {
-        entry = { element, name: element.getAttribute("aria-label") || name(element), from: performance.now(), parent: element.parentElement, previous: element.previousElementSibling, next: element.nextElementSibling };
+        entry = { element, name: element.getAttribute("aria-label") || name(element), from: performance.now(), chain: chainOf(element) };
         known.set(element, entry);
         feel.skeletons.push(entry);
       }
-      if (entry.until === undefined) entry.skeleton = box(rect, element);
+      if (entry.until === undefined) for (const level of entry.chain) level.box = box(level.node.getBoundingClientRect(), level.node);
     }
     for (const entry of known.values()) {
-      if (entry.until === undefined && (!entry.element.isConnected || !entry.element.checkVisibility())) entry.until = performance.now();
+      // React may keep the element and make it the content.
+      if (entry.until === undefined && (!entry.element.isConnected || !entry.element.checkVisibility() || !entry.element.matches(busy))) entry.until = performance.now();
     }
     requestAnimationFrame(look);
   };
 
   requestAnimationFrame(look);
-  /** The place of what stands now where each skeleton stood. */
+  const contentOf = ({ element, chain }) => {
+    if (element.isConnected && element.checkVisibility() && !element.matches(busy)) return { level: chain[0], nodes: [element] };
+    const level = chain.find(({ parent }) => parent.isConnected && isDrawn(parent));
+
+    if (!level) return { why: "nothing that held it is left" };
+    const { node: gone, parent, beside } = level;
+    const nodes = [...parent.children].filter((node) => node !== gone && node !== element && !beside.has(node) && isDrawn(node));
+
+    return nodes.length > 0 ? { level, nodes } : { why: `nothing stands in its place in ${name(parent)}` };
+  };
+  /** The place of what stands now where each skeleton, or what held it and left with it, stood. */
   feel.replaced = () => feel.skeletons.map((entry) => {
-    const { element, parent, previous, next, from, until, skeleton } = entry;
+    const { from, until, chain } = entry;
+    let skeleton = chain[0].box;
     let content = null;
+    let why = null;
 
-    if (until !== undefined && parent?.isConnected) {
-      const nodes = [];
-      let node = previous?.isConnected && previous.parentElement === parent ? previous.nextElementSibling : parent.firstElementChild;
+    if (until !== undefined) {
+      const found = contentOf(entry);
 
-      for (; node && node !== next; node = node.nextElementSibling) if (node !== element && node.checkVisibility() && node.getBoundingClientRect().height > 0) nodes.push(node);
-      const rects = (nodes.length > 0 ? nodes : [parent]).map((found) => found.getBoundingClientRect());
-      const top = Math.min(...rects.map((rect) => rect.top));
+      why = found.why ?? null;
+      if (found.nodes) {
+        const rects = found.nodes.map((node) => node.getBoundingClientRect());
+        const top = Math.min(...rects.map((rect) => rect.top));
+        const left = Math.min(...rects.map((rect) => rect.left));
 
-      content = { ...box({ height: Math.max(...rects.map((rect) => rect.bottom)) - top, left: Math.min(...rects.map((rect) => rect.left)), top, width: Math.max(...rects.map((rect) => rect.width)) }, parent), element: name(nodes[0] ?? parent) };
+        skeleton = found.level.box;
+        content = { ...box({ height: Math.max(...rects.map((rect) => rect.bottom)) - top, left, top, width: Math.max(...rects.map((rect) => rect.right)) - left }, found.level.parent), element: name(found.nodes[0]) };
+      }
     }
 
-    return { name: entry.name, shownAt: Math.round(from), shownMs: until === undefined ? null : Math.round(until - from), skeleton, content };
+    return { name: entry.name, shownAt: Math.round(from), shownMs: until === undefined ? null : Math.round(until - from), skeleton, content, why };
   });
+
+  /**
+   * Called before a press: the first change of the DOM that belongs to it, for a page that paints by itself. It belongs
+   * to it when it is in or of the control or the region it controls, in a dialog that was not there, or an expanded state.
+   */
+  feel.watch = (control) => {
+    const opened = '[role="dialog"], [role="menu"], [role="listbox"]';
+    const old = new Set(document.querySelectorAll(opened));
+    const regions = [control, ...(control.getAttribute("aria-controls")?.split(" ").map((id) => document.getElementById(id)) ?? [])].filter(Boolean);
+    const isNew = (node) => {
+      const dialog = node.closest?.(opened) ?? node.querySelector?.(opened);
+
+      return Boolean(dialog) && !old.has(dialog);
+    };
+
+    feel.own = null;
+    feel.observer?.disconnect();
+    feel.observer = new MutationObserver((records) => {
+      const isOwn = records.some(({ type, target, attributeName, addedNodes }) => {
+        const node = target.nodeType === 1 ? target : target.parentElement;
+
+        if (!node || !feel.press) return false;
+
+        return regions.some((region) => region.contains(node)) || attributeName === "aria-expanded" || isNew(node)
+          || (type === "childList" && [...addedNodes].some((added) => added.nodeType === 1 && isNew(added)));
+      });
+
+      if (!isOwn) return;
+      feel.observer.disconnect();
+      requestAnimationFrame(() => (feel.own = performance.now()));
+    });
+    feel.observer.observe(document, { attributes: true, characterData: true, childList: true, subtree: true });
+  };
 }
 
 /** Runs in the page: marks the controls that may be pressed and names each, the same way after every reload. */
@@ -153,6 +210,8 @@ function findControls({ forbidden: pattern, most }) {
     // Links to a listing change the page; a link to a product opens its sheet.
     if (element.tagName === "A" && /^\/shop\/(?:c|page|results)(?:[/?]|$)/u.test(href)) continue;
     if (element.type === "submit" && element.closest("form")) continue;
+    // A press on what is chosen already has nothing to show.
+    if (element.matches('[aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current]:not([aria-current="false"]), :checked')) continue;
     const label = (element.getAttribute("aria-label") || element.innerText || element.title || element.querySelector("img")?.alt || element.getAttribute("data-slot") || element.tagName).trim().replace(/\s+/gu, " ").slice(0, 50);
 
     if (no.test(label)) continue;
@@ -222,7 +281,7 @@ async function open(browser, size, storageState) {
   });
   await devtools.send("Page.startScreencast", { format: "jpeg", maxHeight: 844, maxWidth: 640, quality: 60 });
 
-  return { context, devtools, page, recording, screen };
+  return { context, devtools, page, recording, screen, views: new Map() };
 }
 
 const settle = (page, ms = 4000) => page.waitForLoadState("networkidle", { timeout: ms }).catch(() => {});
@@ -232,6 +291,17 @@ async function arrive(page, ms) {
   await settle(page, ms);
   await page.waitForFunction(() => ![...document.querySelectorAll('[role="status"][aria-busy="true"]')].some((element) => element.checkVisibility()), undefined, { timeout: ms }).catch(() => {});
   await settle(page, ms);
+}
+
+/** After a press, as `arrive` after the load: no request on its way and no skeleton, at most `limits.arriveMs`. */
+async function pressArrived(page, requests, until) {
+  while (Date.now() < until) {
+    const isBusy = requests.open.size > 0 || Date.now() - requests.endedAt < 300
+      || await page.evaluate(() => [...document.querySelectorAll('[role="status"][aria-busy="true"]')].some((element) => element.checkVisibility())).catch(() => false);
+
+    if (!isBusy) return;
+    await sleep(100);
+  }
 }
 
 /** The page anew for the next press: loaded and taken over by React. */
@@ -290,7 +360,23 @@ const snapshot = (page) => page.evaluate(() => ({
 
 const isSame = (a, b) => a.dialogs === b.dialogs && a.states === b.states && a.url === b.url;
 
-/** Presses one control and reads what follows for a moment. */
+/** Whether the view paints without a press: watched once for each place of the page, a countdown ticks every second. */
+async function paintsByItself({ page, screen, views }) {
+  const place = await page.evaluate(() => `${location.href} ${Math.round(scrollY / (innerHeight / 2))}`);
+  // Painting right now needs no watching.
+  const isMoving = screen.filter(({ at }) => at >= Date.now() - 150).length > 2;
+
+  if (!isMoving && !views.has(place)) {
+    const since = Date.now();
+
+    await sleep(limits.quietMs);
+    views.set(place, screen.some(({ at }) => at >= since));
+  }
+
+  return isMoving || views.get(place);
+}
+
+/** Presses one control and reads what follows, until what it loads has arrived. */
 async function press(run, control, size) {
   const { page, screen } = run;
   const target = page.locator(`[data-feel="${control.id}"]`);
@@ -298,29 +384,46 @@ async function press(run, control, size) {
   await target.evaluate((element) => element.scrollIntoView({ behavior: "instant", block: "center" }));
   // The pointer stands over it first, so the answer to the press is not the answer to the hover.
   if (size !== "390") await target.hover({ timeout: 2_000 });
-  // Long enough for the scroll and the hover to end: the screen is quiet then, unless the page moves by itself.
-  await sleep(450);
-  await page.evaluate(() => Object.assign(window.__feel, { press: null, mutation: null }));
-  const quietSince = Date.now() - 200;
-  const idle = screen.filter(({ at }) => at >= quietSince).length;
+  // Long enough for the scroll and the hover to end.
+  await sleep(300);
+  const isPainting = await paintsByItself(run);
+  const requests = { open: new Set(), endedAt: 0 };
+  const start = (request) => requests.open.add(request);
+  const end = (request) => {
+    requests.open.delete(request);
+    requests.endedAt = Date.now();
+  };
 
-  await (size === "390" ? target.tap({ timeout: 2_000 }) : target.click({ timeout: 2_000 }));
-  await sleep(limits.pressMs);
-  const feel = await page.evaluate(() => ({ ...window.__feel, skeletons: window.__feel.replaced(), replaced: undefined })).catch(() => null);
+  await target.evaluate((element) => {
+    window.__feel.press = null;
+    window.__feel.watch(element);
+  });
+  page.on("request", start).on("requestfinished", end).on("requestfailed", end);
+  try {
+    await (size === "390" ? target.tap({ timeout: 2_000 }) : target.click({ timeout: 2_000 }));
+    const until = Date.now() + limits.arriveMs;
+
+    await sleep(limits.pressMs);
+    await pressArrived(page, requests, until);
+  } finally {
+    page.off("request", start).off("requestfinished", end).off("requestfailed", end);
+  }
+  const feel = await page.evaluate(() => ({ ...window.__feel, now: performance.now(), skeletons: window.__feel.replaced(), observer: undefined, replaced: undefined, watch: undefined })).catch(() => null);
 
   // A press that loaded a new document left nothing behind to read.
   if (!feel?.press) return { press: control.label, left: page.url().replace(publicOrigin, "") };
   const { at, epoch } = feel.press;
-  const painted = screen.find((frame) => frame.at > epoch);
+  const painted = screen.find((frame) => frame.at > epoch && frame.at <= epoch + limits.pressMs);
+  const change = isPainting ? feel.own : null;
 
   return {
     press: control.label,
-    // A page that paints by itself (a carousel, a countdown) gives no honest time from the screen.
-    changeMs: idle > 2 ? null : round(painted ? painted.at - epoch : null),
-    domMs: round(feel.mutation === null ? null : feel.mutation - at),
-    paintsByItself: idle > 2,
-    shift: shiftsOf(between(feel.shifts, at, at + limits.pressMs)),
-    tasks: tasksOf(feel, at, at + limits.pressMs),
+    // A page that paints by itself (a carousel, a countdown) gives no honest time from the screen, only from its own DOM.
+    changeMs: isPainting ? null : round(painted ? painted.at - epoch : null),
+    domMs: round(change === null || change === undefined ? null : change - at),
+    paintsByItself: isPainting,
+    shift: shiftsOf(between(feel.shifts, at, feel.now)),
+    tasks: tasksOf(feel, at, feel.now),
     skeletons: feel.skeletons.filter(({ shownAt }) => shownAt >= at),
   };
 }
@@ -342,7 +445,7 @@ async function pressAll(run, url, size, results) {
     const before = await snapshot(page);
     const calls = [];
     const note = (request) => {
-      if (request.url().startsWith(publicApiUrl) && request.method() !== "OPTIONS") calls.push(request.url().slice(publicApiUrl.length + 1));
+      if (request.url().startsWith(publicApiUrl) && request.method() !== "OPTIONS") calls.push(`${request.method()} ${request.url().slice(publicApiUrl.length + 1)}`);
     };
 
     page.on("request", note);
@@ -351,10 +454,13 @@ async function pressAll(run, url, size, results) {
     try {
       // A chosen tab or option does not go back by itself.
       isSelection = await page.locator(`[data-feel="${again.id}"]`).evaluate((element) => element.matches('[role="tab"], [aria-selected], [role="radio"]'));
+      const choice = () => page.locator(`[data-feel="${again.id}"]`).getAttribute("aria-selected", { timeout: 500 }).catch(() => null);
+      const chosenBefore = await choice();
       const result = await press(run, again, size);
+      const isChosen = chosenBefore === "false" && await choice() === "true";
       const after = await snapshot(page).catch(() => null);
 
-      results.push({ ...result, opened: after ? after.url !== before.url || after.dialogs > before.dialogs || after.states !== before.states : true, calls });
+      results.push({ ...result, opened: isChosen || (after ? after.url !== before.url || after.dialogs > before.dialogs || after.states !== before.states : true), calls });
     } catch (error) {
       results.push({ press: control.label, error: error.message.split("\n")[0].slice(0, 160), calls });
     }
@@ -414,16 +520,20 @@ function rows(runs) {
   for (const { route, size, person, load: loaded, presses, error } of runs) {
     const row = (what, value, unit, budget, element) => list.push({ route, size, person, what, value, unit, worst: round(value / budget, 2), element: (element ?? "").replaceAll("|", "/").slice(0, 170) });
     const skeletons = (found, where) => {
-      for (const { name, skeleton, content, shownMs } of found) {
+      for (const { name, skeleton, content, shownMs, why } of found) {
         if (!content) {
           if (shownMs === null) row(`skeleton stays ${where}`, skeleton.height, "px", budgets.skeleton, name);
+          else row(`skeleton not compared ${where}`, shownMs, "ms", shownMs || 1, `${name}: ${why}`);
           continue;
         }
+        const { height: tall } = sizes[size].context.viewport;
         const top = content.top - skeleton.top;
+        const left = content.left - skeleton.left;
+        const width = content.width - skeleton.width;
         // Below the edge of the screen nobody sees the skeleton end.
-        const height = Math.min(content.height, sizes[size].context.viewport.height) - Math.min(skeleton.height, sizes[size].context.viewport.height);
+        const height = Math.min(content.height, tall) - Math.min(skeleton.height, tall);
 
-        row(`skeleton vs content ${where}`, Math.max(Math.abs(top), Math.abs(height)), "px", budgets.skeleton, `${name}: top ${skeleton.top} -> ${content.top}, height ${skeleton.height} -> ${content.height}, ${shownMs} ms, ${content.element}`);
+        row(`skeleton vs content ${where}`, Math.max(...[top, left, width, height].map(Math.abs)), "px", budgets.skeleton, `${name}: top ${skeleton.top} -> ${content.top}, left ${skeleton.left} -> ${content.left}, width ${skeleton.width} -> ${content.width}, height ${skeleton.height} -> ${content.height}, ${shownMs} ms, ${content.element}`);
       }
     };
 
@@ -435,13 +545,22 @@ function rows(runs) {
     for (const found of presses ?? []) {
       const what = `«${found.press}»`;
 
-      if (found.error) continue;
+      if (found.error) {
+        row("press failed", 1, "", 1, `${what} ${found.error}`);
+        continue;
+      }
+      if (found.left !== undefined) {
+        row("press left", 1, "", 1, `${what} -> ${found.left}`);
+        continue;
+      }
       if (found.shift?.value > 0) row("press shift", found.shift.value, "", budgets.shift, `${what} ${found.shift.moved[0] ?? ""}`);
       for (const task of found.tasks ?? []) row("press task", task.ms, "ms", budgets.task, `${what} at ${task.at} ms ${task.by ?? ""}`);
-      const change = found.changeMs ?? (found.paintsByItself ? found.domMs : null);
+      const change = found.paintsByItself ? found.domMs : found.changeMs;
+      const opened = `${what} ${found.opened ? "(opened)" : "(nothing opened)"}`;
 
-      if (change !== null && change !== undefined) row(found.changeMs === null ? "press to change (DOM)" : "press to change", change, "ms", budgets.change, what);
-      else if (found.changeMs === null && !found.paintsByItself) row("press shows nothing", limits.pressMs, "ms", budgets.change, what);
+      if (change !== null && change !== undefined) row(found.paintsByItself ? "press to change (DOM)" : "press to change", change, "ms", budgets.change, opened);
+      else if (found.paintsByItself) row("press not measurable", 1, "", 1, `${opened}: the page paints by itself and nothing of the press changed the DOM`);
+      else row("press shows nothing", limits.pressMs, "ms", budgets.change, opened);
       skeletons(found.skeletons ?? [], `after ${what}`);
     }
   }

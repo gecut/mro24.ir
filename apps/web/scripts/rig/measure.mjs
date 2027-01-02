@@ -572,7 +572,7 @@ function table(title, rows) {
 }
 
 const wanted = parts.length > 0 ? parts : ["shells", "pages", "priorities", "navigation", "overlays", "load", "deploy"];
-const out = path.join(rigRoot, "results", `${flags.out ?? (wanted.includes("feel") ? "feel" : buildName)}.json`);
+const out = path.join(rigRoot, "results", `${flags.out ?? (wanted.includes("feel") ? ["feel", flags.routes, flags.people, flags.sizes].filter(Boolean).join("-") : buildName)}.json`);
 const results = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : {};
 /** After each part, so a part that fails takes nothing of the others along. */
 const save = () => writeFileSync(out, `${JSON.stringify(results, null, 2)}\n`);
