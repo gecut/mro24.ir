@@ -11,7 +11,7 @@ The list of task 21 of [the plan](2027-01-01-web-tanstack-query-and-first-screen
 | 22.3 What moves, and what answers a finger | done: 63703a6, 94bd1f8, 1bc4241, 4a25b54, de541cb |
 | 22.4 The message and long words | done: 5134cd6, 68b8f90, 8926c38. In the menu from the side the messages stay below the bar: its close button is at the very top |
 | 22.5 Skeletons on the way to a purchase | done: dbb6352, b967b75, 7188ab3. Listing, product, cart, checkout and payment result have no loading.tsx: the boundary of their page is the skeleton |
-| 22.6 Skeletons of the other pages | open |
+| 22.6 Skeletons of the other pages | done: 790d691, 81424b9. No skeleton for /contact: the page has no boundary and never waits. The neutral panel of the dashboard is 420 px |
 | 22.7 Shelf and product sheet keep their room | open |
 | 22.8 The two carousels | open |
 | 22.9 The cart page | open |
