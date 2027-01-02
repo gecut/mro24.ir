@@ -75,6 +75,17 @@ export function ListingNavigationProvider({ children }: { children: ReactNode })
     (findShown(current.selector) ?? findShown(resultsSelector))?.focus({ preventScroll: true });
   }, []);
 
+  // Back and Forward abandon a press that is still on its way: its results are not waited for any more.
+  useEffect(() => {
+    const forget = () => {
+      left.current = null;
+    };
+
+    window.addEventListener("popstate", forget);
+
+    return () => window.removeEventListener("popstate", forget);
+  }, []);
+
   // A filter in the sheet may have led to another page, whose button for the filters is a new one.
   useEffect(() => {
     if (!areFiltersOpen) return;

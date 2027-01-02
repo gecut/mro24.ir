@@ -51,6 +51,13 @@ function FilterRow({ chosen, items, onChoose, title, wholeClassName }: FilterRow
   );
 }
 
+/**
+ * This button waits for presses elsewhere in the sheet, so it would blink with each fast filter: it fades only when the
+ * answer takes long, and comes back at once.
+ */
+const waitingClassName =
+  "data-pending:opacity-60 data-pending:transition-opacity data-pending:delay-150 data-pending:duration-150 data-pending:ease-[cubic-bezier(0.23,1,0.32,1)]";
+
 /** The filters of a phone and a tablet. Every choice is applied at once, and the button at the end says what is left. */
 export function FilterSheet() {
   const { areFiltersOpen, pending, setFiltersOpen, total } = useCatalogListing();
@@ -64,7 +71,7 @@ export function FilterSheet() {
           <Button className="rounded-lg px-4 text-xs font-bold" onPress={reset} size="md" variant="danger">
             پاک‌کردن
           </Button>
-          <Button className="rounded-lg text-xs font-bold sm:text-sm" fullWidth isPending={pending} onPress={() => setFiltersOpen(false)} size="md" variant="primary">
+          <Button className={`rounded-lg text-xs font-bold sm:text-sm ${waitingClassName}`} fullWidth isPending={pending} onPress={() => setFiltersOpen(false)} size="md" variant="primary">
             مشاهده {formatNumber(total)} کالا
           </Button>
         </div>

@@ -355,9 +355,36 @@ test.describe("the listing answers a press", () => {
     expect(waited).toBeLessThanOrEqual(300);
     await expect(products(page)).toHaveCSS("opacity", "0.6");
     await expect(sort).toHaveCSS("opacity", "1");
+    // Read in the very moment in which the wait ends: the products are back at once, without a fade.
+    const back = await results(page).evaluate((section) => new Promise<{ fading: number; opacity: string }>((resolve) => {
+      new MutationObserver((_, observer) => {
+        const body = section.querySelector("[data-results-body]");
+
+        if (section.getAttribute("aria-busy") === "true" || !body) return;
+        observer.disconnect();
+        resolve({ opacity: getComputedStyle(body).opacity, fading: body.getAnimations().length });
+      }).observe(section, { attributeFilter: ["aria-busy"] });
+    }));
+
+    expect(back).toEqual({ fading: 0, opacity: "1" });
     await expect(page).toHaveURL(/sort=price-asc/u);
+  });
+
+  test("starts the sideways row of a phone at its first card after a press", async ({ browser }) => {
+    const context = await browser.newContext({ ...phone, ignoreHTTPSErrors: true });
+    const page = await context.newPage();
+
+    await arrive(page, "/shop/results?inStock=1");
+    const row = products(page).locator("> div").first();
+
+    // In right-to-left the row scrolls below zero.
+    await row.evaluate((element) => element.scrollBy({ behavior: "instant", left: -10_000 }));
+    expect(await row.evaluate((element) => element.scrollLeft)).toBeLessThan(0);
+    await page.locator('[data-focus-key="sort:price-asc"]').filter({ visible: true }).click();
+    await page.waitForURL(/sort=price-asc/u);
     await expect(results(page)).not.toHaveAttribute("aria-busy", "true");
-    await expect(products(page)).toHaveCSS("opacity", "1");
+    await expect.poll(() => row.evaluate((element) => element.scrollLeft)).toBe(0);
+    await context.close();
   });
 
   for (const [name, size] of [["phone", phone], ["desktop", { viewport: { height: 900, width: 1280 } }]] as const) {
@@ -410,6 +437,7 @@ test.describe("the listing answers a press", () => {
 
     await sheet.getByText("فقط موجود").tap();
     await expect(show).toHaveAttribute("data-pending", "true", { timeout: 300 });
+    await expect(show).toHaveCSS("opacity", "0.6");
     await page.waitForURL(/inStock=1/u);
     await expect(show).not.toHaveAttribute("data-pending", "true");
     // Products are still to be seen, so the place stays.
@@ -420,6 +448,46 @@ test.describe("the listing answers a press", () => {
     await show.tap();
     await expect(sheet).toBeHidden();
     await context.close();
+  });
+
+  test("forgets a press that Back abandons before its answer", async ({ page }) => {
+    await page.clock.install();
+    await arrive(page, "/shop/results?inStock=1");
+    const first = page.getByRole("link", { name: "صفحه ۱" });
+    const second = page.getByRole("link", { name: "صفحه ۲" });
+    /** Goes to page 2 and down to its pages. */
+    const toSecondPage = async () => {
+      await second.click();
+      await page.waitForURL(/page=2/u);
+      await expect(second).toHaveAttribute("aria-current", "page");
+      await first.scrollIntoViewIfNeeded();
+    };
+    /** Where Back leads, once the first page is there. */
+    const backToFirstPage = async () => {
+      await page.goBack();
+      await expect(page).toHaveURL(/results\?inStock=1$/u);
+      await expect(first).toHaveAttribute("aria-current", "page");
+      await page.waitForTimeout(1500);
+
+      return page.evaluate(() => scrollY);
+    };
+
+    await toSecondPage();
+    const withoutPress = await backToFirstPage();
+
+    await toSecondPage();
+    // Minutes later Next.js has forgotten the first page, so a press to it waits for the server again. Back does not.
+    await page.clock.fastForward("10:00");
+    await holdAnswers(page);
+    const held = page.waitForRequest((request) => {
+      const headers = request.headers();
+
+      return headers.rsc !== undefined && headers["next-router-prefetch"] === undefined && request.url().includes("inStock=1");
+    });
+
+    await first.click();
+    await held;
+    expect(await backToFirstPage()).toBe(withoutPress);
   });
 
   test("shows the message of an empty result to a visitor who is far down, on a desktop", async ({ browser }) => {

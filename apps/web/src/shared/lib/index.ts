@@ -27,6 +27,7 @@ export { forwardedCookieHeader, hasSessionCookie } from "./session-cookie.util";
 export { announceSessionRenewed, announceSignedIn, sessionRenewedEvent, signedInEvent } from "./signed-in.util";
 export { announceSignedOut, signedOutEvent } from "./signed-out.util";
 export { singleFlight } from "./single-flight.util";
+export { siteBarEnd } from "./site-bar.util";
 export {
   brandAssets,
   siteAssets,
