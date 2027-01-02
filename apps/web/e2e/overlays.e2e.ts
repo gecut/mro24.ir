@@ -5,14 +5,17 @@ import { fillSignIn, phone } from "./_storefront";
 
 /** One animation frame of a backdrop; `null` when it is not in the page. */
 type Frame = { filter: string; isClosed: boolean; opacity: string } | null;
-type Recorder = Window & { __frames: Frame[]; __recording?: object };
+/** One CSS fade of that backdrop: its length, and whether the backdrop left the page while a visible part was still to come. */
+type Fade = { duration: number; isCut: boolean };
+type Recording = { fades: Fade[]; frames: Frame[] };
+type Recorder = Window & { __fades: { duration: number; isCut: Promise<boolean> }[]; __frames: Frame[]; __recording?: object };
 type Kind = "modal" | "sheet";
 
 const panels = { modal: '[data-slot="modal-dialog"]', sheet: '[data-slot="sheet-content"]' };
 
 const sheets = {
   product: { close: "بستن مشخصات محصول", from: "/shop", open: "main a[href='/shop/round-wall-clock']" },
-  menu: { close: "بستن منو", from: "/", open: 'button[aria-label="باز کردن منو"]' },
+  menu: { close: "بستن منو", from: "/", open: 'button[aria-label="باز کردن منو"]', out: "--overlay-out-side" },
   filters: { close: "بستن فیلترها", from: "/shop", open: '[data-focus-key="filters"]' },
   "sign-in": { before: 'button[aria-label="باز کردن منو"]', close: "بستن پنجره ورود", from: "/", open: '[data-slot="sheet-content"] a:has-text("ورود / ثبت‌نام")' },
 };
@@ -26,7 +29,7 @@ async function arrive(page: Page, address: string, opener: string) {
   await expect.poll(() => visible(page, opener).evaluate((element) => Object.keys(element).some((key) => key.startsWith("__reactProps")))).toBe(true);
 }
 
-/** Records, frame by frame, the backdrop that the next press brings, or with `isClosing` the one that it takes away. */
+/** Records, frame by frame, the backdrop that the next press brings, or with `isClosing` the one that it takes away, and its fades. */
 async function record(page: Page, kind: Kind, isClosing = false) {
   await page.evaluate(({ isClosing, selector }) => {
     const recorder = window as unknown as Recorder;
@@ -35,7 +38,9 @@ async function record(page: Page, kind: Kind, isClosing = false) {
 
     // The loop of an earlier recording still has one frame to come: it must not go on into this one.
     const recording = {};
+    const seen = new Set<Animation>();
 
+    recorder.__fades = [];
     recorder.__frames = [];
     recorder.__recording = recording;
     const look = () => {
@@ -46,6 +51,22 @@ async function record(page: Page, kind: Kind, isClosing = false) {
         const isClosed = backdrop.closest("[data-closed], [data-exiting]") !== null;
 
         recorder.__frames.push({ filter: style.backdropFilter, isClosed, opacity: style.opacity });
+        // The browser lists a fade from its first frame on, however slow the machine draws the others.
+        for (const animation of backdrop.getAnimations()) {
+          const effect = animation.effect as KeyframeEffect;
+
+          if (seen.has(animation) || !effect.getKeyframes().some((keyframe) => "opacity" in keyframe)) continue;
+          seen.add(animation);
+          const duration = Number(effect.getComputedTiming().duration);
+          let start = Number.POSITIVE_INFINITY;
+
+          void animation.ready.then(() => {
+            start = Number(animation.startTime);
+          });
+          // A fade rejects when its backdrop leaves before the end. In the last tenth the ease-out has under 2 % of dim left,
+          // and the side sheet leaves there; a fade that is left earlier is seen to jump.
+          recorder.__fades.push({ duration, isCut: animation.finished.then(() => false, () => performance.now() - start < 0.9 * duration) });
+        }
       } else if (backdrop) recorder.__frames.push(null);
       requestAnimationFrame(look);
     };
@@ -54,13 +75,14 @@ async function record(page: Page, kind: Kind, isClosing = false) {
   }, { isClosing, selector: `[data-slot="${kind}-backdrop"]` });
 }
 
-function stopRecording(page: Page): Promise<Frame[]> {
-  return page.evaluate(() => {
+function stopRecording(page: Page): Promise<Recording> {
+  return page.evaluate(async () => {
     const recorder = window as unknown as Recorder;
 
     delete recorder.__recording;
+    const fades = await Promise.all(recorder.__fades.map(async ({ duration, isCut }) => ({ duration, isCut: await isCut })));
 
-    return recorder.__frames;
+    return { fades, frames: recorder.__frames };
   });
 }
 
@@ -94,38 +116,66 @@ async function open(page: Page, kind: Kind, opener: Locator) {
   return stopRecording(page);
 }
 
-/** Presses the close button and records until long after the movement. */
+/** Presses the close button and records until the backdrop has left the page. */
 async function close(page: Page, kind: Kind, name: string) {
   await record(page, kind, true);
   await page.getByRole("button", { exact: true, name }).click();
-  await page.waitForTimeout(800);
+  await page.waitForFunction(() => (window as unknown as Recorder).__frames.at(-1) === null);
 
   return stopRecording(page);
 }
 
 const present = (frames: Frame[]) => frames.filter((frame) => frame !== null);
-const opacities = (frames: Frame[]) => new Set(present(frames).map((frame) => frame.opacity));
 
-function expectGradual(opening: Frame[], closing: Frame[]) {
-  const frames = present([...opening, ...closing]);
+/** A length of the style sheet, as `--overlay-in`, in milliseconds. */
+const milliseconds = (page: Page, property: string) => page.evaluate((property) => {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(property).trim();
+
+  return Number.parseFloat(value) * (value.endsWith("ms") ? 1 : 1_000);
+}, property);
+
+/**
+ * The dim comes and goes by a fade of the length that the style sheet gives it, and a frame shows it part of the way. The
+ * frames are not counted: their number says how fast the machine is, not how the dim moves.
+ */
+async function expectGradual(page: Page, opening: Recording, closing: Recording, out = "--overlay-out") {
+  const frames = present([...opening.frames, ...closing.frames]);
 
   expect([...new Set(frames.map((frame) => frame.filter))], "the blur never switches").toEqual(["blur(8px)"]);
-  expect(opacities(opening).size, "the dim comes gradually").toBeGreaterThan(4);
-  expect(opening.at(-1)?.opacity).toBe("1");
-  expect(opacities(closing).size, "the dim goes gradually").toBeGreaterThan(4);
-  expect(closing.at(-1)?.opacity ?? "0").toBe("0");
+  for (const [way, recording, property] of [["comes", opening, "--overlay-in"], ["goes", closing, out]] as const) {
+    const duration = await milliseconds(page, property);
+
+    expect(duration, property).toBeGreaterThan(0);
+    expect(recording.fades, `the dim ${way} by one whole fade`).toEqual([{ duration, isCut: false }]);
+    expect(present(recording.frames).map((frame) => Number(frame.opacity)).filter((opacity) => opacity > 0 && opacity < 1), `the dim ${way} gradually`).not.toEqual([]);
+  }
+  expect(opening.frames.at(-1)?.opacity).toBe("1");
 }
 
 /** Puts a finger down on the control, asks meanwhile, and lifts it: a tap in two halves. */
 async function hold(page: Page, control: Locator, meanwhile: () => Promise<void>) {
-  // Not the smooth scroll of the page: a finger that lands while it runs presses another place.
-  await control.evaluate((element) => element.scrollIntoView({ behavior: "instant", block: "center" }));
-  const box = await control.boundingBox();
+  const point = await control.evaluate(async (element) => {
+    const centre = () => {
+      const { height, width, x, y } = element.getBoundingClientRect();
 
-  if (!box) throw new Error("the control is not on the screen");
+      return { x: x + width / 2, y: y + height / 2 };
+    };
+    const isHit = () => element.contains(document.elementFromPoint(centre().x, centre().y));
+
+    // Only when the finger cannot reach it: a scroll also moves the page behind an open sheet, and the sheet follows one
+    // frame later. Not the smooth scroll of the page: a finger that lands while it runs presses another place.
+    if (!isHit()) {
+      element.scrollIntoView({ behavior: "instant", block: "center" });
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }
+
+    return isHit() ? centre() : null;
+  });
+
+  if (!point) throw new Error("the finger would land on something else");
   const finger = await page.context().newCDPSession(page);
 
-  await finger.send("Input.dispatchTouchEvent", { touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }], type: "touchStart" });
+  await finger.send("Input.dispatchTouchEvent", { touchPoints: [point], type: "touchStart" });
   await meanwhile();
   await finger.send("Input.dispatchTouchEvent", { touchPoints: [], type: "touchEnd" });
 }
@@ -155,8 +205,7 @@ test.describe("on a phone", () => {
       const opening = await open(page, "sheet", visible(page, sheet.open));
       const closing = await close(page, "sheet", sheet.close);
 
-      expectGradual(opening, closing);
-      expect(Number(present(closing).at(-1)?.opacity), "the dim is gone when the sheet leaves").toBeLessThan(0.05);
+      await expectGradual(page, opening, closing, "out" in sheet ? sheet.out : undefined);
     });
   }
 
@@ -210,7 +259,7 @@ test.describe("on a phone", () => {
     await page.waitForTimeout(100);
     await page.keyboard.press("Escape");
     await page.waitForTimeout(800);
-    const frames = await stopRecording(page);
+    const { frames } = await stopRecording(page);
     const from = frames.findIndex((frame) => frame === null || frame.isClosed);
     const back = present(frames.slice(from)).map((frame) => Number(frame.opacity));
     const reached = Number(frames[from - 1]?.opacity);
@@ -226,7 +275,7 @@ test.describe("on a phone", () => {
     await arrive(page, sheets["sign-in"].from, sheets["sign-in"].before);
     expect(await hasFinger(page), "the test has a finger").toBe(true);
     await open(page, "sheet", visible(page, sheets["sign-in"].before));
-    const frames = await open(page, "sheet", visible(page, sheets["sign-in"].open));
+    const { frames } = await open(page, "sheet", visible(page, sheets["sign-in"].open));
 
     expect(frames.at(-1)).toMatchObject({ filter: "blur(8px)", opacity: "1" });
   });
@@ -235,7 +284,7 @@ test.describe("on a phone", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await arrive(page, sheets.product.from, sheets.product.open);
     expect(await hasFinger(page), "the test has a finger").toBe(true);
-    const frames = await open(page, "sheet", visible(page, sheets.product.open));
+    const { frames } = await open(page, "sheet", visible(page, sheets.product.open));
 
     expect(frames[0]).toMatchObject({ filter: "blur(8px)", opacity: "1" });
   });
@@ -249,6 +298,6 @@ test.describe("on a computer", () => {
     const opening = await open(page, "modal", visible(page, sheets.product.open));
     const closing = await close(page, "modal", sheets.product.close);
 
-    expectGradual(opening, closing);
+    await expectGradual(page, opening, closing);
   });
 });
