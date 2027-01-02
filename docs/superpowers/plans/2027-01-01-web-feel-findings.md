@@ -6,7 +6,7 @@ The list of task 21 of [the plan](2027-01-01-web-tanstack-query-and-first-screen
 
 | Task | State |
 | --- | --- |
-| 22.1 Cart after a sign-out | open |
+| 22.1 Cart after a sign-out | done: 856c003, 9a68e77, a8645c0, 001f460. Found on the way: a waiting change was sent after the sign-out. New text: «از حساب خود خارج شده‌اید. دوباره تلاش کنید.» |
 | 22.2 The listing answers a press | open |
 | 22.3 What moves, and what answers a finger | open |
 | 22.4 The message and long words | open |
