@@ -48,6 +48,7 @@ const link = new OpenAPILink(browserApiContract, {
 
       return response;
     } catch (error) {
+      if (request.signal.aborted) throw error;
       logBrowserFailure(
         browserApiFailureLevel(0),
         {

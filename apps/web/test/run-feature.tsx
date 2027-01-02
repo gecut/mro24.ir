@@ -1,11 +1,12 @@
 import type { ComponentType, ReactNode } from "react";
 
+import { QueryClientProvider } from "@tanstack/react-query";
 import { Window } from "happy-dom";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { act, Activity, Fragment, useState } from "react";
 import { createRoot } from "react-dom/client";
 
-import { AccountGateContext, type AccountGateRequest } from "@/shared/lib/client";
+import { AccountGateContext, type AccountGateRequest, shopQueryClient } from "@/shared/lib/client";
 
 import { leftOpen } from "./close-browsers";
 
@@ -138,6 +139,7 @@ export async function runFeature<Feature>(
     return value instanceof Response ? value.clone() : Response.json(value ?? null);
   }) as typeof globalThis.fetch, left);
   const run = { calls, gates, left, router } as FeatureRun<Feature>;
+  const client = shopQueryClient();
   const root = createRoot(document.body.appendChild(document.createElement("div")));
   const routes = {
     back: () => void router.push("back"),
@@ -161,18 +163,22 @@ export async function runFeature<Feature>(
   });
   run.close = async () => {
     await act(async () => root.unmount());
+    // Ends the timers of the cache, so nothing of this test runs in a later one.
+    client.clear();
     await closeBrowser();
     if (unanswered.length > 0) throw new Error(`The test names no answer for ${unanswered.join(", ")}`);
   };
   await act(async () => {
     root.render(
-      <AppRouterContext.Provider value={routes}>
-        <AccountGateContext.Provider value={(request = {}) => void gates.push(request)}>
-          <Within>
-            <Page />
-          </Within>
-        </AccountGateContext.Provider>
-      </AppRouterContext.Provider>,
+      <QueryClientProvider client={client}>
+        <AppRouterContext.Provider value={routes}>
+          <AccountGateContext.Provider value={(request = {}) => void gates.push(request)}>
+            <Within>
+              <Page />
+            </Within>
+          </AccountGateContext.Provider>
+        </AppRouterContext.Provider>
+      </QueryClientProvider>,
     );
     for (let turn = 0; turn < 10; turn += 1) await settled();
   });
