@@ -1,29 +1,20 @@
 import assert from "node:assert/strict";
-import test, { after } from "node:test";
+import test from "node:test";
 
 import { refusal, runFeature } from "@test/run-feature";
 
 import { signedInEvent, signedOutEvent } from "@/shared/lib";
+import { fetchCurrentUser } from "@/shared/lib/client";
 
 import { useSiteChromeAccount } from "./account.feature.client";
-
-type ModuleMocker = { module: (specifier: string, factory: () => Record<string, unknown>) => void };
-
-// "bun:test" is loaded through a variable so the web tsconfig needs no Bun types.
-const bunTestSpecifier = "bun:test";
-const { mock } = (await import(bunTestSpecifier)) as { mock: ModuleMocker };
-const currentUser = { ...(await import("@/shared/lib/current-user.service.client")) };
-
-// The other test files of the process get the real one back.
-after(() => {
-  mock.module("@/shared/lib/current-user.service.client", () => currentUser);
-});
 
 const member = "nexload_sid_set=1";
 
 test("the header knows a member, and a guest without a call", async () => {
   const page = await runFeature(useSiteChromeAccount, { answers: { "GET /auth/me": { displayName: "مریم", id: 1 } }, cookie: member });
 
+  // The cache tells the part on a timer, one turn after the answer.
+  await page.act(() => undefined);
   assert.equal(page.now.isMember, true);
   await page.close();
   const guest = await runFeature(useSiteChromeAccount);
@@ -86,25 +77,26 @@ test("a header that is gone changes nothing with a late answer", async () => {
 });
 
 test("a refusal from before a sign-in does not sign out who signed in meanwhile", async () => {
-  // A tab forgets the call from before the sign-in; its own test shows that. Here each reading is a call of its own.
-  const readings: PromiseWithResolvers<{ displayName: string }>[] = [];
-
-  mock.module("@/shared/lib/current-user.service.client", () => ({
-    fetchCurrentUser: () => {
-      const reading = Promise.withResolvers<{ displayName: string }>();
-
-      readings.push(reading);
-
-      return reading.promise;
-    },
-  }));
-  const page = await runFeature(useSiteChromeAccount, { cookie: member });
+  const waiting: ((answer: unknown) => void)[] = [];
+  const page = await runFeature(useSiteChromeAccount, { answers: { "GET /auth/me": () => new Promise((resolve) => waiting.push(resolve)) }, cookie: member });
 
   await page.act(() => window.dispatchEvent(new Event(signedInEvent)));
-  assert.equal(readings.length, 2);
-  await page.act(() => readings[1]?.resolve({ displayName: "مریم" }));
+  assert.equal(page.calls.length, 2);
+  await page.act(() => waiting[1]?.({ displayName: "مریم", id: 1 }));
   assert.equal(page.now.isMember, true);
-  await page.act(() => readings[0]?.reject(new Error("The session ended.")));
+  await page.act(() => waiting[0]?.(refusal(401, "UNAUTHORIZED", "وارد شوید.")));
+
+  assert.equal(page.now.isMember, true);
+  await page.close();
+});
+
+test("the header and a reader of the person at the same time share one call", async () => {
+  const { answer, answers } = waitingAnswers();
+  const page = await runFeature(useSiteChromeAccount, { answers, cookie: member });
+
+  await page.act(() => fetchCurrentUser());
+  assert.equal(page.calls.length, 1);
+  await page.act(() => answer({ displayName: "مریم", id: 1 }));
 
   assert.equal(page.now.isMember, true);
   await page.close();

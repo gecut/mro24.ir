@@ -165,6 +165,8 @@ export async function runFeature<Feature>(
     await act(async () => root.unmount());
     // Ends the timers of the cache, so nothing of this test runs in a later one.
     client.clear();
+    // What the cache had queued for the parts runs now, while the browser is still there.
+    await settled();
     await closeBrowser();
     if (unanswered.length > 0) throw new Error(`The test names no answer for ${unanswered.join(", ")}`);
   };

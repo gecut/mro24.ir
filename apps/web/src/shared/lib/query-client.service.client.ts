@@ -27,6 +27,8 @@ export function shopQueryClient(): QueryClient {
   const personal = { predicate: ({ queryKey }: { queryKey: QueryKey }) => !isPublicQueryKey(queryKey) };
   const drop = () => {
     void client.cancelQueries(personal);
+    // Emptied first: a cancelled call that nobody reads would otherwise give its caller the answer that was kept.
+    for (const query of client.getQueryCache().findAll(personal)) query.reset();
     // A query that a mounted part turned off counts as inactive, and that part would keep showing what it had.
     client.removeQueries({ predicate: (query) => !isPublicQueryKey(query.queryKey) && query.getObserversCount() === 0 });
   };
@@ -38,10 +40,7 @@ export function shopQueryClient(): QueryClient {
     void client.resetQueries(personal);
   });
   // A sign-out asks nothing: a query is still on until React renders, and a stale cookie would be refused again and again.
-  window.addEventListener(signedOutEvent, () => {
-    drop();
-    for (const query of client.getQueryCache().findAll(personal)) query.reset();
-  });
+  window.addEventListener(signedOutEvent, drop);
 
   return client;
 }
