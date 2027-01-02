@@ -1,9 +1,12 @@
 import { Skeleton } from "@heroui/react";
 
-/** Mirrors the first step beside the summary. */
-export function CheckoutPageSkeleton() {
+/**
+ * Mirrors the first step beside the summary.
+ * `atOnce` for a second read of the checkout, which takes the place of what was to be seen: a wait would blink.
+ */
+export function CheckoutPageSkeleton({ atOnce = false }: { atOnce?: boolean }) {
   return (
-    <div aria-busy="true" aria-label="در حال بارگذاری تسویه‌حساب" className="skeleton-delay grid grid-cols-1 gap-6 lg:grid-cols-12" role="status">
+    <div aria-busy="true" aria-label="در حال بارگذاری تسویه‌حساب" className={`grid grid-cols-1 gap-6 lg:grid-cols-12 ${atOnce ? "" : "skeleton-delay"}`} role="status">
       <div className="space-y-6 lg:col-span-8" data-page-frame="">
         <section className="space-y-5 rounded-3xl bg-default/60 p-5">
           <div className="space-y-3">

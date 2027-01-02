@@ -1,6 +1,10 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { instant } from "@next/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
+import { rigRoot } from "../scripts/rig/config.mjs";
 import { warmedUp } from "../scripts/rig/stack.mjs";
 import { fillSignIn, hydrated, phone, sample } from "./_storefront";
 
@@ -132,6 +136,18 @@ test.describe("a route draws its own skeleton, and the page keeps its frame", ()
     await page.goto(address);
   }
 
+  /** The opacity of a waiting skeleton at a moment of its wait, whatever the clock says now. */
+  const opacityAt = (skeleton: Locator, ms: number) =>
+    skeleton.evaluate((element, time) => {
+      const waiting = element.closest(".skeleton-delay") as Element;
+      const [wait] = waiting.getAnimations();
+
+      wait?.pause();
+      if (wait) wait.currentTime = time;
+
+      return getComputedStyle(waiting).opacity;
+    }, ms);
+
   /** A member with one line in the cart, which `leave` takes out again. */
   async function buyer(page: Page, mobile: string) {
     await page.goto("/auth?return=%2Fshop%2Fcanvas-tote-bag");
@@ -170,21 +186,18 @@ test.describe("a route draws its own skeleton, and the page keeps its frame", ()
           await openWithoutThePage(stored, route.address);
           const skeleton = stored.locator(skeletonFrame).filter({ visible: true }).first();
 
-          await expect(skeleton).toBeVisible();
-          // Nothing for the first 150 ms, by CSS alone, and then it shows.
-          expect(await skeleton.evaluate((element) => {
-            const waiting = element.closest(".skeleton-delay");
+          try {
+            await expect(skeleton).toBeVisible();
+            await expect.poll(() => skeleton.evaluate((element) => getComputedStyle(element.closest(".skeleton-delay") as Element).opacity)).toBe("1");
+            const expected = await frameTop(stored, skeletonFrame);
 
-            return waiting && getComputedStyle(waiting).animationDelay;
-          })).toBe("0.15s");
-          await expect.poll(() => skeleton.evaluate((element) => getComputedStyle(element.closest(".skeleton-delay") as Element).opacity)).toBe("1");
-          const expected = await frameTop(stored, skeletonFrame);
-
-          await stored.close();
-          await arrive(page, route.address);
-          await expect(page.locator(skeletonFrame).filter({ visible: true })).toHaveCount(0);
-          expect(Math.abs(await frameTop(page, frame) - expected)).toBeLessThanOrEqual(1);
-          await leave?.();
+            await stored.close();
+            await arrive(page, route.address);
+            await expect(page.locator(skeletonFrame).filter({ visible: true })).toHaveCount(0);
+            expect(Math.abs(await frameTop(page, frame) - expected)).toBeLessThanOrEqual(1);
+          } finally {
+            await leave?.();
+          }
         });
       }
     });
@@ -199,16 +212,30 @@ test.describe("a route draws its own skeleton, and the page keeps its frame", ()
     await page.goto("/cart");
     const skeleton = page.locator("main [aria-busy=true]").filter({ has: page.locator("[data-page-frame]"), visible: true });
 
-    await expect(skeleton).toBeVisible();
-    // A second wait of 150 ms would blink: the visitor saw the fallback before it.
-    await expect.poll(() => skeleton.evaluate((element) => getComputedStyle(element).opacity)).toBe("1");
-    expect(await skeleton.evaluate((element) => getComputedStyle(element).animationName)).toBe("none");
-    await page.unroute(/\/_next\/static\/.*\.js/u);
-    await leave();
+    try {
+      await expect(skeleton).toBeVisible();
+      // A second wait of 150 ms would blink: the visitor saw the fallback before it.
+      await expect.poll(() => skeleton.evaluate((element) => getComputedStyle(element).opacity)).toBe("1");
+      expect(await skeleton.evaluate((element) => getComputedStyle(element).animationName)).toBe("none");
+    } finally {
+      await page.unroute(/\/_next\/static\/.*\.js/u);
+      await leave();
+    }
   });
 
-  test("shows its skeleton with reduced motion too, and without a script", async ({ browser }) => {
-    const still = await browser.newContext({ ...phone, ignoreHTTPSErrors: true, javaScriptEnabled: false, reducedMotion: "reduce" });
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`waits 150 ms unseen and then shows, motion ${reducedMotion}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion });
+      await openWithoutThePage(page, sample.product);
+      const skeleton = page.locator(skeletonFrame).filter({ visible: true }).first();
+
+      await expect(skeleton).toBeVisible();
+      expect([await opacityAt(skeleton, 0), await opacityAt(skeleton, 149), await opacityAt(skeleton, 151)]).toEqual(["0", "0", "1"]);
+    });
+  }
+
+  test("shows its skeleton without a script", async ({ browser }) => {
+    const still = await browser.newContext({ ...phone, ignoreHTTPSErrors: true, javaScriptEnabled: false });
     const page = await still.newPage();
 
     // A page this small stands in the stored HTML without a script.
@@ -217,6 +244,118 @@ test.describe("a route draws its own skeleton, and the page keeps its frame", ()
 
     await expect.poll(() => waiting.evaluate((element) => getComputedStyle(element).opacity)).toBe("1");
     await still.close();
+  });
+
+  // The HTML of the build is what a first visit streams from: the fallback of the route, and later the one of the page.
+  // Two alike begin the wait anew, and the screen goes blank between them.
+  test("the build holds no skeleton twice", () => {
+    const shells = ["index", "shop", "shop/[slug]", "cart", "checkout", "payment/result", "blogs", "privacy", "terms", "contact"];
+    const twice = shells.flatMap((shell) => {
+      const html = readFileSync(path.join(rigRoot, `builds/testing/apps/web/.next/server/app/${shell}.html`), "utf8");
+      const fallbacks = [...html.matchAll(/<template id="B:[0-9a-f]+"><\/template><div aria-busy="true"[^>]*? class="([^"]*)"/gu)].map(([, look]) => look);
+
+      return fallbacks.length === new Set(fallbacks).size ? [] : [shell];
+    });
+
+    expect(twice).toEqual([]);
+  });
+
+  test.describe("on a slow line", () => {
+    test.use(phone);
+
+    type Frame = "content" | "shown" | "unseen";
+    type Watched = { __frames: Frame[]; __waits: number };
+
+    /**
+     * Notes for every frame what stands of the skeletons of a page: nothing, one still in its wait, or one to be seen.
+     * `__waits` counts the moments at which a new wait began.
+     */
+    const watch = (page: Page) =>
+      page.addInitScript(() => {
+        const watched = window as unknown as Watched;
+        const known = new WeakSet();
+
+        Object.assign(watched, { __frames: [], __waits: 0 });
+        const look = () => {
+          const skeletons = [...document.querySelectorAll("main .skeleton-delay, main [role=status][aria-busy=true]")]
+            .filter((element) => element.getClientRects().length > 0);
+          const waiting = skeletons.filter((element) => element.classList.contains("skeleton-delay"));
+          const isUnseen = (element: Element) => Number(getComputedStyle(element.closest(".skeleton-delay") ?? element).opacity) < 1;
+
+          if (waiting.some((element) => !known.has(element))) watched.__waits += 1;
+          for (const element of waiting) known.add(element);
+          const now: Frame = skeletons.length === 0 ? "content" : skeletons.every(isUnseen) ? "unseen" : "shown";
+
+          if (watched.__frames.at(-1) !== now) watched.__frames.push(now);
+          requestAnimationFrame(look);
+        };
+
+        requestAnimationFrame(look);
+      });
+    const forget = (page: Page) => page.evaluate(() => Object.assign(window, { __frames: [], __waits: 0 }));
+
+    /** One wait at most, and from it one way to the content: seen never turns unseen, and no skeleton comes back. */
+    async function expectOneSkeleton(page: Page) {
+      await expect(page.locator("main [role=status][aria-busy=true]").filter({ visible: true })).toHaveCount(0, { timeout: 30_000 });
+      await page.waitForTimeout(800);
+      const { frames, waits } = await page.evaluate(() => {
+        const { __frames, __waits } = window as unknown as Watched;
+
+        return { frames: __frames, waits: __waits };
+      });
+
+      expect(waits).toBeLessThanOrEqual(1);
+      // What stood before the press is content too.
+      expect(frames.join(" ")).toMatch(/^(content ?)?(unseen ?)?(shown ?)?(content)?$/u);
+    }
+
+    /** The answers of the shop take long from now on; what was loaded ahead is there already. */
+    const slowAnswers = (page: Page) =>
+      page.route("**/*", async (route) => {
+        const headers = route.request().headers();
+        const isAnswer = (headers.rsc !== undefined && headers["next-router-prefetch"] === undefined) || route.request().url().includes("/rpc/");
+
+        if (isAnswer) await new Promise((resolve) => setTimeout(resolve, 1200));
+        await route.fallback();
+      });
+
+    const presses = [
+      { from: "/contact", to: "/" },
+      { from: "/", to: "/shop" },
+      { from: "/shop/c/bags", to: sample.product },
+      { from: "/", to: "/cart" },
+      { from: "/", to: "/blogs" },
+      { from: "/", to: "/privacy" },
+      { from: "/", to: "/contact" },
+      { from: "/cart", member: "09130000117", to: "/checkout" },
+    ];
+
+    for (const { from, member, to } of presses) {
+      test(`draws one skeleton from the press on ${from} to ${to}`, async ({ page }) => {
+        const leave = member === undefined ? null : await buyer(page, member);
+
+        try {
+          await watch(page);
+          await arrive(page, from);
+          const link = to === sample.product
+            ? await openQuickView(page, to)
+            : to === "/checkout"
+              ? page.getByRole("button", { name: "تأیید سبد خرید و ادامه" })
+              : page.locator(`a[href="${to}"]`).filter({ visible: true }).first();
+
+          await link.scrollIntoViewIfNeeded();
+          await page.waitForLoadState("networkidle");
+          await slowAnswers(page);
+          await forget(page);
+          await link.evaluate((element: HTMLElement) => element.click());
+          await page.waitForURL(`**${to}`);
+          await expectOneSkeleton(page);
+        } finally {
+          await page.unrouteAll({ behavior: "ignoreErrors" });
+          await leave?.();
+        }
+      });
+    }
   });
 });
 

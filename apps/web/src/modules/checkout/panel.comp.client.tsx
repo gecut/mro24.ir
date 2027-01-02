@@ -36,7 +36,7 @@ export function CheckoutPanel({ customer, initial, mapKey }: CheckoutPanelProps)
   const { address, can, cart, failure, preview, step, waitingOrderId } = checkout;
   const addAddress = () => setSheetOpen(true);
 
-  if (checkout.isLoading) return <CheckoutPageSkeleton />;
+  if (checkout.isLoading) return <CheckoutPageSkeleton atOnce />;
   if (cart.items.length === 0) {
     return waitingOrderId === null ? (
       <CartEmptyState />
