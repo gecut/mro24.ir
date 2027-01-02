@@ -101,6 +101,125 @@ test.describe("the page takes the place of its skeleton without a jump", () => {
   }
 });
 
+test.describe("a route draws its own skeleton, and the page keeps its frame", () => {
+  const routes = [
+    { address: "/" },
+    { address: "/shop" },
+    { address: sample.product },
+    // An empty cart has no lines to keep the place of.
+    { address: "/cart", member: "09130000117" },
+    { address: "/payment/result" },
+    { address: "/checkout", member: "09130000117" },
+  ] as const;
+  const frame = "main [data-page-frame]";
+  const skeletonFrame = "main [aria-busy=true] [data-page-frame]";
+  const frameTop = (page: Page, selector: string) =>
+    page.locator(selector).filter({ visible: true }).first().evaluate((element) => Math.round(element.getBoundingClientRect().top + scrollY));
+
+  /**
+   * Opens the stored HTML as it stands before the page has arrived: no app script runs, and the boundary with the skeleton
+   * loses the id by which the inline script of React would put the page into it.
+   */
+  async function openWithoutThePage(page: Page, address: string) {
+    await page.route(/\/_next\/static\/.*\.js/u, (route) => route.abort());
+    await page.addInitScript(() => {
+      new MutationObserver(() => {
+        for (const boundary of document.querySelectorAll('template[id^="B:"]')) {
+          if (boundary.nextElementSibling?.matches("[aria-busy=true]")) boundary.removeAttribute("id");
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto(address);
+  }
+
+  /** A member with one line in the cart, which `leave` takes out again. */
+  async function buyer(page: Page, mobile: string) {
+    await page.goto("/auth?return=%2Fshop%2Fcanvas-tote-bag");
+    await fillSignIn(page, mobile);
+    await page.waitForURL(`**${sample.product}`);
+    await arrive(page, sample.product);
+    const saved = page.waitForResponse((response) => response.request().method() === "PUT" && response.url().includes("/rpc/cart/items/"));
+
+    const add = page.locator("main").getByRole("button", { name: /افزودن به سبد/u }).filter({ visible: true }).first();
+    const counter = page.locator("main").getByRole("button", { name: "افزایش تعداد" }).filter({ visible: true }).first();
+
+    // A line of an earlier run shows the counter; the related products have add buttons of their own.
+    if (!(await counter.isVisible())) {
+      await add.click();
+      await saved;
+    } else saved.catch(() => {});
+
+    return async function leave() {
+      await arrive(page, "/cart");
+      const removed = page.waitForResponse((response) => response.request().method() === "DELETE" && response.url().includes("/rpc/cart/items/"));
+
+      await page.locator("main").getByRole("button", { name: /حذف/u }).filter({ visible: true }).first().click();
+      await removed;
+    };
+  }
+
+  for (const [name, size] of [["phone", phone], ["desktop", { viewport: { height: 900, width: 1280 } }]] as const) {
+    test.describe(name, () => {
+      test.use(size);
+
+      for (const route of routes) {
+        test(route.address, async ({ page }) => {
+          const leave = "member" in route ? await buyer(page, route.member) : null;
+          const stored = await page.context().newPage();
+
+          await openWithoutThePage(stored, route.address);
+          const skeleton = stored.locator(skeletonFrame).filter({ visible: true }).first();
+
+          await expect(skeleton).toBeVisible();
+          // Nothing for the first 150 ms, by CSS alone, and then it shows.
+          expect(await skeleton.evaluate((element) => {
+            const waiting = element.closest(".skeleton-delay");
+
+            return waiting && getComputedStyle(waiting).animationDelay;
+          })).toBe("0.15s");
+          await expect.poll(() => skeleton.evaluate((element) => getComputedStyle(element.closest(".skeleton-delay") as Element).opacity)).toBe("1");
+          const expected = await frameTop(stored, skeletonFrame);
+
+          await stored.close();
+          await arrive(page, route.address);
+          await expect(page.locator(skeletonFrame).filter({ visible: true })).toHaveCount(0);
+          expect(Math.abs(await frameTop(page, frame) - expected)).toBeLessThanOrEqual(1);
+          await leave?.();
+        });
+      }
+    });
+  }
+
+  test("keeps the skeleton of the cart in sight while the page takes it over", async ({ page }) => {
+    await page.setViewportSize(phone.viewport);
+    const leave = await buyer(page, "09130000117");
+
+    // Without the app the page stays as the server drew it: the fallback is gone, and the cart itself shows its lines coming.
+    await page.route(/\/_next\/static\/.*\.js/u, (route) => route.abort());
+    await page.goto("/cart");
+    const skeleton = page.locator("main [aria-busy=true]").filter({ has: page.locator("[data-page-frame]"), visible: true });
+
+    await expect(skeleton).toBeVisible();
+    // A second wait of 150 ms would blink: the visitor saw the fallback before it.
+    await expect.poll(() => skeleton.evaluate((element) => getComputedStyle(element).opacity)).toBe("1");
+    expect(await skeleton.evaluate((element) => getComputedStyle(element).animationName)).toBe("none");
+    await page.unroute(/\/_next\/static\/.*\.js/u);
+    await leave();
+  });
+
+  test("shows its skeleton with reduced motion too, and without a script", async ({ browser }) => {
+    const still = await browser.newContext({ ...phone, ignoreHTTPSErrors: true, javaScriptEnabled: false, reducedMotion: "reduce" });
+    const page = await still.newPage();
+
+    // A page this small stands in the stored HTML without a script.
+    await page.goto("/payment/result");
+    const waiting = page.locator("main .skeleton-delay").filter({ visible: true }).first();
+
+    await expect.poll(() => waiting.evaluate((element) => getComputedStyle(element).opacity)).toBe("1");
+    await still.close();
+  });
+});
+
 test.describe("the sheet of a product stays open when the page still glides at the press", () => {
   test.use(phone);
 

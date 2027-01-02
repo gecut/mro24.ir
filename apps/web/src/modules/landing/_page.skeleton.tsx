@@ -8,7 +8,7 @@ export function LandingPageSkeleton() {
     <div
       aria-busy="true"
       aria-label="در حال بارگذاری"
-      className="min-h-svh space-y-8 pb-6 md:space-y-12 lg:space-y-16"
+      className="skeleton-delay min-h-svh space-y-8 pb-6 md:space-y-12 lg:space-y-16"
       role="status"
     >
       <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6">

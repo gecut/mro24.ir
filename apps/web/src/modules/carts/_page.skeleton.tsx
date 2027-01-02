@@ -1,9 +1,12 @@
 import { Skeleton } from "@heroui/react";
 
-/** Mirrors the lines and the summary. It stands from the click until the cart is there. */
-export function CartPageSkeleton() {
+/**
+ * Mirrors the lines and the summary. It stands from the click until the cart is there.
+ * `atOnce` for the cart itself, which takes over from the skeleton before it: a second wait would blink.
+ */
+export function CartPageSkeleton({ atOnce = false }: { atOnce?: boolean }) {
   return (
-    <div aria-busy="true" aria-label="در حال بارگذاری سبد خرید" className="grid grid-cols-1 gap-6 lg:grid-cols-12" role="status">
+    <div aria-busy="true" aria-label="در حال بارگذاری سبد خرید" className={`grid grid-cols-1 gap-6 lg:grid-cols-12 ${atOnce ? "" : "skeleton-delay"}`} role="status">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:col-span-8 lg:content-start" data-page-frame="">
         <div className="flex flex-col justify-between gap-4 rounded-2xl bg-default/60 p-4">
           <div className="flex items-center gap-3.5">

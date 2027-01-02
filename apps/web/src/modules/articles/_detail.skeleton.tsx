@@ -1,7 +1,7 @@
 /** Mirrors an article: the path, then its panel with the title, the picture and the text. */
 export function ArticleSkeleton() {
   return (
-    <div aria-busy="true" className="mx-auto min-h-svh max-w-5xl space-y-10 px-4 pb-8 sm:px-6" role="status">
+    <div aria-busy="true" className="skeleton-delay mx-auto min-h-svh max-w-5xl space-y-10 px-4 pb-8 sm:px-6" role="status">
       <span className="sr-only">در حال بارگذاری</span>
       <div aria-hidden="true" className="h-4 w-40 rounded-lg bg-default motion-safe:animate-pulse" />
       <div aria-hidden="true" className="rounded-3xl bg-default/60 p-6" data-page-frame="">

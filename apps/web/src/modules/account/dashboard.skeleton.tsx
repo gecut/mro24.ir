@@ -3,7 +3,7 @@ import { Skeleton } from "@heroui/react";
 /** The dashboard while its data loads: the heading, the tabs, the two numbers, the last orders and the addresses. */
 export function DashboardSkeleton() {
   return (
-    <div aria-busy="true" aria-label="در حال بارگذاری داشبورد کاربری" className="mx-auto max-w-7xl space-y-6 px-4 pb-8 sm:px-6" role="status">
+    <div aria-busy="true" aria-label="در حال بارگذاری داشبورد کاربری" className="skeleton-delay mx-auto max-w-7xl space-y-6 px-4 pb-8 sm:px-6" role="status">
       <Skeleton className="h-5 w-40 rounded-lg" />
 
       <Skeleton className="h-7 w-44 rounded-lg sm:h-8" />

@@ -8,7 +8,7 @@ export function ProductPageSkeleton() {
     <div
       aria-busy="true"
       aria-label="در حال بارگذاری جزئیات محصول"
-      className="mx-auto max-w-7xl space-y-10 px-4 pb-8 sm:px-6"
+      className="skeleton-delay mx-auto max-w-7xl space-y-10 px-4 pb-8 sm:px-6"
       role="status"
     >
       <Skeleton className="h-4 w-56 rounded-lg" />
