@@ -511,10 +511,10 @@ The code was 7 lines shorter and not easier to understand. Hydration also has fa
 
 **Decisions:** `apiQueries.catalog.detail` with the slug, `staleTime: 0`, `gcTime: 0`, `enabled: slug !== null`, `signal` handed on. The sheet shows the price of now: while a product is read again it shows `loading`, never the old answer. `gone` and `failed` stay different. While the sheet closes (`slug` is null) the last view stays. `retry` is `refetch`.
 
-- [ ] **Step 1: Failing test** `a product that is opened again shows the new price, never the old one first`.
-- [ ] **Step 2: Implement.** All tests of the file and `e2e overlays` pass.
-- [ ] **Step 3: No prefetch of the product.** It would be a second call for the same price. Task 22 may come back to it with a number.
-- [ ] **Step 4: Commit.** `refactor(web): read the product sheet with TanStack Query`
+- [x] **Step 1: Failing test** `a product that is opened again shows the new price, never the old one first`.
+- [x] **Step 2: Implement.** All tests of the file and `e2e overlays` pass.
+- [x] **Step 3: No prefetch of the product.** It would be a second call for the same price. Task 22 may come back to it with a number.
+- [x] **Step 4: Commit.** `refactor(web): read the product sheet with TanStack Query`
 
 ---
 
