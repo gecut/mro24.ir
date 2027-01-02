@@ -480,9 +480,13 @@ The code was 7 lines shorter and not easier to understand. Hydration also has fa
 
 **Files:** modify `search/_suggestions.feature.client.ts`, `search/_suggestions.util.ts`, `articles/list.feature.client.ts` and their tests.
 
-- [ ] **Step 1: Search.** `useQuery` on the same call, `staleTime: SUGGESTION_LIFETIME_MS`, `placeholderData: keepPreviousData`, `signal` handed on. Keep the pause of 180 ms, "loading" only after 300 ms, and the type `SuggestionState`. Delete `createSuggestionCache` with its two tests. Commit `refactor(web): read search suggestions with TanStack Query`.
-- [ ] **Step 2: Articles.** `apiQueries.content.listArticles`, `staleTime: 5 * 60_000`, `placeholderData: keepPreviousData`, `signal` handed on. `enabled` is false for the first view, which comes with the page. Only typing waits 250 ms: keep the typed words in the state, and a second state for the words that are asked. A failure is told once for each view. `answers`, `answer` and `tellRef` go. Commit `refactor(web): read articles with TanStack Query`.
-- [ ] **Step 3:** All tests of both files pass without a changed expectation, apart from the two that were deleted.
+- [x] **Step 1: Search.** `useQuery` on the same call, `staleTime: SUGGESTION_LIFETIME_MS`, `placeholderData: keepPreviousData`, `signal` handed on. Keep the pause of 180 ms, "loading" only after 300 ms, and the type `SuggestionState`. Delete `createSuggestionCache` with its two tests. Commit `refactor(web): read search suggestions with TanStack Query`.
+- [x] **Step 2: Articles.** `apiQueries.content.listArticles`, `staleTime: 5 * 60_000`, `placeholderData: keepPreviousData`, `signal` handed on. `enabled` is false for the first view, which comes with the page. Only typing waits 250 ms: keep the typed words in the state, and a second state for the words that are asked. A failure is told once for each view. `answers`, `answer` and `tellRef` go. Commit `refactor(web): read articles with TanStack Query`.
+- [x] **Step 3:** All tests of both files pass without a changed expectation, apart from the two that were deleted.
+
+**Controller's decisions (task 15):**
+- No `keepPreviousData` in the search and the articles, against steps 1 and 2. It stands in with the data of the last key, which is not always what is on the screen: a category that was pressed and left appeared under the typed words. It also ends when an answer fails. The reducer of the search and the state `last` of the articles keep the list.
+- Only a fresh answer in the cache skips the pause for typing.
 
 ---
 
