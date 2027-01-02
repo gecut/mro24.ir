@@ -59,7 +59,7 @@ A stored page knows nobody, so the browser holds what belongs to the visitor. Th
 | State | Owner | Read by |
 | --- | --- | --- |
 | Cart | `CartProvider` (`modules/carts`) | `useCart()` |
-| Wishlist | the store behind `shared/lib/wishlist.hook.client.ts` | `useWishlist(productId)`, changed with `changeWishlist(productId, wished)` |
+| Wishlist | TanStack Query, behind `shared/lib/wishlist.hook.client.ts` | `useWishlist(productId)`, changed with `changeWishlist(productId, wished)` |
 | Stock alerts | TanStack Query, behind `modules/catalog/stock-alert.feature.client.ts` | `useStockAlert(variantId)` in the sold-out block |
 | Who the page belongs to | the browser events, passed on by `shared/lib/session-change.hook.client.ts` | `useSessionChange(listener)` |
 | Signed-in person | `fetchCurrentUser()`, not kept | header, stores |
@@ -69,7 +69,7 @@ Rules:
 1. **Ask only when a cookie says so.** `visitorHint(document.cookie)` answers "nobody" without a call. `cart.get` without a cookie
    makes the API create a guest.
 2. **The answer of the shop replaces the copy.** Each change answers with the whole cart or list. An answer that was on its way
-   before a newer change is thrown away and asked again (`revision` in the stores).
+   before a newer change is thrown away: the cart asks again (`revision` in its store), wishlist and stock alerts cancel it.
 3. **Say what the visitor wants**, "add" or "remove", never "the other way round": the page may not know the list yet.
 4. **The tabs of a browser share the session.** After a change call `tellOtherTabs("cart" | "wishlist")`. A message says only
    *that* something changed; the other tab asks the shop, at once or when somebody looks at it. A tab never passes on what it

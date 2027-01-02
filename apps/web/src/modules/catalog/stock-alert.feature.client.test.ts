@@ -6,7 +6,7 @@ import { refusal, runFeature } from "@test/run-feature";
 
 import { signedInEvent, signedOutEvent, type ToastMessage } from "@/shared/lib";
 
-import type * as StockAlertFeature from "./stock-alert.feature.client";
+import { useStockAlert } from "./stock-alert.feature.client";
 
 const member = "nexload_sid_set=1";
 const me = { displayName: null, id: 1, phone: "+989120000000", requiresProfileCompletion: false };
@@ -14,30 +14,10 @@ const conflict = (reason: string) => Response.json(
   { code: "CONFLICT", data: { reason }, defined: true, message: "تداخل", status: 409 },
   { status: 409 },
 );
-let tabs = 0;
-
-/** The requests live as long as the tab of the visitor, so each test opens a tab of its own. */
-async function openTab() {
-  const listeners = new Map<string, () => void>();
-  const tab = { addEventListener: (name: string, listener: () => void) => void listeners.set(name, listener) };
-
-  tabs += 1;
-  Object.defineProperty(globalThis, "window", { configurable: true, value: tab });
-  const { useStockAlert } = await import(`./stock-alert.feature.client.ts?tab=${tabs}`) as typeof StockAlertFeature;
-
-  Reflect.deleteProperty(globalThis, "window");
-
-  /** Tells the page that the session changed, as the rest of the shop does. */
-  const announce = (event: string) => {
-    listeners.get(event)?.();
-    window.dispatchEvent(new Event(event));
-  };
-
-  return { announce, signIn: () => announce(signedInEvent), useStockAlert };
-}
+/** Tells the page that the session changed, as the rest of the shop does. */
+const announce = (event: string) => void window.dispatchEvent(new Event(event));
 
 async function run(answers: Record<string, unknown>, cookie = member) {
-  const { signIn, useStockAlert } = await openTab();
   const told: ToastMessage[] = [];
   const page = await runFeature(
     () => useStockAlert(13, { tell: (message) => void told.push(message) }),
@@ -47,7 +27,7 @@ async function run(answers: Record<string, unknown>, cookie = member) {
   await page.act(() => undefined);
   const asked = () => page.calls.map(({ method, path }) => `${method} ${path}`).filter((call) => call !== "GET /auth/me");
 
-  return { asked, page, signIn, told };
+  return { asked, page, signIn: () => announce(signedInEvent), told };
 }
 
 const off = { "GET /stock-alerts": { variantIds: [] } };
@@ -164,7 +144,6 @@ test("the button waits until the requests of the visitor are known", async () =>
 
 /** A member on a page with the bells of two variants. */
 async function runTwo(answers: Record<string, unknown>) {
-  const { announce, useStockAlert } = await openTab();
   const told: ToastMessage[] = [];
   const tell = (message: ToastMessage) => void told.push(message);
   const page = await runFeature(
@@ -354,4 +333,25 @@ test("a press without a line fails at once and is not sent later", async () => {
     onlineManager.setOnline(true);
     await page.close();
   }
+});
+
+test("a visitor whose cookie the shop no longer knows is a guest: a press asks for the sign-in", async () => {
+  let isKnown = false;
+  const { asked, page, signIn } = await run({
+    ...off,
+    "GET /auth/me": () => (isKnown ? me : refusal(401, "UNAUTHORIZED", "وارد شوید.")),
+    "POST /stock-alerts": { variantIds: [13] },
+  });
+
+  await page.act(({ press }) => press());
+  assert.deepEqual([asked(), page.gates.length], [[], 1]);
+  isKnown = true;
+  await page.act(() => {
+    signIn();
+    page.gates[0]?.onSignedIn?.();
+  });
+
+  assert.equal(page.now.isOn, true);
+  assert.equal(asked().filter((call) => call === "POST /stock-alerts").length, 1);
+  await page.close();
 });
