@@ -524,13 +524,24 @@ A try in a worktree of its own. The cart works, and a mistake here costs money, 
 
 **Move only the read of the cart:** `carts/_loader.service.ts` and the part of `carts/_state.service.ts` that keeps the answer of the server. **Do not touch** `carts/_sync.service.ts`: its queue drops a waiting quantity when a newer one comes, and a mutation `scope` sends all of them. `cart.get` without a cookie creates a guest: no cookie, no call.
 
-- [ ] **Step 1: Build the try,** without changing an expectation in a test.
-- [ ] **Step 2: Report** yes or no with the number:
+- [x] **Step 1: Build the try,** without changing an expectation in a test.
+- [x] **Step 2: Report** yes or no with the number:
   1. every test of `modules/carts`, `e2e tabs` and `e2e navigation` are green
   2. the files that were touched lost at least a quarter of their lines without tests
   3. an add and a change of quantity make no extra call (`callsOf("browserToApi")`)
   4. the weight budgets hold
-- [ ] **Step 3: Controller decides.** Four times yes: bring it over, `refactor(web): read the cart with TanStack Query`. Otherwise throw the worktree away and write the numbers and the reason below this step.
+- [x] **Step 3: Controller decides.** Four times yes: bring it over, `refactor(web): read the cart with TanStack Query`. Otherwise throw the worktree away and write the numbers and the reason below this step.
+
+**Controller's decision (task 18): no go, the cart stays as it is.**
+
+| Question | Answer |
+|---|---|
+| 1. All tests green without a changed expectation | **no**: 23 tests of the loader and the state hold the inner interface that would go. The tests of the features pass (284/284) |
+| 2. A quarter fewer lines | **no**: 603 to 545 (-9.6 %) in the five files |
+| 3. No extra call | not measured |
+| 4. Weight | not measured |
+
+The rules of the read (an answer on its way is older than a change, wait for the queue, one second try) stay hand-written in both versions. A reading that is cancelled with data in the cache answers with the old cart, and `setItem` sends absolute quantities, so one forgotten check would overwrite a cart and look like a success.
 
 ---
 
