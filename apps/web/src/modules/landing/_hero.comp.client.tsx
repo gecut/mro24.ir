@@ -84,7 +84,7 @@ export function HeroSection({ slides }: { slides: readonly Slide[] }) {
                   key={`${slide.image.id}-${index}`}
                   aria-current={index === activeIndex ? "true" : undefined}
                   aria-label={`اسلاید ${formatNumber(index + 1)}`}
-                  className={`h-1.5 cursor-pointer rounded-full transition-all duration-300 sm:h-2 ${
+                  className={`h-1.5 cursor-pointer rounded-full transition-[width,background-color,scale] duration-160 ease-[cubic-bezier(0.23,1,0.32,1)] sm:h-2 ${
                     index === activeIndex ? "w-5 bg-white sm:w-7" : "w-1.5 bg-white/40 hover:bg-white/75 sm:w-2"
                   }`}
                   onClick={() => goTo(index)}

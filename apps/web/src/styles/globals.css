@@ -184,6 +184,38 @@
     outline-offset: 3px;
   }
 
+  /*
+   * Every link and button answers while it is pressed: it shrinks a little. It stands in the base layer, so a class can
+   * override it. Not here: what draws its own answer (HeroUI, and `data-press="own"`), what is disabled, and what holds
+   * the control that is pressed, because `:active` matches the card around a button too.
+   */
+  :where(a, button, [role="button"]) {
+    transition:
+      scale 160ms cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  :where(a, button, [role="button"]):active:where(
+      :not(
+        .button, .close-button, .pagination__link, .number-field__increment-button, .number-field__decrement-button,
+        .modal__trigger, [data-press="own"], :disabled, [aria-disabled="true"], [data-disabled="true"],
+        :has(:is(a, button, input, label, [role="button"]):is(:active, [data-pressed="true"]))
+      )
+    ) {
+    scale: 0.97;
+
+    /* A link in a line of text has no box that could shrink. Nothing shrinks for who asked for less motion. */
+    &:where(a:not([class*="flex"], [class*="block"], [class*="grid"], [class*="rounded"])) {
+      scale: none;
+      opacity: 0.6;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      scale: none;
+      opacity: 0.6;
+    }
+  }
+
   ::selection {
     background: color-mix(in oklch, var(--accent) 24%, transparent);
   }
@@ -468,6 +500,27 @@
     grid-template-rows: 0fr;
     opacity: 0;
   }
+}
+
+/*
+ * `transition-colors` and `transition-opacity` name their own properties and would leave the press without its transition.
+ * This rule stands outside the layers, so it wins, and it names both.
+ */
+:is(a, button, [role="button"]):is(.transition-colors, .transition-opacity) {
+  --press-tint: var(--tw-duration, 150ms) var(--tw-ease, cubic-bezier(0.4, 0, 0.2, 1));
+  --press-move: 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition:
+    color var(--press-tint),
+    background-color var(--press-tint),
+    border-color var(--press-tint),
+    outline-color var(--press-tint),
+    text-decoration-color var(--press-tint),
+    fill var(--press-tint),
+    stroke var(--press-tint),
+    box-shadow var(--press-tint),
+    opacity var(--press-tint),
+    scale var(--press-move),
+    transform var(--press-move);
 }
 
 /*

@@ -1,8 +1,8 @@
 import { instant } from "@next/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { warmedUp } from "../scripts/rig/stack.mjs";
-import { hydrated, phone, sample } from "./_storefront";
+import { fillSignIn, hydrated, phone, sample } from "./_storefront";
 
 const header = (page: Page) => page.locator("[data-site-header]:visible");
 
@@ -563,4 +563,107 @@ test.describe("Back returns to the place at once", () => {
       });
     });
   }
+});
+
+/** What a press may change, of the control and of what it holds. */
+const drawn = (control: Locator) =>
+  control.evaluate((element) => [element, ...element.querySelectorAll("*")].slice(0, 4).map((node) => {
+    const style = getComputedStyle(node);
+
+    return [style.scale, style.opacity, style.transform].join();
+  }).join());
+
+/** Holds the mouse on the control, gives the time to the first change of its look, and lets go beside it. */
+async function pressTime(page: Page, control: Locator): Promise<number> {
+  await control.hover();
+  await page.waitForTimeout(500);
+  await control.evaluate((element) => {
+    const read = () => [element, ...element.querySelectorAll("*")].slice(0, 4).map((node) => {
+      const style = getComputedStyle(node);
+
+      return [style.scale, style.opacity, style.transform].join();
+    }).join();
+    const before = read();
+
+    Object.assign(window, {
+      __press: new Promise<number>((done) => addEventListener("mousedown", (event) => {
+        const look = () => {
+          if (read() !== before) done(performance.now() - event.timeStamp);
+          else if (performance.now() - event.timeStamp > 1000) done(Number.POSITIVE_INFINITY);
+          else requestAnimationFrame(look);
+        };
+
+        requestAnimationFrame(look);
+      }, { capture: true, once: true })),
+    });
+  });
+  await page.mouse.down();
+  const ms = await page.evaluate(() => (window as unknown as { __press: Promise<number> }).__press);
+
+  await page.mouse.move(2, 400);
+  await page.mouse.up();
+
+  return ms;
+}
+
+const transitions = (control: Locator) => control.evaluate((element) => getComputedStyle(element).transitionProperty.split(", "));
+
+test.describe("a press gets an answer", () => {
+  const controls = [
+    { address: "/shop", control: (page: Page) => page.locator('section[aria-label="دسته‌بندی‌ها"] button').nth(1), name: "a category tile", size: { height: 844, width: 390 } },
+    { address: "/shop", control: (page: Page) => page.locator('aside button[aria-pressed="false"]').first(), name: "a filter chip", size: { height: 900, width: 1280 } },
+    { address: "/", control: (page: Page) => page.locator('footer a[href="/shop"]').first(), name: "a link of the footer", size: { height: 844, width: 390 } },
+    { address: "/", control: (page: Page) => page.locator('[data-site-header] a[href="/"]').filter({ visible: true }).first(), name: "the logo", size: { height: 900, width: 1280 } },
+    { address: "/shop", control: (page: Page) => page.locator('main button[aria-label^="مشاهده جزئیات"]').first(), name: "the photo of a card", size: { height: 900, width: 1280 } },
+  ];
+
+  for (const { address, control, name, size } of controls) {
+    test(`${name}, on a slow processor`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await arrive(page, address);
+      const target = control(page);
+
+      await target.scrollIntoViewIfNeeded();
+      const session = await page.context().newCDPSession(page);
+
+      await session.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+      expect(await pressTime(page, target)).toBeLessThan(100);
+    });
+  }
+
+  test("a control with a change of colour of its own keeps it beside the press", async ({ page }) => {
+    await page.setViewportSize({ height: 900, width: 1280 });
+    await arrive(page, "/");
+
+    for (const control of [page.locator('footer a[href="/shop"]').first(), page.locator('[data-site-header] a[href="/"]').filter({ visible: true }).first()]) {
+      expect(await transitions(control)).toEqual(expect.arrayContaining(["color", "background-color", "opacity", "scale"]));
+    }
+  });
+
+  test("a button inside a card presses alone, and a card presses as one", async ({ page }) => {
+    await page.goto("/auth?return=%2Fprofile%3Ftab%3Daddresses");
+    await fillSignIn(page, "09130000117");
+    await page.waitForURL("**/profile?tab=addresses");
+    await page.waitForLoadState("networkidle");
+    const card = page.locator('main [role="button"][aria-pressed]').first();
+
+    await expect(card).toBeVisible();
+    await page.mouse.move(0, 0);
+    await pressTime(page, card.locator("button").first());
+    const rest = await drawn(card);
+
+    await card.locator("button").first().hover();
+    await page.mouse.down();
+    await page.waitForTimeout(250);
+    expect(await card.evaluate((element) => getComputedStyle(element).scale)).toBe("none");
+    await page.mouse.move(2, 400);
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+    expect(await drawn(card)).toBe(rest);
+    await card.locator("p").first().hover();
+    await page.mouse.down();
+    await expect.poll(() => card.evaluate((element) => getComputedStyle(element).scale)).toBe("0.97");
+    await page.mouse.move(2, 400);
+    await page.mouse.up();
+  });
 });

@@ -49,8 +49,8 @@ export function AddressesTab({ addresses, choose, current, mapKey, remove, take 
               <div
                 key={address.id}
                 aria-pressed={isSelected}
-                className={`flex cursor-pointer flex-col justify-between gap-4 rounded-[20px] bg-background p-3 transition-all duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                  isSelected ? "scale-[1.008] ring-2 ring-primary" : "hover:bg-background/80"
+                className={`flex cursor-pointer flex-col justify-between gap-4 rounded-[20px] bg-background p-3 transition-[background-color,box-shadow,scale] duration-160 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  isSelected ? "ring-2 ring-primary" : "hover:bg-background/80"
                 }`}
                 onClick={select}
                 onKeyDown={(event) => {

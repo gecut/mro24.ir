@@ -38,7 +38,7 @@ function BottomNavigationBar() {
             <Link
               key={href}
               aria-current={isActive ? "page" : undefined}
-              className={`relative flex h-full w-full touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold transition duration-200 active:scale-95 ${
+              className={`relative flex h-full w-full touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold transition duration-200 ${
                 isActive ? "text-white [&_svg]:stroke-[2.2]" : "text-white/60 [&_svg]:stroke-2"
               }`}
               href={href}

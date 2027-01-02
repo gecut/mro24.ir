@@ -69,6 +69,12 @@ Use one set: `@solar-icons/react-perf`, imported per category (`@solar-icons/rea
 - A skeleton has the frame of its page, so nothing moves when the content arrives. The first block of both carries `data-page-frame`, and a browser test compares them.
 - Shapes are fills with `motion-safe:animate-pulse` and `aria-hidden`; one `sr-only` sentence with `role="status"` says what loads.
 
+## Press and entrance
+
+- Every link and button answers while it is pressed: `scale: 0.97` in 160 ms. A link in a line of text, and every control with reduced motion, fades to `opacity: 0.6` instead. One rule in `styles/globals.css` does it; a control needs no class.
+- A control that draws its own answer is not given a second one: HeroUI buttons, and `data-press="own"`. A class that names its own transition names `scale` too.
+- No section fades or slides in. A page is there at once, and again on Back.
+
 ## What the check refuses
 
 `scripts/check-design-tokens.mjs` scans `apps/web/src` without its tests, and the theme of the panel.

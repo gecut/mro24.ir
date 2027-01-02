@@ -115,6 +115,7 @@ export function PulseHeart({ className = "", corner, label, liked, mobileSize, o
 
   return (
     <button
+      data-press="own"
       ref={rootRef}
       aria-label={label}
       aria-pressed={liked}
