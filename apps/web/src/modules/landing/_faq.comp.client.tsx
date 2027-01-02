@@ -21,7 +21,7 @@ export function FaqSection({ items }: FaqSectionProps) {
   return (
     <section
       aria-label="سوالات متداول"
-      className="section-animate mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:grid lg:grid-cols-12 lg:items-start lg:gap-8 lg:space-y-0"
+      className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:grid lg:grid-cols-12 lg:items-start lg:gap-8 lg:space-y-0"
       id="faq"
     >
       <div className="space-y-2 text-center sm:text-right lg:sticky lg:top-24 lg:col-span-4">
@@ -42,7 +42,7 @@ export function FaqSection({ items }: FaqSectionProps) {
               id={String(id)}
             >
               <Accordion.Heading>
-                <Accordion.Trigger className="gap-3.5 rounded-[20px]! bg-transparent! px-3.5 py-5 font-bold text-foreground shadow-none! outline-none! ring-0! transition-none! hover:bg-transparent! hover:opacity-100! data-[hovered=true]:bg-transparent! data-[focus-visible=true]:shadow-none! data-[focus-visible=true]:outline-none! data-[focus-visible=true]:ring-0! sm:gap-4 sm:rounded-lg! sm:px-5 sm:py-6">
+                <Accordion.Trigger data-press="own" className="gap-3.5 rounded-[20px]! bg-transparent! px-3.5 py-5 font-bold text-foreground shadow-none! outline-none! ring-0! transition-none! hover:bg-transparent! hover:opacity-100! data-[hovered=true]:bg-transparent! data-[focus-visible=true]:shadow-none! data-[focus-visible=true]:outline-none! data-[focus-visible=true]:ring-0! sm:gap-4 sm:rounded-lg! sm:px-5 sm:py-6">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground sm:size-11">
                     <Icon size={20} />
                   </span>

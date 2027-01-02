@@ -14,8 +14,6 @@ import {
   useState,
 } from "react";
 
-import { useAfterLoad } from "@/shared/lib/client";
-
 export type OverlayId =
   | "mobile-menu"
   | "cart-drawer"
@@ -36,26 +34,6 @@ type OverlayContextValue = {
   isOpen: (id: OverlayId) => boolean;
   openOverlay: (id: OverlayId) => void;
 };
-
-/** Name, syntax and initial value as in `DrawerPopup` of Base UI, which ignores a property that is registered already. */
-const drawerProperties = [
-  ["--drawer-swipe-movement-x", "<length>", "0px"],
-  ["--drawer-swipe-movement-y", "<length>", "0px"],
-  ["--drawer-snap-point-offset", "<length>", "0px"],
-  ["--drawer-swipe-progress", "<number>", "0"],
-  ["--drawer-swipe-strength", "<number>", "1"],
-] as const;
-
-function registerDrawerProperties(): void {
-  if (!("registerProperty" in CSS)) return;
-  for (const [name, syntax, initialValue] of drawerProperties) {
-    try {
-      CSS.registerProperty({ inherits: false, initialValue, name, syntax });
-    } catch {
-      // Registered already, by an earlier mount or by a drawer that was faster.
-    }
-  }
-}
 
 /**
  * Ends a smooth scroll of the page that still runs. A sheet rides on the page while it opens: a page that went on under it
@@ -162,15 +140,6 @@ export function OverlayProvider({ children }: OverlayProviderProps) {
       window.removeEventListener("popstate", skipLeftOverlay);
     };
   }, []);
-
-  const afterLoad = useAfterLoad();
-
-  // The drawer registers these properties when the first one opens, and each registration makes the browser compute the
-  // style of the whole page again: about 100 ms of the first press on a phone. Registered in a quiet moment before, the
-  // drawer finds them there.
-  useEffect(() => {
-    if (afterLoad) registerDrawerProperties();
-  }, [afterLoad]);
 
   // Plain listeners: `useEventListener` of @reactuses/core brings a deep comparison along, 4 KB on every page.
   useEffect(() => {

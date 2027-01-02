@@ -5,7 +5,7 @@ import { useState } from "react";
 import { z } from "zod";
 
 import { sanitizePhoneNumber } from "@/modules/auth/features";
-import { announceSignedIn, formatMobile, recipientNameOf, type Tell } from "@/shared/lib";
+import { announceSessionRenewed, formatMobile, recipientNameOf, type Tell } from "@/shared/lib";
 import { browserApi, readableApiError } from "@/shared/lib/client";
 
 import type { AccountUser } from "./profile.types";
@@ -72,7 +72,7 @@ export function useAccountProfile({ onPhoneChanged, tell, user }: AccountProfile
         setPhoneAsked(false);
         onPhoneChanged();
         // The session goes on with a new cookie: the header, the server tree and the other member data load again with it.
-        announceSignedIn();
+        announceSessionRenewed();
         tell({ description: "از این به بعد با شماره تازه وارد شوید.", title: "شماره موبایل شما تغییر کرد", tone: "success" });
       },
       isOpen: isPhoneAsked,

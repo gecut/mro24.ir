@@ -109,11 +109,12 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
           },
         }),
       )
-      .with({ type: "server-confirmed" }, ({ cart, sequence, variantId }) => ({
-        ...state,
-        cart,
-        pending: settledPending(state, variantId, sequence) ?? state.pending,
-      }))
+      // No pending entry: a sign-out forgot the request, and its answer is the cart of the person before.
+      .with({ type: "server-confirmed" }, ({ cart, sequence, variantId }) =>
+        state.pending[pendingKey(variantId)] === undefined
+          ? state
+          : { ...state, cart, pending: settledPending(state, variantId, sequence) ?? state.pending },
+      )
       .with({ type: "request-failed" }, ({ message, sequence, variantId }) => {
         const pending = settledPending(state, variantId, sequence);
 

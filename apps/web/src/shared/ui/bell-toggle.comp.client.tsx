@@ -9,6 +9,8 @@ export type BellToggleProps = {
   offLabel: string;
   onLabel: string;
   onPress: () => void;
+  /** A pointer is down on the bell: for what a press is about to need. */
+  onPressStart?: () => void;
   pressed: boolean;
   /** In pixels. */
   radius: number;
@@ -46,7 +48,7 @@ const ringKeyframes = (): Keyframe[] => [
 ];
 
 /** The bell of a sold-out product: it rings when a press turned it on. */
-export function BellToggle({ className = "", offLabel, onLabel, onPress, pressed, radius, size }: BellToggleProps) {
+export function BellToggle({ className = "", offLabel, onLabel, onPress, onPressStart, pressed, radius, size }: BellToggleProps) {
   const rootRef = useRef<HTMLSpanElement>(null);
   const glyphRef = useRef<HTMLSpanElement>(null);
   const waveLeft = useRef<SVGSVGElement>(null);
@@ -78,6 +80,7 @@ export function BellToggle({ className = "", offLabel, onLabel, onPress, pressed
 
   const hold = (event: PointerEvent<HTMLButtonElement>) => {
     lastInput.current = "pointer";
+    onPressStart?.();
     if (event.button === 0 && rootRef.current) rootRef.current.dataset.pressed = "";
   };
   const release = () => {
@@ -90,7 +93,7 @@ export function BellToggle({ className = "", offLabel, onLabel, onPress, pressed
   return (
     <span
       ref={rootRef}
-      className={`group relative grid w-full max-w-full grid-cols-1 select-none [-webkit-touch-callout:none] [transition:transform_160ms_cubic-bezier(0.23,1,0.32,1)] data-[pressed]:scale-[0.97] motion-reduce:data-[pressed]:scale-100 ${className}`}
+      className={`group relative grid w-full max-w-full grid-cols-1 select-none [-webkit-touch-callout:none] [transition:scale_160ms_cubic-bezier(0.23,1,0.32,1)] data-[pressed]:scale-[0.97] motion-reduce:data-[pressed]:scale-100 ${className}`}
       data-on={pressed ? "true" : "false"}
       style={{
         "--bt-fs": `${fontSize}px`,
@@ -102,6 +105,8 @@ export function BellToggle({ className = "", offLabel, onLabel, onPress, pressed
       } as CSSProperties}
     >
       <button
+        // The whole control shrinks around it, not the button alone.
+        data-press="own"
         aria-label={pressed ? onLabel : offLabel}
         aria-pressed={pressed}
         className={`m-0 inline-flex max-w-full cursor-pointer touch-manipulation items-center justify-center border-0 leading-none font-bold tracking-[0.01em] outline-none [-webkit-tap-highlight-color:transparent] [font-family:inherit] [grid-area:1/1] [gap:var(--bt-gap)] [height:var(--bt-h)] [padding:0_var(--bt-px)] [border-radius:var(--bt-radius)] [background:var(--surface-secondary)] [color:var(--foreground)] [font-size:var(--bt-fs)] [transition:background-color_200ms_ease,color_200ms_ease] group-data-[on=true]:[background:var(--primary)] group-data-[on=true]:[color:var(--primary-foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus [@media(hover:hover)_and_(pointer:fine)]:hover:[background:color-mix(in_srgb,var(--foreground)_6%,var(--surface-secondary))] [@media(hover:hover)_and_(pointer:fine)]:group-data-[on=true]:hover:[background:color-mix(in_srgb,var(--primary-foreground)_6%,var(--primary))] ${SIZE_CLASSES[size]}`}

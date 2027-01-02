@@ -27,7 +27,7 @@ All tokens stand in `apps/web/src/styles/globals.css`, value for value those of 
 
 `--brand` and `--event` also stand in `shopIdentity.colors`, and `pnpm brand:check` compares them. The sale red of a discount and of the count on the cart is `bg-red-600` of the demo.
 
-The type sizes are the classes of the demo (`text-xs` to `text-3xl`, `font-bold`, `font-extrabold`, `font-black`); there are no `type-*` steps. The one font is Peyda in 400, 700, 800 and 900, or Vazirmatn without its licensed files ([how](../../apps/web/src/styles/fonts/README.md)). Code names neither: use `--font-sans`.
+The type sizes are the classes of the demo (`text-xs` to `text-3xl`, `font-bold`, `font-extrabold`, `font-black`); there are no `type-*` steps. The one font is Peyda, loaded in 400, 700, 800 and 900 from files in the repository ([which](../../apps/web/src/styles/fonts/README.md)). Code names neither: use `--font-sans`.
 
 `apps/web/src/styles/heroui.css` is generated: it imports only the HeroUI component styles in use. Run `pnpm --filter web styles:build` after the first use, or the last removal, of a component. The web lint fails when the file does not match.
 
@@ -41,7 +41,7 @@ The type sizes are the classes of the demo (`text-xs` to `text-3xl`, `font-bold`
 | `Price`, `Money`, `TomanIcon` | An amount. Never write one by hand |
 | `QuantityCounter` | The count of a product |
 | `CdnImage`, `StaticImage` | A picture of the CMS, a picture of the shop |
-| `RouteLoading`, `RouteError` | A page that loads, a page that failed |
+| `RouteError` | A page that failed |
 
 HeroUI gives every icon in a button one size; `globals.css` lets an icon with its own `size` keep it. Add a row there for a size that is new.
 
@@ -68,6 +68,13 @@ Use one set: `@solar-icons/react-perf`, imported per category (`@solar-icons/rea
 
 - A skeleton has the frame of its page, so nothing moves when the content arrives. The first block of both carries `data-page-frame`, and a browser test compares them.
 - Shapes are fills with `motion-safe:animate-pulse` and `aria-hidden`; one `sr-only` sentence with `role="status"` says what loads.
+
+## Press and entrance
+
+- Every link and button answers while it is pressed: `scale: 0.97` in 160 ms. A link in a line of text, and every control with reduced motion, fades to `opacity: 0.6` instead. One rule in `styles/globals.css` does it; a control needs no class.
+- `data-press` has two values. `text`: a link in running text or in a list of words, which fades and does not shrink; no class tells a text link from a box. `own`: a control that draws its own answer or has none to give (the heart, the bell, a slide that is dragged, a question of the FAQ); HeroUI buttons have their own too and need no mark.
+- A class that names its own transition names `scale` too.
+- No section fades or slides in. A page is there at once, and again on Back.
 
 ## What the check refuses
 

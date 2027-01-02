@@ -1,9 +1,8 @@
 import localFont from "next/font/local";
 
 /**
- * The font of the shop. Its files are not in the repository (src/styles/fonts/README.md), so only `next.config.ts` leads here,
- * when they exist. Only the weights of the type steps in globals.css: each file is preloaded, so a new weight slows the
- * first paint.
+ * The font of the shop, from the files in src/styles/fonts (README.md there). Only the weights of the type steps in
+ * globals.css: each file is preloaded, so a new weight slows the first paint.
  */
 export const shopFont = localFont({
   display: "swap",

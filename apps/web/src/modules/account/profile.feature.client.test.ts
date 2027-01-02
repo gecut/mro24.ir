@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { refusal, runFeature } from "@test/run-feature";
 
-import { signedInEvent, type ToastMessage } from "@/shared/lib";
+import { sessionRenewedEvent, type ToastMessage } from "@/shared/lib";
 
 import { useAccountProfile } from "./profile.feature.client";
 
@@ -66,7 +66,7 @@ test("a new number opens its own sheet, and counts only when that is done", asyn
   const { changed, page, told } = await run();
   let heard = 0;
 
-  window.addEventListener(signedInEvent, () => {
+  window.addEventListener(sessionRenewedEvent, () => {
     heard += 1;
   });
   await page.act(({ setPhone }) => setPhone("09121111111"));

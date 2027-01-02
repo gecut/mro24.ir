@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { Tell } from "@/shared/lib";
 
@@ -25,6 +25,8 @@ const refused = "درخواست مرجوعی ممکن نیست";
 export function useOrderReturns({ order, refreshOrder, tell }: OrderReturnsOptions) {
   const [options, setOptions] = useState<null | ReturnOptions>(null);
   const [isOpening, setOpening] = useState(false);
+  // A ref beside `isOpening`, because two presses can come before the page is drawn again.
+  const isBusy = useRef(false);
   const [unanswered, setUnanswered] = useState<null | UnansweredReturn>(null);
 
   async function readOptions() {
@@ -43,13 +45,19 @@ export function useOrderReturns({ order, refreshOrder, tell }: OrderReturnsOptio
   }
 
   async function open(): Promise<ReturnOpening["kind"]> {
+    // The press before it is still being answered.
+    if (isBusy.current) return "unread";
+    isBusy.current = true;
     setOpening(true);
-    const opening = await openReturn(options, readOptions);
+    const opening = await openReturn(readOptions);
 
     if (opening.kind === "refused") {
+      // A form that the card still holds as open, such as one whose choices failed to load again, is not drawn for this.
+      setOptions(null);
       tell({ description: opening.message, title: refused, tone: "warning" });
       await refreshOrder();
     }
+    isBusy.current = false;
     setOpening(false);
 
     return opening.kind;

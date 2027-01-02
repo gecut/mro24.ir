@@ -50,6 +50,7 @@ export function QuickViewFooter({ product, purchase }: { product: AwaitedProduct
       <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-[20px] bg-primary/5 px-3.5 py-2.5 sm:rounded-lg sm:px-4 sm:py-3">
         <Link
           className="text-[11px] font-bold text-primary transition-colors hover:text-foreground sm:text-xs"
+          data-press="text"
           href={`/shop/${product.slug}`}
           onClick={() => closeOverlay({ isNavigating: true })}
         >

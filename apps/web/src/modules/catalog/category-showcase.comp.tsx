@@ -8,7 +8,7 @@ const title = "دسته‌بندی‌ها";
 /** The categories of the home page: each one leads to its products. */
 export function CategoryShowcase({ categories }: { categories: ReadonlyArray<Category> }) {
   return (
-    <section aria-label={title} className="section-animate mx-auto max-w-7xl px-4 sm:px-6">
+    <section aria-label={title} className="mx-auto max-w-7xl px-4 sm:px-6">
       <h2 className="my-2 text-center text-lg font-black text-foreground sm:mb-4 sm:text-right sm:text-[clamp(1.25rem,1.2vw+0.85rem,1.625rem)] md:mb-5">
         {title}
       </h2>

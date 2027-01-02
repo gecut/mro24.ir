@@ -3,12 +3,15 @@
 import type { ReactNode } from "react";
 
 import { AccountGateContext } from "@/shared/lib/client";
-import { LatePart } from "@/shared/ui";
+import { LatePart, preloadPart } from "@/shared/ui";
 
 import { useAccountGateRequest } from "./account-gate.feature.client";
 
 // The modal holds the whole sign-in, so it comes after the page or with the first request.
 const loadAuthModal = () => import("./_modal.comp.client").then((module) => module.AuthModal);
+
+/** For what opens the sign-in modal, on pointer down. */
+export const preloadAuthModal = () => preloadPart(loadAuthModal);
 
 /**
  * Mounts the storefront's single account gate and serves `useAccountGate()` to everything below it. Mount it once, above

@@ -58,7 +58,7 @@ export function ArticlesCarousel({ articles, label }: ArticlesCarouselProps) {
                 key={article.id}
                 aria-current={index === current ? "true" : undefined}
                 aria-label={`اسلاید ${formatNumber(index + 1)}`}
-                className={`h-2 cursor-pointer rounded-full transition-all duration-300 ${
+                className={`h-2 cursor-pointer rounded-full transition-[width,background-color,scale] duration-160 ease-[cubic-bezier(0.23,1,0.32,1)] ${
                   index === current ? "w-7 bg-primary" : "w-2 bg-primary/25 hover:bg-primary/50"
                 }`}
                 onClick={() => goTo(index)}

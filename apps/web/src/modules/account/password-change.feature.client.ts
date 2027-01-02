@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { OTP_LENGTH, sanitizeOtpCode } from "@/modules/auth/features";
-import { announceSignedIn, type Tell } from "@/shared/lib";
+import { announceSessionRenewed, type Tell } from "@/shared/lib";
 import { browserApi } from "@/shared/lib/client";
 
 import type { IdentityCode } from "./_identity-code.feature.client";
@@ -34,7 +34,7 @@ export function useAccountPasswordChange({ hasPassword: initiallyHas, identity, 
     setCode("");
     setCodeAsked(false);
     // The session goes on with a new cookie: the header, the server tree and the other member data load again with it.
-    announceSignedIn();
+    announceSessionRenewed();
     tell({ title: "رمز عبور حساب کاربری ذخیره شد", tone: "success" });
   }
 

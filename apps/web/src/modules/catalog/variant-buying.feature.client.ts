@@ -24,7 +24,7 @@ export function useVariantBuying({ product, unitPrice, variant }: VariantToBuy, 
   const isAdding = useRef(false);
 
   function tellRefusal(outcome: CartOutcome) {
-    if (!outcome.ok) tell({ title: outcome.message, tone: "danger" });
+    if (!outcome.ok && outcome.message !== null) tell({ title: outcome.message, tone: "danger" });
   }
 
   async function add() {

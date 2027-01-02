@@ -78,6 +78,7 @@ Only installed skills are listed. Design skills run in the order given in
 | `frontend-ui-engineering`     | Production UI engineering                    |
 | `vercel-composition-patterns` | React composition patterns                   |
 | `vercel-react-best-practices` | React/Next performance                       |
+| `tanstack-query-best-practices` | TanStack Query: keys, cache, mutations   |
 | `api-and-interface-design`    | API/module boundary design                   |
 | `code-simplification`         | Behavior-preserving simplification           |
 | `source-driven-development`   | Official-doc-driven implementation           |
@@ -85,6 +86,9 @@ Only installed skills are listed. Design skills run in the order given in
 | `idea-refine`                 | Idea refinement                              |
 | `context-engineering`         | Context/rule quality                         |
 | `payload`                     | Payload CMS                                  |
+
+For server rendering the Next.js guide in `node_modules/next/dist/docs` wins over
+`tanstack-query-best-practices`: the skill knows no Cache Components.
 
 ## Architecture
 

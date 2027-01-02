@@ -1,7 +1,9 @@
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
+
+import { expect } from "@playwright/test";
 
 import { createRevalidator } from "@nexload-sdk/payload-revalidate";
 
@@ -15,6 +17,21 @@ export const sample = {
   category: "/shop/c/clothing",
   product: "/shop/canvas-tote-bag",
 };
+
+/** Waits until React took over the control: a press before that is lost. A slow machine takes long for it. */
+export async function hydrated(control: Locator): Promise<void> {
+  await expect.poll(() => control.evaluate((element) => Object.keys(element).some((key) => key.startsWith("__reactProps"))), { timeout: 30_000 }).toBe(true);
+}
+
+/** The password form of the sign-in, on the page that is open, for a member of the sample shop. */
+export async function fillSignIn(page: Page, mobile: string) {
+  await page.waitForLoadState("networkidle");
+  await hydrated(page.getByRole("button", { name: "ورود با رمز عبور" }));
+  await page.getByRole("textbox", { name: "شماره موبایل" }).last().fill(mobile);
+  await page.getByRole("button", { name: "ورود با رمز عبور" }).click();
+  await page.getByRole("textbox", { name: "رمز عبور" }).fill(rigSecrets().seedPassword as string);
+  await page.getByRole("button", { exact: true, name: "ورود" }).click();
+}
 
 type Answer = { cache: string | undefined; html: string; status: number };
 

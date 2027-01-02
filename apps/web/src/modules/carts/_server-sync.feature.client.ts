@@ -50,9 +50,11 @@ function createServerCart({ apply, serverCartRef, stateRef }: CartServerSyncInpu
 
   async function change(call: () => Promise<CartData>): Promise<CartData> {
     loader.changing();
+    const isForgotten = lineQueue.watchForgetting();
     const cart = await call();
 
-    serverCartRef.current = cart;
+    // After a sign-out this is the cart of the person before. After a sign-in it still gives a waiting removal its line.
+    if (!isForgotten()) serverCartRef.current = cart;
     tellOtherTabs("cart");
 
     return cart;
@@ -96,7 +98,11 @@ export function useCartServerSync({
     serverCartRef.current = null;
     // A member cart outlives its session in this tab: forget it. A sign-in merged the guest cart into the member cart on
     // the server: its line ids changed, so the guest copy must not drive another write, but its lines need not flash empty.
-    if (change === "signed-out") apply({ type: "reset" });
+    if (change === "signed-out") {
+      // A change that still waits would be sent without the session, as the next guest's.
+      calls().lineQueue.forgetWaiting();
+      apply({ type: "reset" });
+    }
     calls().loader.changedElsewhere();
   }, [apply, calls, serverCartRef]));
 

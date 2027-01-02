@@ -4,7 +4,7 @@ export type CartLineResult = { cart: CartData; sequence: number };
 
 type Waiter = {
   reject: (error: unknown) => void;
-  resolve: (result: CartLineResult) => void;
+  resolve: (result: CartLineResult | null) => void;
 };
 
 type WaitingRequest = { quantity: number; sequence: number; waiters: Waiter[] };
@@ -12,11 +12,16 @@ type WaitingRequest = { quantity: number; sequence: number; waiters: Waiter[] };
 export type CartLineQueue = {
   /** Resolves once every queued request has settled; it never rejects. */
   drain(): Promise<void>;
+  /** `null` when the request was forgotten before it was sent. */
   enqueue(
     variantId: CartVariantId,
     quantity: number,
     sequence: number,
-  ): Promise<CartLineResult>;
+  ): Promise<CartLineResult | null>;
+  /** Drops every request that is not sent yet; the one on its way runs on. */
+  forgetWaiting(): void;
+  /** The returned function says whether `forgetWaiting` was called since. */
+  watchForgetting(): () => boolean;
 };
 
 /**
@@ -29,6 +34,7 @@ export function createCartLineQueue(
 ): CartLineQueue {
   const waiting = new Map<CartVariantId, WaitingRequest>();
   let running: Promise<void> | null = null;
+  let forgettings = 0;
 
   async function run(): Promise<void> {
     for (
@@ -62,7 +68,7 @@ export function createCartLineQueue(
       while (running) await running;
     },
     enqueue(variantId, quantity, sequence) {
-      return new Promise<CartLineResult>((resolve, reject) => {
+      return new Promise<CartLineResult | null>((resolve, reject) => {
         const previous = waiting.get(variantId);
         // Map keeps insertion order; deleting first would move the variant to the back, so update in place.
         waiting.set(variantId, {
@@ -72,6 +78,18 @@ export function createCartLineQueue(
         });
         start();
       });
+    },
+    forgetWaiting() {
+      forgettings += 1;
+      for (const request of waiting.values()) {
+        for (const waiter of request.waiters) waiter.resolve(null);
+      }
+      waiting.clear();
+    },
+    watchForgetting() {
+      const before = forgettings;
+
+      return () => forgettings !== before;
     },
   };
 }

@@ -13,6 +13,7 @@ import { ProductHeart } from "./_product-heart.comp.client";
 import { quickViewOverlay } from "./_quick-view-overlay.util";
 import { bellLabels, StockBell } from "./_stock-bell.comp.client";
 import { useCardPrice } from "./card-price.feature.client";
+import { preloadQuickView } from "./deferred-quick-view.comp.client";
 import { useVariantBuying } from "./variant-buying.feature.client";
 
 export type ProductCardProps = {
@@ -43,6 +44,7 @@ export function ProductCard({
             aria-label={`مشاهده جزئیات ${product.title}`}
             className="relative block h-full w-full cursor-pointer p-0 focus-visible:outline-none"
             onClick={openSheet}
+            onPointerDown={preloadQuickView}
             type="button"
           >
             <CdnImage
@@ -65,12 +67,14 @@ export function ProductCard({
               {/* A link, so that a new tab and a search engine find the page of the product. */}
               <Link
                 className="w-full cursor-pointer text-right transition-colors hover:text-accent focus-visible:outline-none"
+                data-press="text"
                 href={`/shop/${product.slug}`}
                 onClick={(event) => {
                   if (!isPlainClick(event)) return;
                   event.preventDefault();
                   openSheet();
                 }}
+                onPointerDown={preloadQuickView}
                 prefetch={false}
               >
                 {product.title}
@@ -95,7 +99,7 @@ export function ProductCard({
             <StockBell className="min-w-0 flex-1" radius={14} size="sm" variantId={product.soleVariant.id} />
           ) : (
             // Of several models the visitor chooses one in the sheet.
-            <BellToggle {...bellLabels} className="min-w-0 flex-1" onPress={openSheet} pressed={false} radius={14} size="sm" />
+            <BellToggle {...bellLabels} className="min-w-0 flex-1" onPress={openSheet} onPressStart={preloadQuickView} pressed={false} radius={14} size="sm" />
           )
         ) : quantity > 0 ? (
           <QuantityCounter
@@ -109,6 +113,7 @@ export function ProductCard({
             className="h-11! min-h-11! min-w-0 flex-1 whitespace-nowrap rounded-[10px]! bg-primary px-2 text-[10px] font-bold text-primary-foreground hover:bg-primary/90 @[200px]:rounded-[14px]! @[200px]:text-xs sm:h-9! sm:min-h-9! sm:px-3"
             fullWidth
             onPress={product.soleVariant ? () => void add() : openSheet}
+            onPressStart={product.soleVariant ? undefined : preloadQuickView}
             variant="primary"
           >
             افزودن به سبد خرید

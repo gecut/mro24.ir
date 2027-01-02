@@ -4,8 +4,8 @@ import { Suspense } from "react";
 
 import { BRAND_NAME } from "@/shared/lib";
 import { skipInBuild } from "@/shared/lib/server";
-import { RouteLoading } from "@/shared/ui";
 
+import { ArticleListSkeleton } from "./_list.skeleton";
 import { ArticleListPage } from "./list.page.server";
 
 export const articleIndexRouteMetadata: Metadata = {
@@ -23,7 +23,7 @@ async function ArticleIndex() {
 /** `/blogs`, stored complete. */
 export function ArticleIndexRoutePage() {
   return (
-    <Suspense fallback={<RouteLoading />}>
+    <Suspense fallback={<ArticleListSkeleton />}>
       <ArticleIndex />
     </Suspense>
   );

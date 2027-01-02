@@ -10,7 +10,7 @@ type CategoryItemProps = { category: Category; isActive?: boolean; isStrip?: boo
 export function CategoryItem({ category, isActive = false, isStrip = false }: CategoryItemProps) {
   return (
     <div
-      className={`flex aspect-square flex-col items-center justify-center gap-1.5 rounded-xl py-1 text-center transition-all duration-300 ease-out sm:rounded-2xl ${
+      className={`flex aspect-square flex-col items-center justify-center gap-1.5 rounded-xl py-1 text-center transition-[background-color,scale] duration-160 ease-[cubic-bezier(0.23,1,0.32,1)] sm:rounded-2xl ${
         isActive ? "scale-[1.03] bg-primary/5" : "bg-default/40 hover:bg-default/70"
       } ${isStrip ? "w-20 shrink-0 sm:w-24 sm:p-2 lg:w-full lg:p-2.5" : "w-full sm:p-2.5 md:p-3 lg:p-2.5"}`}
     >

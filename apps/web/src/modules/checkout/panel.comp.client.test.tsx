@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { runLook } from "@test/run-look";
 import { type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -140,4 +141,24 @@ test("a cart that became an order leads to the dashboard and not to an empty car
   assert.match(html, /سفارش شما ثبت شده است/);
   assert.match(html, /href="\/profile\?tab=orders&amp;order=42"/);
   assert.doesNotMatch(html, /سبد خرید شما خالی است/);
+});
+
+test("a retry shows its skeleton at once, in the place of what was read", async () => {
+  // The shop never answers, so the checkout stays on its way.
+  const never = () => new Promise(() => {});
+  const look = await runLook(
+    <OverlayProvider>
+      <CartProvider>
+        <CheckoutPanel customer={customer} initial={{ ...prepaid, preview: null, previewFailure: { kind: "failed", message: "خوانده نشد." } }} mapKey={null} />
+      </CartProvider>
+    </OverlayProvider>,
+    { answers: { "GET /auth/me": never, "GET /cart": never, "POST /checkout/preview": never }, cookie: "nexload_sid_set=1" },
+  );
+
+  await look.press("تلاش دوباره");
+  const skeleton = document.querySelector("[role=status][aria-busy=true]");
+
+  assert.ok(skeleton);
+  assert.doesNotMatch(skeleton.className, /skeleton-delay/u);
+  await look.close();
 });

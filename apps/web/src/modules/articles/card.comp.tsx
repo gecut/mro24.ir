@@ -39,6 +39,7 @@ export function ArticleCard({ article }: { article: ArticleCardData }) {
         <div className="min-w-0">
           <Link
             className="line-clamp-2 block text-xs font-bold leading-snug text-white transition-colors hover:text-white/85 sm:text-base @[240px]:text-base @[320px]:text-lg"
+            data-press="text"
             href={href}
           >
             {article.title}

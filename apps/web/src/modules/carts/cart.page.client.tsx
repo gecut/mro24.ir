@@ -23,7 +23,7 @@ export type CartPageProps = {
 export function CartPage({ isEmpty, popular }: CartPageProps) {
   const { amounts, confirm, isChecking, lines, reload, view } = useCartPage({ isEmpty, tell: showToast });
 
-  if (view === "loading") return <CartPageSkeleton />;
+  if (view === "loading") return <CartPageSkeleton atOnce />;
   if (view === "error") return <CartLoadError onRetry={() => void reload()} />;
   if (view === "empty") {
     return (

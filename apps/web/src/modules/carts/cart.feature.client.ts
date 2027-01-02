@@ -47,8 +47,9 @@ export function useCartPage({ isEmpty, tell }: CartPageOptions) {
   async function change(asked: Promise<CartOutcome>, isRemoval: boolean) {
     const outcome = await asked;
 
-    if (!outcome.ok) tell({ title: outcome.message, tone: "danger" });
-    else if (isRemoval) tell({ title: "کالا از سبد خرید حذف شد", tone: "info" });
+    if (!outcome.ok) {
+      if (outcome.message !== null) tell({ title: outcome.message, tone: "danger" });
+    } else if (isRemoval) tell({ title: "کالا از سبد خرید حذف شد", tone: "info" });
   }
 
   const lineOf = (item: CartItemData) => ({

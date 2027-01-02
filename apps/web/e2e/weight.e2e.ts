@@ -8,13 +8,16 @@ import { callsOf, phone, resetCalls, sample, watchLoad } from "./_storefront";
  */
 const budgets = {
   // The home page of the demo moves its slides and its reviews, and holds a form with stars.
-  "/": { css: 46, script: 375 },
+  "/": { css: 46, script: 381 },
   "/auth": { css: 46, script: 365 },
-  "/blogs": { css: 46, script: 345 },
+  // The wishlist hearts bring `useQuery` and `MutationObserver` to `/` and here: 2 KB.
+  "/blogs": { css: 46, script: 351 },
   "/cart": { css: 46, script: 380 },
   "/shop": { css: 46, script: 410 },
   // The product cards below an article buy without leaving it, which is 5 KB more than the magazine.
-  [sample.article]: { css: 46, script: 335 },
+  // The query client is 9 KB on every page of the shop.
+  // The signed-in person in it, with its keys (`useQuery`, `@orpc/tanstack-query`), is 4 KB more.
+  [sample.article]: { css: 46, script: 349 },
   [sample.category]: { css: 46, script: 410 },
   [sample.product]: { css: 46, script: 410 },
 };

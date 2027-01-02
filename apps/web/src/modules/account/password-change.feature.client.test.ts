@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { refusal, runFeature } from "@test/run-feature";
 
-import { signedInEvent, type ToastMessage } from "@/shared/lib";
+import { sessionRenewedEvent, type ToastMessage } from "@/shared/lib";
 
 import { useIdentityCode } from "./_identity-code.feature.client";
 import { useAccountPasswordChange } from "./password-change.feature.client";
@@ -22,7 +22,7 @@ test("a member changes the password with the old one", async () => {
   const { page, told } = await run({ answers: { "POST /auth/password/change": { success: true } }, hasPassword: true });
   let heard = 0;
 
-  window.addEventListener(signedInEvent, () => {
+  window.addEventListener(sessionRenewedEvent, () => {
     heard += 1;
   });
   await page.act(({ setCurrentPassword, setNewPassword }) => {

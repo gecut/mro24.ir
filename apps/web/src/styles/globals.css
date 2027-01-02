@@ -150,8 +150,9 @@
 
   html {
     background: var(--background);
-    scroll-behavior: smooth;
     overflow-x: clip;
+    /* A word that is longer than its line breaks, in place of being cut off. */
+    overflow-wrap: break-word;
   }
 
   /* On a page with a footer the canvas behind the body is the footer's black, so a rubber-band */
@@ -185,15 +186,44 @@
     outline-offset: 3px;
   }
 
+  /*
+   * Every link and button answers while it is pressed: it shrinks a little. It stands in the base layer, so a class can
+   * override it. Not here: what draws its own answer (HeroUI, and `data-press="own"`), what is disabled, and what holds
+   * the control that is pressed, because `:active` matches the card around a button too. A tab answers like a chip.
+   */
+  :where(a, button, [role="button"], [role="tab"]) {
+    transition:
+      scale 160ms cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  :where(a, button, [role="button"], [role="tab"]):active:where(
+      :not(
+        .button, .close-button, .pagination__link, .number-field__increment-button, .number-field__decrement-button,
+        .modal__trigger, [data-press="own"], :disabled, [aria-disabled="true"], [data-disabled="true"],
+        :has(:is(a, button, input, label, [role="button"], [role="tab"]):is(:active, [data-pressed="true"]))
+      )
+    ) {
+    scale: 0.97;
+
+    /* Nothing shrinks for who asked for less motion. Important, so that the fade also beats a `hover:opacity-*`. */
+    @media (prefers-reduced-motion: reduce) {
+      scale: none;
+      opacity: 0.6 !important;
+    }
+  }
+
+  /* A link in a line of text or in a list of words fades. The text of the panel and an answer of the FAQ carry no mark. */
+  :is(a[data-press="text"], .rich-text a, .accordion__body a):active {
+    scale: none;
+    opacity: 0.6;
+  }
+
   ::selection {
     background: color-mix(in oklch, var(--accent) 24%, transparent);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
-
     *,
     *::before,
     *::after {
@@ -224,6 +254,8 @@
   .rich-text {
     color: color-mix(in oklch, var(--foreground) 88%, transparent);
     line-height: 2;
+    /* Also where the text stands in a flex or grid item, which would otherwise be as wide as the longest word. */
+    overflow-wrap: anywhere;
 
     & :where(h1, h2, h3, h4) {
       color: var(--foreground);
@@ -377,6 +409,18 @@
   padding-inline-end: 0;
 }
 
+/*
+ * The dim and the blur behind a sheet or a dialog. The filter has the same value in every frame, on a phone too: only the
+ * opacity of the backdrop changes, so both come and go together. A filter that is switched on or off jumps in one frame.
+ */
+:root {
+  --overlay-in: 300ms;
+  --overlay-out: 200ms;
+  /* The menu, a sheet from the side, travels less: it left about 190 ms after the press, when a fade of 200 ms was still at */
+  /* 16 %. With 150 ms it leaves at 2 %. */
+  --overlay-out-side: 150ms;
+}
+
 .sheet__backdrop[data-stack-index="0"].sheet__backdrop--blur,
 [data-slot="sheet-backdrop"].sheet__backdrop--blur,
 .sheet__backdrop:not(.sheet__backdrop--transparent),
@@ -402,7 +446,7 @@
   inset: 0 !important;
   animation: none !important;
   opacity: 1;
-  transition: opacity 200ms ease-out;
+  transition: opacity var(--overlay-in) ease-out;
 }
 
 @starting-style {
@@ -417,26 +461,26 @@
 .sheet__backdrop[data-exiting="true"],
 [data-slot="sheet-backdrop"][data-exiting="true"] {
   opacity: 0;
+  transition-duration: var(--overlay-out);
+}
+
+[data-slot="sheet-overlay"][data-closed] [data-slot="sheet-backdrop"]:is([data-position="left"], [data-position="right"]),
+[data-slot="sheet-backdrop"]:is([data-position="left"], [data-position="right"])[data-exiting="true"] {
+  transition-duration: var(--overlay-out-side);
+}
+
+.modal__backdrop.modal__backdrop--blur[data-entering="true"] {
+  animation-duration: var(--overlay-in);
+}
+
+.modal__backdrop.modal__backdrop--blur[data-exiting="true"] {
+  animation-duration: var(--overlay-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sheet__backdrop:not(.sheet__backdrop--transparent),
   [data-slot="sheet-backdrop"]:not(.sheet__backdrop--transparent) {
     transition: none;
-  }
-}
-
-/*
- * On a touch device the blur comes when the overlay stands still: a phone that blurs the whole page behind a moving sheet
- * drops frames. HeroUI does the same for its modal; the blur above would undo it.
- */
-@media (hover: none) and (pointer: coarse) {
-  .sheet__overlay[data-entering="true"] .sheet__backdrop.sheet__backdrop--blur,
-  .sheet__overlay[data-closed] .sheet__backdrop.sheet__backdrop--blur,
-  .modal__backdrop.modal__backdrop--blur[data-entering="true"],
-  .modal__backdrop.modal__backdrop--blur[data-exiting="true"] {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
   }
 }
 
@@ -463,6 +507,44 @@
   }
 }
 
+/* From here on the part stands in a dialog in the middle, whose edges would both move: it takes its height at once. */
+@media (min-width: 640px) {
+  .unfold {
+    transition:
+      opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
+      translate 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  @starting-style {
+    .unfold {
+      grid-template-rows: 1fr;
+      translate: 0 8px;
+    }
+  }
+}
+
+/*
+ * `transition-colors` and `transition-opacity` name their own properties and would leave the press without its transition.
+ * This rule stands outside the layers, so it wins, and it names both. It therefore also beats `transition-none`, `delay-*`
+ * and `motion-reduce:*` classes on these controls.
+ */
+:is(a, button, [role="button"], [role="tab"]):is(.transition-colors, .transition-opacity) {
+  --press-tint: var(--tw-duration, 150ms) var(--tw-ease, cubic-bezier(0.4, 0, 0.2, 1));
+  --press-move: 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition:
+    color var(--press-tint),
+    background-color var(--press-tint),
+    border-color var(--press-tint),
+    outline-color var(--press-tint),
+    text-decoration-color var(--press-tint),
+    fill var(--press-tint),
+    stroke var(--press-tint),
+    box-shadow var(--press-tint),
+    opacity var(--press-tint),
+    scale var(--press-move),
+    transform var(--press-move);
+}
+
 /*
  * The messages. Flat as everything else: a tinted fill says what it is about, and an edge in the white of the page parts
  * it from a grey card, a dark backdrop and the message behind it. They stand in the safe area, below the bar of the site;
@@ -473,9 +555,28 @@
   z-index: 2147483647;
 }
 
+/* `translate` carries the bar, so that nothing but it moves; its first value is the centring of HeroUI. */
 .toast-region--top {
-  top: calc(max(var(--site-bar-end, 0px), env(safe-area-inset-top, 0px)) + 0.75rem);
-  transition: top 150ms ease-out;
+  top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+  translate: -50% max(0px, var(--site-bar-end, 0px) - env(safe-area-inset-top, 0px));
+  transition: translate 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/*
+ * Over a sheet or a dialog the bar does not count: the messages stand in the strip above it, not at its button. On a phone
+ * the sheet can begin right under them, with its close button in the corner at the end of the line, which they leave free. A narrower
+ * message, unlike a smaller padding, is measured anew by HeroUI, also one that was there before the sheet. The menu from
+ * the side has no strip above it and its close button is at the very top: there the messages stay below the bar. A page that
+ * was left stays in the document with its open sheet, which React hides by `display: none`: that one does not count.
+ */
+body:has(:is([data-slot="sheet-content"][data-placement="bottom"], [data-slot="modal-dialog"]):not([style*="display: none"] *)) .toast-region--top {
+  translate: -50% -0.25rem;
+
+  @media (width < 640px) {
+    & .toast {
+      inset-inline-end: 2.75rem;
+    }
+  }
 }
 
 .toast {
@@ -657,27 +758,6 @@ select,
   }
 }
 
-@keyframes sectionFadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.section-animate {
-  animation: sectionFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .section-animate {
-    animation: none;
-  }
-}
-
 @keyframes marqueeLeftToRight {
   0% {
     transform: translateX(-50%);
@@ -712,13 +792,24 @@ select,
   animation: marqueeRightToLeft 42s linear infinite;
 }
 
-.marquee-container:hover .marquee-track {
-  animation-play-state: paused;
+@media (hover: hover) {
+  .marquee-container:hover .marquee-track {
+    animation-play-state: paused;
+  }
 }
 
+/* The rows stand still, so they are scrolled by hand, and the second copy that closed the loop goes. */
 @media (prefers-reduced-motion: reduce) {
+  .marquee-container {
+    overflow-x: auto;
+  }
+
   .marquee-track {
     animation: none;
+
+    > [aria-hidden] {
+      display: none;
+    }
   }
 }
 
@@ -741,4 +832,23 @@ select,
 /* inside a rounded frame keeps the frame's corners whatever role it has. */
 @utility radius-inherit {
   border-radius: inherit;
+}
+
+/* -------------------------------------------------------------------------- */
+/* A page skeleton                                                            */
+/* -------------------------------------------------------------------------- */
+/* It shows only when the page does not come at once. By CSS alone, so it also shows without a script; reduced motion cuts
+   the duration and keeps the delay. */
+@keyframes skeleton-delay {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.skeleton-delay {
+  animation: skeleton-delay 1ms cubic-bezier(0.23, 1, 0.32, 1) 150ms both;
 }

@@ -1,14 +1,14 @@
 # The font of the shop
 
-The shop uses Peyda. Its licence does not allow a public copy, so the four files are not in this repository and Git ignores
-them. Without them the site builds and runs with Vazirmatn (SIL Open Font License), which the build loads from Google Fonts.
+The shop uses Peyda, and no other font. Its nine files stand in this folder, in the repository, so a build downloads no font.
 
-To build with Peyda, get the licensed files from the owner and put them here **before** `next build` or `next dev` starts:
+The pages load four of them, each preloaded:
 
 - `peyda-regular.woff2` (400)
 - `peyda-bold.woff2` (700)
 - `peyda-extrabold.woff2` (800)
 - `peyda-black.woff2` (900)
 
-`next.config.ts` looks for all four when it starts and picks `_peyda-font.constants.ts` or `_free-font.constants.ts` in `src/modules/site-chrome`. The image of
-the web app is built from a checkout, so a workflow that publishes it has to fetch the files from a private place first.
+A text with `font-medium` or `font-semibold` is drawn with the nearest of the four. The other five files are kept for later
+use: each weight that a page loads slows its first paint. The list of loaded files is in
+`src/modules/site-chrome/_peyda-font.constants.ts`.

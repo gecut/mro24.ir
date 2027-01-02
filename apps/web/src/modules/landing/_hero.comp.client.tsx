@@ -37,10 +37,11 @@ export function HeroSection({ slides }: { slides: readonly Slide[] }) {
   if (slides.length === 0) return null;
 
   return (
-    <section aria-label={`بنرهای معرفی هایپرمارکت ${BRAND_NAME}`} className="section-animate mx-auto max-w-7xl px-4 pt-4 sm:px-6">
+    <section aria-label={`بنرهای معرفی هایپرمارکت ${BRAND_NAME}`} className="mx-auto max-w-7xl px-4 pt-4 sm:px-6">
       <div
         aria-label="بنرهای پیشنهادی فروشگاه"
         aria-roledescription="carousel"
+        data-page-frame=""
         className="group relative aspect-[21/10] w-full overflow-hidden rounded-2xl focus-visible:outline-none sm:rounded-3xl"
         onKeyDown={onKeyDown}
         role="region"
@@ -55,7 +56,8 @@ export function HeroSection({ slides }: { slides: readonly Slide[] }) {
           {slides.map((slide, index) => (
             <div key={`${slide.image.id}-${index}`} className="relative h-full w-full shrink-0 snap-start">
               {slide.link === null ? <SlidePicture isFirst={index === 0} slide={slide} /> : (
-                <Link className="relative block h-full w-full" href={slide.link}>
+                // A drag with the mouse keeps the link pressed all the way, so it does not shrink.
+                <Link className="relative block h-full w-full" data-press="own" href={slide.link}>
                   <SlidePicture isFirst={index === 0} slide={slide} />
                 </Link>
               )}
@@ -84,7 +86,7 @@ export function HeroSection({ slides }: { slides: readonly Slide[] }) {
                   key={`${slide.image.id}-${index}`}
                   aria-current={index === activeIndex ? "true" : undefined}
                   aria-label={`اسلاید ${formatNumber(index + 1)}`}
-                  className={`h-1.5 cursor-pointer rounded-full transition-all duration-300 sm:h-2 ${
+                  className={`h-1.5 cursor-pointer rounded-full transition-[width,background-color,scale] duration-160 ease-[cubic-bezier(0.23,1,0.32,1)] sm:h-2 ${
                     index === activeIndex ? "w-5 bg-white sm:w-7" : "w-1.5 bg-white/40 hover:bg-white/75 sm:w-2"
                   }`}
                   onClick={() => goTo(index)}

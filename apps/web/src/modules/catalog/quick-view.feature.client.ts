@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { isNotFoundError } from "@/shared/lib";
-import { browserApi } from "@/shared/lib/client";
+import { apiQueries } from "@/shared/lib/client";
 
 import type { AwaitedProduct } from "./awaited.types";
 
@@ -16,35 +17,35 @@ export type QuickView =
 /**
  * A product in a sheet over the list. `slug` is the product to show, null while the sheet is closed. The product is read
  * when the sheet opens, so its prices and stock are the ones of now; `useProductPurchase` sells it, as on its own page.
+ * Nothing else may read it again while the sheet is open: "loading" drops the chosen variant and count.
  */
 export function useQuickView(slug: null | string) {
-  const [shown, setShown] = useState<{ slug: string; view: QuickView } | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  const lastRead = useRef(0);
+  const { data, error, isFetching, refetch } = useQuery({
+    ...apiQueries.catalog.detail.queryOptions({ input: { slug: slug ?? "" } }),
+    enabled: slug !== null,
+    // Nothing is kept for the next opening, which shows no old price.
+    gcTime: 0,
+    staleTime: 0,
+  });
+  const [last, setLast] = useState<QuickView>({ kind: "loading" });
 
-  useEffect(() => {
-    if (slug === null) return;
-    const own = ++lastRead.current;
-    const show = (view: QuickView) => {
-      if (own === lastRead.current) setShown({ slug, view });
-    };
+  function viewOf(): QuickView {
+    // Also while it is read again: never the answer from before.
+    if (isFetching) return { kind: "loading" };
+    if (data) return { kind: "ready", product: data };
+    // `browserApi` has logged the failure.
+    if (error) return { kind: isNotFoundError(error) ? "gone" : "failed" };
 
-    show({ kind: "loading" });
-    void browserApi.catalog.detail({ slug }).then(
-      (product) => show({ kind: "ready", product }),
-      (error: unknown) => show({ kind: isNotFoundError(error) ? "gone" : "failed" }),
-    );
+    return { kind: "loading" };
+  }
 
-    return () => {
-      lastRead.current += 1;
-    };
-  }, [attempt, slug]);
+  const view = slug === null ? last : viewOf();
 
-  // While the sheet leaves the screen it keeps its product.
-  const view: QuickView = shown !== null && (slug === null || shown.slug === slug) ? shown.view : { kind: "loading" };
+  // While the sheet leaves the screen it keeps what it showed.
+  if (view.kind !== last.kind || (view.kind === "ready" && last.kind === "ready" && view.product !== last.product)) setLast(view);
 
   return {
-    retry: () => setAttempt((count) => count + 1),
+    retry: () => void refetch(),
     /** `gone`: the shop no longer sells it. `failed`: another try may help. */
     view,
   };

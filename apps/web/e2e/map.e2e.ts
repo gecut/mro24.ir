@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { rigSecrets } from "../scripts/rig/config.mjs";
 import { warmedUp } from "../scripts/rig/stack.mjs";
+import { fillSignIn } from "./_storefront";
 
 /** The map of the address form. Neshan is not asked: the tests answer its tiles, empty, because only the opening counts. */
 
@@ -30,11 +30,7 @@ async function answerNeshan(page: Page, { lost = 0, status = 204 } = {}): Promis
 
 async function openForm(page: Page) {
   await page.goto("/auth?return=%2Fprofile%3Ftab%3Daddresses");
-  await page.waitForLoadState("networkidle");
-  await page.getByRole("textbox", { name: "شماره موبایل" }).last().fill("09130000117");
-  await page.getByRole("button", { name: "ورود با رمز عبور" }).click();
-  await page.getByRole("textbox", { name: "رمز عبور" }).fill(rigSecrets().seedPassword as string);
-  await page.getByRole("button", { exact: true, name: "ورود" }).click();
+  await fillSignIn(page, "09130000117");
   await page.waitForURL("**/profile?tab=addresses");
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: /آدرس جدید/u }).first().click();

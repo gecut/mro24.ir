@@ -1,12 +1,12 @@
 "use client";
 
+import { siteBarEnd } from "@/shared/lib";
+
 /** Often enough that a message does not stand on a bar that the next page brings. */
 const FOLLOW_MS = 100;
 
 function measureSiteBar(): void {
-  const ends = Array.from(document.querySelectorAll("[data-site-bar]"), (bar) => bar.getBoundingClientRect().bottom);
-
-  document.documentElement.style.setProperty("--site-bar-end", `${Math.round(Math.max(0, ...ends))}px`);
+  document.documentElement.style.setProperty("--site-bar-end", `${Math.round(siteBarEnd())}px`);
 }
 
 /**

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { Skeleton } from "@heroui/react";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -12,6 +11,7 @@ import { Breadcrumb, SectionHeading } from "@/shared/ui";
 import { orderAddress } from "./_order-address.util";
 import { PayAgain } from "./_pay-again.comp.client";
 import { confirmPaymentResult, loadStoredPayment, type LoadStoredPayment } from "./_payment-confirmation.service.server";
+import { PaymentResultSkeleton } from "./_payment-result.skeleton";
 import { PurchaseEvent } from "./_purchase-event.comp.client";
 import { paymentResultCopy, purchasedOrderId, readPaymentResult } from "./payment-result.util";
 
@@ -40,7 +40,7 @@ export async function PaymentResult({ loadPayment = loadStoredPayment, searchPar
   const unpaidOrderId = canRetry && stored?.canPay ? orderId : null;
 
   return (
-    <div className="space-y-4 rounded-3xl bg-default/60 p-6 text-right">
+    <div className="space-y-4 rounded-3xl bg-default/60 p-6 text-right" data-page-frame="">
       {countedOrderId === null ? null : (
         <Suspense fallback={null}>
           <SignedInPurchaseEvent orderId={countedOrderId} />
@@ -78,10 +78,10 @@ export async function PaymentResult({ loadPayment = loadStoredPayment, searchPar
 /** The result reads the redirect query, so it streams inside Suspense and the shell prerenders. */
 export function PaymentResultRoutePage(props: PaymentResultPageProps) {
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 pb-28 sm:px-6 md:pb-10" data-page-frame="">
+    <div className="mx-auto max-w-7xl space-y-6 px-4 pb-28 sm:px-6 md:pb-10">
       <Breadcrumb items={[{ href: "/", label: "خانه" }, { href: "/cart", label: "سبد خرید" }, { label: "تسویه‌حساب" }]} />
       <SectionHeading as="h1" title="تسویه‌حساب و ثبت نهایی سفارش" />
-      <Suspense fallback={<Skeleton className="h-52 w-full rounded-3xl" />}>
+      <Suspense fallback={<PaymentResultSkeleton />}>
         <PaymentResult {...props} />
       </Suspense>
     </div>

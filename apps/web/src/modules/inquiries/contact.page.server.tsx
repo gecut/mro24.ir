@@ -45,7 +45,7 @@ export async function ContactPage() {
                       {phones.map((value, index) => (
                         <span key={value}>
                           {index > 0 ? "، " : null}
-                          <a className="inline-flex tabular-nums" dir="ltr" href={phoneHref(value)}>
+                          <a className="inline-flex tabular-nums" data-press="text" dir="ltr" href={phoneHref(value)}>
                             {phoneText(value)}
                           </a>
                         </span>

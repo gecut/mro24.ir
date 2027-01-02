@@ -55,14 +55,14 @@ export function OverviewTab({ addresses, choose, current, onManageAddresses, ord
                 <button
                   key={address.id}
                   aria-pressed={isSelected}
-                  className={`w-full cursor-pointer space-y-1.5 rounded-[16px] bg-background p-4 text-right transition-all duration-300 ease-out sm:rounded-lg ${
-                    isSelected ? "scale-[1.008] ring-2 ring-primary" : "hover:bg-background/80"
+                  className={`w-full cursor-pointer space-y-1.5 rounded-[16px] bg-background p-4 text-right transition-[background-color,box-shadow,scale] duration-160 ease-[cubic-bezier(0.23,1,0.32,1)] sm:rounded-lg ${
+                    isSelected ? "ring-2 ring-primary" : "hover:bg-background/80"
                   }`}
                   onClick={() => void choose(address, "آدرس پیش‌فرض تحویل تغییر کرد")}
                   type="button"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-extrabold text-foreground">{address.label ? `${address.label} — ${address.city}` : address.city}</span>
+                    <span className="min-w-0 text-sm font-extrabold text-foreground">{address.label ? `${address.label} — ${address.city}` : address.city}</span>
                   </div>
                   <p className="text-xs leading-relaxed text-muted">{address.addressLine}</p>
                 </button>

@@ -13,7 +13,7 @@ export function ContentPage({ content, title, updatedOn }: ContentPageProps) {
     <div className="mx-auto max-w-5xl space-y-8 px-4 pb-8 sm:px-6">
       <Breadcrumb items={[{ href: "/", label: "خانه" }, { label: title }]} />
 
-      <article className="space-y-6 rounded-3xl bg-default/60 p-6">
+      <article className="space-y-6 rounded-3xl bg-default/60 p-6" data-page-frame="">
         <h1 className="text-2xl font-black leading-snug text-foreground sm:text-3xl">{title}</h1>
         {updatedOn ? (
           <p className="text-xs text-muted">

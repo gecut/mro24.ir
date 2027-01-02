@@ -308,6 +308,14 @@ test("a sign-out reset forgets the member cart, so the next mutation reloads it 
   assert.equal(cartQuantityOf(state, 8), 1);
 });
 
+test("a confirmation that arrives after a sign-out reset does not bring the cart back", () => {
+  let state = cartReducer(initialCartState, { cart: cartWith({ 7: 1 }), type: "hydrated" });
+  state = cartReducer(state, { quantity: 2, sequence: 1, type: "quantity-requested", variantId: 7 });
+  state = cartReducer(state, { type: "reset" });
+  state = cartReducer(state, { cart: cartWith({ 7: 2 }), sequence: 1, type: "server-confirmed", variantId: 7 });
+  assert.deepEqual(state, initialCartState);
+});
+
 test("cartPendingVariantIds lists the variants with a request in flight", () => {
   let state = cartReducer(initialCartState, {
     cart: cartWith({ 7: 1 }),

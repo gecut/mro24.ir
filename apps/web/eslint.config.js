@@ -67,7 +67,6 @@ const readyForTheLook = [
   "useAccountGate",
   "useAfterLoad",
   "useCardPrices",
-  "useLazyPart",
   "useWishlistHeart",
 ];
 

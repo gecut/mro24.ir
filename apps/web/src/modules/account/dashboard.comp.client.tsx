@@ -62,7 +62,7 @@ export function Dashboard({ addresses: initialAddresses, mapKey, orders, user, w
       orientation="horizontal"
       selectedKey={tabs.current}
     >
-      <div className="w-full overflow-x-auto rounded-2xl bg-default/60 p-2 scrollbar-none [--radius-2xl:1.5rem] [--radius-xl:0.875rem] sm:p-2.5 md:overflow-visible">
+      <div className="w-full overflow-x-auto rounded-2xl bg-default/60 p-2 scrollbar-none [--radius-2xl:1.5rem] [--radius-xl:0.875rem] sm:p-2.5 md:overflow-visible" data-page-frame="">
         <Tabs.List aria-label="بخش‌های داشبورد کاربری" className="flex w-max min-w-full flex-row items-center gap-1.5 bg-transparent p-0 sm:gap-2 md:flex md:w-full">
           {dashboardTabs.map((tab) => (
             <Tabs.Tab

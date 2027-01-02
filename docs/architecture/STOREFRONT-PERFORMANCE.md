@@ -52,35 +52,71 @@ leaves the stored page, changes only the results: a half-typed word, the open sh
 - **`catch` around a call of the API needs `unstable_rethrow(error)` first.** Next.js ends calls of a prerender with an error of
   its own.
 
+## Skeletons
+
+- **No `loading.tsx` on `(storefront)`.** It stands around every route and shows before the route's own skeleton. Each route
+  has its own: `/` (in the group `(home)`, so that its `loading.tsx` is only its own), the listings from their layout, the
+  product, cart, checkout and payment result from the `<Suspense>` in their page. Do not add a `loading.tsx` with the same
+  skeleton above such a boundary: the second one is drawn anew and blinks. So `/blogs`, `/privacy` and `/terms` have
+  none either. `/contact` has no boundary and no skeleton: its stored page is whole, and a press does not wait for it.
+- A page skeleton has the class `skeleton-delay` (`apps/web/src/styles/globals.css`): invisible for 150 ms, by CSS, so a page
+  that comes at once shows none. A state of a client component that takes over from such a fallback has no delay
+  (`atOnce` of `CartPageSkeleton` and `CheckoutPageSkeleton`).
+- `/profile` draws the tabs and one panel: the address decides which tab opens.
+- Its `[data-page-frame]` stands where the page has its own: `apps/web/e2e/navigation.e2e.ts` holds them to 1 px.
+
 ## State of the visitor
 
-A stored page knows nobody, so the browser holds what belongs to the visitor. There is no state library: each kind has one owner.
+A stored page knows nobody, so the browser holds what belongs to the visitor. Each kind has one owner. Most of it lives in the
+cache of TanStack Query, one `QueryClient` per browser window (`shared/lib/query-client.service.client.ts`). The cache is never
+stored in the browser.
 
 | State | Owner | Read by |
 | --- | --- | --- |
-| Cart | `CartProvider` (`modules/carts`) | `useCart()` |
-| Wishlist | the store behind `shared/lib/wishlist.hook.client.ts` | `useWishlist(productId)`, changed with `changeWishlist(productId, wished)` |
-| Stock alerts | the store behind `modules/catalog/stock-alert.feature.client.ts` | the sold-out block |
+| Cart | `CartProvider` (`modules/carts`), not in the cache | `useCart()` |
+| Signed-in person | the cache, key `auth.me` | `useSiteChromeAccount` around every page; `fetchCurrentUser()`, which asks every time |
+| Wishlist | the cache, behind `shared/lib/wishlist.hook.client.ts` | `useWishlist(productId)`, `useWishedProducts()`, changed with `changeWishlist(productId, wished)` |
+| Stock alerts | the cache, behind `modules/catalog/stock-alert.feature.client.ts` | `useStockAlert(variantId)` in the sold-out block |
+| Addresses | the cache, behind `modules/account/delivery-address.feature.client.ts` | `useDeliveryAddress` in the header and the dashboard |
+| Invoice of an order | the cache, behind `modules/orders/card.feature.client.ts` | `useOrderCard` |
+| Preview of the checkout | state of `modules/checkout/panel.feature.client.ts`, with its own list of addresses, not in the cache | `useCheckoutPanel` |
+| Return options of an order | state of `modules/orders/returns.feature.client.ts`, asked on every press | `useOrderReturns` |
 | Who the page belongs to | the browser events, passed on by `shared/lib/session-change.hook.client.ts` | `useSessionChange(listener)` |
-| Signed-in person | `fetchCurrentUser()`, not kept | header, stores |
+
+Public reads that the browser makes itself are in the cache too: search suggestions, articles, shelves of the home page, cart
+suggestions and the product sheet. A key that starts with `catalog` or `content` is public (`shared/lib/_public-query.util.ts`);
+every other key belongs to a person.
+
+Nothing of the cache is filled by hydration. A page that is drawn for each request passes what it read as `initial`; a feature shows it or keeps it in
+state, and only the addresses write it into the cache.
 
 Rules:
 
-1. **Ask only when a cookie says so.** `visitorHint(document.cookie)` answers "nobody" without a call. `cart.get` without a cookie
-   makes the API create a guest.
-2. **The answer of the shop replaces the copy.** Each change answers with the whole cart or list. An answer that was on its way
-   before a newer change is thrown away and asked again (`revision` in the stores).
+1. **Ask only when a cookie says so.** `visitorHint(document.cookie)` answers "nobody" without a call, and `useVisitorQuery`
+   asks nothing for a known guest. `cart.get` without a cookie makes the API create a guest.
+2. **The answer of the shop wins.** A read that was on its way before a newer change is thrown away: the cart asks again
+   (`revision` in `modules/carts/_loader.service.ts`), a query is cancelled before the answer of the change is written. A change never waits for
+   the line: offline it fails at once and is never sent later.
 3. **Say what the visitor wants**, "add" or "remove", never "the other way round": the page may not know the list yet.
-4. **The tabs of a browser share the session.** After a change call `tellOtherTabs("cart" | "wishlist")`. A message says only
-   *that* something changed; the other tab asks the shop, at once or when somebody looks at it. A tab never passes on what it
-   heard, or the tabs would answer each other without end. `announceSignedIn` and `announceSignedOut` tell the other tabs too.
+4. **The tabs of a browser share the session.** After a change of the cart or the wishlist call `tellOtherTabs("cart" | "wishlist")`.
+   A message says only *that* something changed; the other tab asks the shop, at once or when somebody looks at it. A tab never
+   passes on what it heard, or the tabs would answer each other without end. Three things happen to a session, and their
+   announcers tell the other tabs too:
+   - `announceSignedIn`: the personal answers are dropped and asked again; a wishlist that was off in a background tab, such
+     as a guest's, is read when somebody looks at it.
+   - `announceSignedOut`: they are dropped and nothing is asked.
+   - `announceSessionRenewed` (a new number or password): the same person, whose answers stay and are read again.
 5. **A tab that comes back reads again** when it missed something: the cart after a minute or after the back/forward cache
-   (`onPageShown`). A read that fails there keeps what the page shows.
-6. **A hidden page is still alive.** Next.js keeps the last pages mounted without their effects. A component that must follow a
-   sign-in uses `useSessionChange`, which also tells what was missed, and not a window listener in an effect. A page that starts
-   `useState` with data of the server stands in `<FreshVisit memberId={…}>`, so the next visit and the next member start anew.
+   (`onPageShown`), the wishlist when another tab changed it. A cart read that fails there keeps what the page shows. No query reads
+   again only because the window gets the focus or the line comes back.
+6. **A hidden page is still alive.** Next.js keeps the last pages mounted without their effects. The cache follows a sign-in by
+   itself; state outside it follows with `useSessionChange`, which also tells what was missed, and not with a window listener in
+   an effect. A page that starts `useState` with data of the server stands in `<FreshVisit memberId={…}>`, so the next visit and
+   the next member start anew.
 7. **Refresh before the navigation.** The router keeps "go to the sign-in page" as the answer for `/profile`. After a change of
    the session call `router.refresh()` first and `router.push()` after it.
+
+How to add a query: [STOREFRONT-FEATURES.md](STOREFRONT-FEATURES.md#queries).
 
 A quantity in the cart is absolute. Two devices that change the same line in the same moment end with the later number.
 `e2e/tabs.e2e.ts` proves the rules with two tabs.
@@ -190,7 +226,7 @@ Example: "often bought together" on the product page.
    category or a brand against `getCatalogFacets`, which knows brands with a published product. Put the content under one
    `<Suspense>` with a skeleton of its shape: that is what a click shows first.
 3. **Per request:** the known parts stand in the page, and one component under `<Suspense>` awaits the request. Its fallback has the
-   shape of the content; `page-loading-min-height` keeps the footer below the screen. The pages under `/profile` get the boundary
+   shape of the content; header and `<main>` together are never shorter than the large viewport, so the footer starts below the first screen. The pages under `/profile` get the boundary
    from `profile/loading.tsx`; each calls `requireSession` with its own address, because the frame of the account checks nothing.
    A new one also needs its entry in the menu (`apps/web/src/modules/account/shell.layout.client.tsx`).
 4. **In both:** the header, the frame and the footer come from the layout.
@@ -224,7 +260,8 @@ returning visitor loads only what changed.
 ## What the browser loads
 
 - Parts that are closed when a page opens come after the load or with the first press: `LatePart` for a drawer, a dialog or a
-  lightbox, `useLazyPart` for a part whose plain stand-in is in the HTML (the search field, a menu button). `next/dynamic` replaces
+  lightbox (the product card with its bell, the menu button and the account link call `preloadPart` on pointer down, so a press
+  before the load does not wait for the code). `next/dynamic` replaces
   the whole page by its loading state or, when the line drops, by the error page.
 - `apps/web/src/styles/heroui.css` holds the styles of the HeroUI components in use. After the first use of another component run
   `pnpm --filter web styles:build`; `pnpm lint` fails without it.
@@ -268,9 +305,15 @@ measure one part alone: `pnpm --filter web measure pages --build=after --out=try
 | `pages` | First visit of six pages on a phone and a desktop, all files sharing the line equally ("fair line") |
 | `priorities` | The same on the phone, styles before scripts |
 | `navigation` | From the click to the frame and to the content |
+| `overlays` | Each sheet and drawer of the phone: press to movement, travel, long frames. The travel of a closing lasts until the panel has left the page. No graphics chip of a phone: script work and steps, not the cost of the blur |
 | `deploy` | The first visitor after a new container |
 | `load` | Pages per second and memory |
 | `shells` | What the build stored |
+| `feel` | Each route as guest and member at 390 and 1280 px: shifts, tasks over 50 ms, press to first change, skeleton against content, a sheet of pictures per load |
+
+`feel` runs only when named. It deploys nothing, so groups run side by side against one running rig, each with its own
+`--out`: `pnpm --filter web measure feel --routes=home,listing --people=guest --sizes=390 --out=feel-home`. Its routes and
+flags stand at the top of `feel.mjs`.
 
 `JS KB` counts until the network is quiet, closed drawers included; the budget of the tests counts until the load event. The pages and
 links stand at the top of `measure.mjs`; a new route is measured only after you add it there.

@@ -31,7 +31,7 @@ export function CheckoutMessage({ message, unpaidOrderId }: CheckoutMessageProps
         <div className="space-y-2 rounded-lg bg-background p-3 text-xs font-bold text-foreground">
           <p>{message.text}</p>
           {unpaidOrderId === null ? null : (
-            <Link className="inline-block text-primary hover:underline" href={orderAddress(unpaidOrderId)}>
+            <Link className="inline-block text-primary hover:underline" data-press="text" href={orderAddress(unpaidOrderId)}>
               مشاهده در داشبورد
             </Link>
           )}

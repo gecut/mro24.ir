@@ -1,11 +1,12 @@
 import type { ComponentType, ReactNode } from "react";
 
+import { QueryClientProvider } from "@tanstack/react-query";
 import { Window } from "happy-dom";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { act, Activity, Fragment, useState } from "react";
 import { createRoot } from "react-dom/client";
 
-import { AccountGateContext, type AccountGateRequest } from "@/shared/lib/client";
+import { AccountGateContext, type AccountGateRequest, shopQueryClient } from "@/shared/lib/client";
 
 import { leftOpen } from "./close-browsers";
 
@@ -45,6 +46,19 @@ export type FeatureRun<Feature> = {
 const apiPrefix = "/rpc";
 // A press may lead to a call, an answer, a state and one more call; each needs its turn.
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+// React renders when `act` ends. A query that this render turned on answers after that, and tells of it by a timer.
+const settledAfterRender = () => act(async () => {
+  for (let turn = 0; turn < 3; turn += 1) await settled();
+});
+
+/** Lets time pass as on a page: React renders between the steps, so a query that a timer turned on asks in time. */
+export async function pause(milliseconds: number) {
+  const end = Date.now() + milliseconds;
+
+  do await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+  while (Date.now() < end);
+  await settledAfterRender();
+}
 
 /**
  * A page that Next.js keeps while the visitor is elsewhere: hidden, its effects are stopped and its state stays. Give
@@ -138,6 +152,7 @@ export async function runFeature<Feature>(
     return value instanceof Response ? value.clone() : Response.json(value ?? null);
   }) as typeof globalThis.fetch, left);
   const run = { calls, gates, left, router } as FeatureRun<Feature>;
+  const client = shopQueryClient();
   const root = createRoot(document.body.appendChild(document.createElement("div")));
   const routes = {
     back: () => void router.push("back"),
@@ -155,27 +170,37 @@ export async function runFeature<Feature>(
     return null;
   }
 
-  run.act = (press) => act(async () => {
-    void press(run.now);
-    for (let turn = 0; turn < 10; turn += 1) await settled();
-  });
+  run.act = async (press) => {
+    await act(async () => {
+      void press(run.now);
+      for (let turn = 0; turn < 10; turn += 1) await settled();
+    });
+    await settledAfterRender();
+  };
   run.close = async () => {
     await act(async () => root.unmount());
+    // Ends the timers of the cache, so nothing of this test runs in a later one.
+    client.clear();
+    // What the cache had queued for the parts runs now, while the browser is still there.
+    await settled();
     await closeBrowser();
     if (unanswered.length > 0) throw new Error(`The test names no answer for ${unanswered.join(", ")}`);
   };
   await act(async () => {
     root.render(
-      <AppRouterContext.Provider value={routes}>
-        <AccountGateContext.Provider value={(request = {}) => void gates.push(request)}>
-          <Within>
-            <Page />
-          </Within>
-        </AccountGateContext.Provider>
-      </AppRouterContext.Provider>,
+      <QueryClientProvider client={client}>
+        <AppRouterContext.Provider value={routes}>
+          <AccountGateContext.Provider value={(request = {}) => void gates.push(request)}>
+            <Within>
+              <Page />
+            </Within>
+          </AccountGateContext.Provider>
+        </AppRouterContext.Provider>
+      </QueryClientProvider>,
     );
     for (let turn = 0; turn < 10; turn += 1) await settled();
   });
+  await settledAfterRender();
 
   return run;
 }

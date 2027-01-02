@@ -6,13 +6,14 @@ import { returnRefusalText } from "./_return-draft.util";
 export type ReturnOpening =
   { kind: "form" } | { kind: "refused"; message: string } | { kind: "unread" };
 
-/** Decides whether the form can open. `readOptions` asks the server and answers null when it fails. */
+/**
+ * Decides whether the form can open. `readOptions` asks the server every time, because a return may have become
+ * impossible since the last press; it answers null when it fails.
+ */
 export async function openReturn(
-  options: null | ReturnOptions,
   readOptions: () => Promise<null | ReturnOptions>,
 ): Promise<ReturnOpening> {
-  // Refused options can be old: the order or the settings may have changed since.
-  const current = options?.refusal === null ? options : await readOptions();
+  const current = await readOptions();
 
   if (!current) return { kind: "unread" };
   if (current.refusal === null) return { kind: "form" };

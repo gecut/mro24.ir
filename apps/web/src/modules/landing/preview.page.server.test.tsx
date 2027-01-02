@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { QueryClientProvider } from "@tanstack/react-query";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { renderToReadableStream } from "react-dom/server";
 
 import type { LandingPreview } from "@/modules/content/server";
+
+import { shopQueryClient } from "@/shared/lib/client";
 
 type ModuleMocker = { module: (specifier: string, factory: () => Record<string, unknown>) => void };
 
@@ -42,9 +45,11 @@ const router = {
 
 async function render(searchParams: Record<string, string | string[]>): Promise<string> {
   const stream = await renderToReadableStream(
-    <AppRouterContext.Provider value={router}>
-      <HomePreviewPage searchParams={Promise.resolve(searchParams)} />
-    </AppRouterContext.Provider>,
+    <QueryClientProvider client={shopQueryClient()}>
+      <AppRouterContext.Provider value={router}>
+        <HomePreviewPage searchParams={Promise.resolve(searchParams)} />
+      </AppRouterContext.Provider>
+    </QueryClientProvider>,
   );
   await stream.allReady;
 

@@ -63,6 +63,44 @@ A command that the look must react to returns whether it was done: `if (await ca
 
 **A form.** The feature owns values, checks and `submit`; the look calls `submitWithFocus(form.current, submit)` in the submit event, so the first refused field takes the focus.
 
+## Queries
+
+A query stands in the functionality: in a `.feature`, or in `shared/lib` when several modules use it. The look gets data and
+commands and knows no key. `apiQueries` of `@/shared/lib/client` gives the key and the options of every call of the API.
+`shared/lib/wishlist.hook.client.ts` is the pattern for a personal list with a change, `modules/articles/list.feature.client.ts`
+for a public read.
+
+**A new query.**
+
+1. **Public or personal.** A key that starts with `catalog` or `content` is public. Every other one is personal: a sign-in or a
+   sign-out drops it. A public read under another name goes into `shared/lib/_public-query.util.ts`, with its test.
+2. **Read.** Public: `useQuery`. Personal: `useVisitorQuery`, which asks nothing before hydration and for a guest without a
+   cookie. Offer its `refetch` only with `isError`, because it asks also for a guest.
+3. **Freshness.** Choose `staleTime`. No query reads again on focus or on a new connection, and none tries twice.
+4. **Server data.** Write what the server read into the cache once, in an effect above the query (`start()` in
+   `modules/account/delivery-address.feature.client.ts`). Never `initialData`: a page that Next.js keeps would put old data back.
+5. **Change.** A `MutationObserver` on `shopQueryClient()`.
+   - A personal change sends nothing for a guest without a cookie.
+   - Take `const isSamePerson = rememberPerson()` when the change starts: a sign-in or a sign-out does not stop a change on its way.
+   - `onMutate` cancels the reading of the key. `onSuccess` cancels it again, because a reading may have started meanwhile, then
+     asks `isSamePerson()` right before it writes.
+   - `onError` invalidates the key when `isSamePerson()`: the shop may have saved the change, and `onMutate` may have cancelled
+     the first read.
+   - Changes that must arrive in order share a `scope`; then `mutationFn` throws `UNAUTHORIZED` for another person.
+   - A change that other tabs must hear calls `tellOtherTabs`, with its message in `tabMessages` (`shared/lib/tabs.service.ts`).
+   - Offline it fails at once and is never sent later.
+6. **Test** the feature with `runFeature`: the calls of a guest, and a sign-out while an answer is on its way.
+
+Four traps:
+
+- A page that Next.js keeps hidden has no observer. With `gcTime: 0`, or after five minutes by default, it loses what it shows
+  there. Where that hurts, use `gcTime: Infinity`, as the invoice of an order does.
+- `placeholderData: keepPreviousData` shows the answer of the last key, and it is gone when the new read fails. Where the list on
+  the screen must stay, keep the last answer in a small state. That is for a public read; a personal one must also drop that
+  state with `useSessionChange`.
+- An amount that the customer pays never comes from the cache: the same choice can have another amount a moment later.
+- The cart is not in the cache. Read it with `useCart()`.
+
 ## What a new look must connect
 
 Some features need a place in the page, and nothing fails when it is missing:
@@ -70,10 +108,11 @@ Some features need a place in the page, and nothing fails when it is missing:
 - **Cart.** The cart is a page; nothing opens beside the page. `CartProvider` stands around every page, and the page of the cart puts `ServerCart` in, so the cart that the server read is there without a call.
 - **A bar fixed to the bottom of the phone.** The bottom navigation holds the row of the cart. It hides on no page, and a page that needs room under it brings its own padding. `data-mobile-filter-bar` marks the filters of the listing for the browser tests and holds no room.
 - **Quick view.** The link of a card keeps the address of the product and opens `quickViewOverlay(product)` only on a plain press. One sheet holds the waiting, the product and the refusals: a second sheet for the product would leave the screen and come in again. A card opens it with `useOpenOverlay`; `useOverlay` would render every card with each opening.
+- **Press.** Every link and button shrinks while it is pressed ([design system](../design/DESIGN-SYSTEM.md#press-and-entrance)). A link in running text or in a list of words has `data-press="text"` and fades instead; a control that draws its own answer, or must not shrink, has `data-press="own"`.
 - **A bar at the top of the screen** has `data-site-bar`. `showToast` follows it, and the message stands below it.
 - **Skeletons.** The first block of a page and of its skeleton has `data-page-frame`; the browser tests compare the two.
 - **Links that a feature handles** (checkout, member pages, filters). A press with Ctrl, Cmd, Shift, Alt or the middle button stays with the browser.
-- **Listing.** `ResultsArrival` stands with the results. The heading of the results has `data-focus-key="results"` and `tabIndex={-1}`, and each control that changes the list has a `data-focus-key` of its own, so the focus comes back after the results change.
+- **Listing.** `ResultsArrival` stands with the results, and the results show `pending`: they are `aria-busy`, their products or the empty message stand in `data-results-body` (what fades, and what decides whether the page goes up to new results), and the button of the filter sheet is `isPending`. The heading of the results has `data-focus-key="results"` and `tabIndex={-1}`, and each control that changes the list has a `data-focus-key` of its own, so the focus comes back after the results change.
 - **Home page.** `modules/landing/_preview-guard.util.ts` lets the presses on the questions and on the slides through; keep the id `faq` with `button[aria-expanded]`, and `aria-roledescription="carousel"`, or the preview in the panel blocks them.
 - **Member pages.** `<FreshVisit>` stays around every page with data of the visitor, and around the sign-in pages.
 - **Review of an order.** The feature opens and closes the form (`onOpenChange`), because a sign-in and a sent review do it too. The sheet stays mounted, so the words are still there after a sign-in.

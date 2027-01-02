@@ -7,6 +7,7 @@ import { Filter } from "@solar-icons/react-perf/category/ui/Linear";
 import { formatNumber } from "@/shared/lib";
 import { BottomSheet } from "@/shared/ui";
 
+import { useChosenInView } from "./_chosen-in-view.hook.client";
 import { FilterCheck } from "./_filter-check.comp.client";
 import { PriceSlider } from "./_price-slider.comp.client";
 import { useCatalogFilters } from "./filters.feature.client";
@@ -22,10 +23,12 @@ type FilterRowProps = {
 };
 
 function FilterRow({ chosen, items, onChoose, title, wholeClassName }: FilterRowProps) {
+  const row = useChosenInView(chosen);
+
   return (
     <div className="space-y-1.5">
       <p className="text-[11px] font-extrabold text-foreground">{title}</p>
-      <div className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
+      <div ref={row} className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
         {items.map(({ slug, title: label }) => (
           <button
             key={slug ?? "all"}
@@ -48,9 +51,16 @@ function FilterRow({ chosen, items, onChoose, title, wholeClassName }: FilterRow
   );
 }
 
+/**
+ * This button waits for presses elsewhere in the sheet, so it would blink with each fast filter: it fades only when the
+ * answer takes long, and comes back at once.
+ */
+const waitingClassName =
+  "data-pending:opacity-60 data-pending:transition-opacity data-pending:delay-150 data-pending:duration-150 data-pending:ease-[cubic-bezier(0.23,1,0.32,1)]";
+
 /** The filters of a phone and a tablet. Every choice is applied at once, and the button at the end says what is left. */
 export function FilterSheet() {
-  const { areFiltersOpen, setFiltersOpen, total } = useCatalogListing();
+  const { areFiltersOpen, pending, setFiltersOpen, total } = useCatalogListing();
   const { change, facets, filters, price, reset, search } = useCatalogFilters();
 
   return (
@@ -61,7 +71,7 @@ export function FilterSheet() {
           <Button className="rounded-lg px-4 text-xs font-bold" onPress={reset} size="md" variant="danger">
             پاک‌کردن
           </Button>
-          <Button className="rounded-lg text-xs font-bold sm:text-sm" fullWidth onPress={() => setFiltersOpen(false)} size="md" variant="primary">
+          <Button className={`rounded-lg text-xs font-bold sm:text-sm ${waitingClassName}`} fullWidth isPending={pending} onPress={() => setFiltersOpen(false)} size="md" variant="primary">
             مشاهده {formatNumber(total)} کالا
           </Button>
         </div>

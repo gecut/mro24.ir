@@ -1,5 +1,5 @@
 /** What a tab tells the others: that something changed, never what it is now. The shop answers that. */
-const tabMessages = ["cart", "signed-in", "signed-out", "wishlist"] as const;
+const tabMessages = ["cart", "session-renewed", "signed-in", "signed-out", "wishlist"] as const;
 
 export type TabMessage = (typeof tabMessages)[number];
 

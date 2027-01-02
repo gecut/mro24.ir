@@ -24,7 +24,7 @@ export function RatingInput({ buttonClassName, iconSize, label, onChange, rating
           key={value}
           aria-label={`${formatNumber(value)} ستاره`}
           aria-pressed={value === rating}
-          className={`flex cursor-pointer items-center justify-center bg-transparent p-0 transition-transform hover:scale-110 active:scale-95 ${buttonClassName}`}
+          className={`flex cursor-pointer items-center justify-center bg-transparent p-0 transition-transform hover:not-active:scale-110 ${buttonClassName}`}
           onClick={() => onChange(value)}
           type="button"
         >

@@ -2,13 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  createSuggestionCache,
   initialSuggestionStore,
   normalizeSuggestionQuery,
   type ProductCard,
   reduceSuggestions,
   shownResults,
-  SUGGESTION_LIFETIME_MS,
   type SuggestionState,
 } from "./_suggestions.util";
 
@@ -109,27 +107,4 @@ test("reset returns to idle and drops in-flight responses", () => {
   store = reduceSuggestions(store, { seq: 2, type: "reset" });
   store = reduceSuggestions(store, { items: [item(1)], query: "یک", seq: 1, total: 1, type: "loaded" });
   assert.equal(store.suggestion.status, "idle");
-});
-
-test("cache evicts the least recently used entry beyond its limit", () => {
-  const cache = createSuggestionCache(2);
-
-  cache.set("a", { items: [], total: 0 });
-  cache.set("b", { items: [], total: 0 });
-  cache.get("a");
-  cache.set("c", { items: [], total: 0 });
-
-  assert.ok(cache.get("a"));
-  assert.equal(cache.get("b"), undefined);
-});
-
-test("the cache forgets an answer after its lifetime, also when it was read in between", () => {
-  let now = 0;
-  const cache = createSuggestionCache(2, () => now);
-
-  cache.set("a", { items: [], total: 3 });
-  now = SUGGESTION_LIFETIME_MS - 1;
-  assert.deepEqual(cache.get("a"), { items: [], total: 3 });
-  now = SUGGESTION_LIFETIME_MS;
-  assert.equal(cache.get("a"), undefined);
 });

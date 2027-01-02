@@ -31,6 +31,8 @@ export function OrdersPanel({ panel }: { panel: OrdersPanelFeature }) {
         })}
       </div>
 
+      {shown.length === 0 ? <div className="rounded-2xl bg-default/60 p-8 text-right text-sm text-muted">سفارشی با این وضعیت ندارید.</div> : null}
+
       <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 md:gap-4">
         {shown.map((order) => (
           <OrderCard

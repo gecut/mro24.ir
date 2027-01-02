@@ -53,5 +53,9 @@ test("the filters of a phone open in a sheet that counts the products", async ()
   assert.match(look.text(), /فیلترهای فروشگاه/);
   await look.press("مشاهده ۳۱ کالا");
 
+  // Filters that close give the focus back 50 ms later, and wait for the sheet to leave. The browser of the test never ends
+  // its exit, so it is taken out here; otherwise that timer runs when the browser of this case is gone.
+  document.querySelector("[role=dialog]")?.remove();
+  await new Promise((resolve) => setTimeout(resolve, 60));
   await look.close();
 });
