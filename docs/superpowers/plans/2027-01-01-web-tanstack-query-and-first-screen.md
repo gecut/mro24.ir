@@ -232,9 +232,9 @@ The code knows Peyda already (`next.config.ts`, `_peyda-font.constants.ts`), but
 - Modify: `apps/web/src/shared/ui/overlay.provider.client.tsx`, `apps/web/src/shared/ui/late-part.comp.client.tsx`, `apps/web/package.json`; the openers that step 3 names
 - Test: `apps/web/e2e/overlays.e2e.ts`
 
-- [ ] **Step 1: Trace.** With the slowed processor, record a performance trace of the first opening of the product sheet and of the menu. List every task over 50 ms between the press and the end of the travel: length, function, file. Three suspects: the page behind becomes `inert` right after the travel, the content mounts during it, the code of the part (`LatePart`) is not there yet.
-- [ ] **Step 2: Dead weight.** `registerDrawerProperties` prepares a drawer of Base UI, but no source file imports `@base-ui/react` or `vaul`. Delete the function, `drawerProperties`, the effect that calls it and both packages. `pnpm check-types`, the build and `e2e overlays` stay green, and `measure overlays` shows no longer `start`.
-- [ ] **Step 3: Controller decides** one repair for each row of step 1, or writes the reason for none. Decided already: when the trace shows that the visitor waits for the code of a part, `LatePart` gets a function that starts `load()` and the opener calls it on `pointerdown`; a second call shares the first.
+- [x] **Step 1: Trace.** With the slowed processor, record a performance trace of the first opening of the product sheet and of the menu. List every task over 50 ms between the press and the end of the travel: length, function, file. Three suspects: the page behind becomes `inert` right after the travel, the content mounts during it, the code of the part (`LatePart`) is not there yet.
+- [x] **Step 2: Dead weight.** `registerDrawerProperties` prepares a drawer of Base UI, but no source file imports `@base-ui/react` or `vaul`. Delete the function, `drawerProperties`, the effect that calls it and both packages. `pnpm check-types`, the build and `e2e overlays` stay green, and `measure overlays` shows no longer `start`.
+- [x] **Step 3: Controller decides** one repair for each row of step 1, or writes the reason for none. Decided already: when the trace shows that the visitor waits for the code of a part, `LatePart` gets a function that starts `load()` and the opener calls it on `pointerdown`; a second call shares the first.
   Decided after the trace (press to end of travel, processor four times slower):
 
   | Found | Decision |
@@ -246,9 +246,9 @@ The code knows Peyda already (`next.config.ts`, `_peyda-font.constants.ts`), but
   | The product renders while its sheet moves: 57 to 73 ms | None: the price never waits for a movement |
   | The sheet of a return leaves the focus on `body` | The focus goes back to its button |
 
-- [ ] **Step 4: Implement** these repairs, each with a test that fails before.
-- [ ] **Step 5: Walk every opener** at 390 px: product card, menu, filters, sign-in, address with map, delivery address, profile, cancel, return, refund, review. For each: nothing in the sheet jumps while it moves, a swipe closes it, focus returns to the opener. Report one line for each.
-- [ ] **Step 6: Check and commit.** `measure overlays` against task 4: no `start`, `longest` or `slow` is worse. `perf(web): keep the frames of a moving sheet free`
+- [x] **Step 4: Implement** these repairs, each with a test that fails before.
+- [x] **Step 5: Walk every opener** at 390 px: product card, menu, filters, sign-in, address with map, delivery address, profile, cancel, return, refund, review. For each: nothing in the sheet jumps while it moves, a swipe closes it, focus returns to the opener. Report one line for each.
+- [x] **Step 6: Check and commit.** `measure overlays` against task 4: no `start`, `longest` or `slow` is worse. `perf(web): keep the frames of a moving sheet free`
 
 ---
 
