@@ -256,10 +256,10 @@ The code knows Peyda already (`next.config.ts`, `_peyda-font.constants.ts`), but
 
 **Files:** `apps/web/package.json`, `pnpm-lock.yaml`, `skills-lock.json`, `.claude/skills`, `.agents/skills`, `AGENTS.md` §2, `apps/web/AGENTS.md`
 
-- [ ] **Step 1: Packages.** Move `@tanstack/react-query` (to `^5.109.0`) and `@orpc/tanstack-query` (1.17.x) from `devDependencies` to `dependencies` of `apps/web`.
-- [ ] **Step 2: Skill.** From the root: `npx -y skills@1.5.0 add DeckardGer/tanstack-agent-skills --skill tanstack-query-best-practices --agent claude-code universal --copy -y`. Keep that version: newer ones rewrite the whole `skills-lock.json`. The diff of that file must be one entry.
-- [ ] **Step 3: Read the skill** before you commit it: it must hold only advice about TanStack Query. Add its row to `AGENTS.md` §2 and to the registry in `apps/web/AGENTS.md`, with the note: for server rendering the Next.js guide in `node_modules/next/dist/docs` wins, because the skill knows no Cache Components.
-- [ ] **Step 4: Check and commit.** `pnpm install --frozen-lockfile`, all checks. `chore(web): add TanStack Query and its skill`
+- [x] **Step 1: Packages.** Move `@tanstack/react-query` (to `^5.109.0`) and `@orpc/tanstack-query` (1.17.x) from `devDependencies` to `dependencies` of `apps/web`.
+- [x] **Step 2: Skill.** From the root: `npx -y skills@1.5.0 add DeckardGer/tanstack-agent-skills --skill tanstack-query-best-practices --agent claude-code universal --copy -y`. Keep that version: newer ones rewrite the whole `skills-lock.json`. The diff of that file must be one entry.
+- [x] **Step 3: Read the skill** before you commit it: it must hold only advice about TanStack Query. Add its row to `AGENTS.md` §2 and to the registry in `apps/web/AGENTS.md`, with the note: for server rendering the Next.js guide in `node_modules/next/dist/docs` wins, because the skill knows no Cache Components.
+- [x] **Step 4: Check and commit.** `pnpm install --frozen-lockfile`, all checks. `chore(web): add TanStack Query and its skill`
 
 ---
 
