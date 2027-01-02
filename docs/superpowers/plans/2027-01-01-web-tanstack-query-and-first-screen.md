@@ -399,8 +399,8 @@ try {
 
 **Decisions:** the same pattern as task 10 with the key `apiQueries.stockAlerts.list` and `scope: { id: "stock-alerts" }`. The states map like this: no data yet is `loading`, a known guest or a signed-out error is `guest`, any other error without data is `failed`, data is `ready`. `not-offered` is an answer of a change, not of the list: keep it as a query value `{ kind: "not-offered" }` with `setQueryData`. After every other failure invalidate, because the shop may have saved the request. `press` on `failed` calls `refetch`. No message to other tabs: there is none today.
 
-- [ ] **Step 1:** The seven tests of `stock-alert.feature.client.test.ts` pass before and after, unchanged. Move each case of the store test that they do not cover into that file first, and see it pass on the old code.
-- [ ] **Step 2:** Replace the store. Check and commit: `refactor(web): keep the stock alerts in TanStack Query`
+- [x] **Step 1:** The seven tests of `stock-alert.feature.client.test.ts` pass before and after, unchanged. Move each case of the store test that they do not cover into that file first, and see it pass on the old code.
+- [x] **Step 2:** Replace the store. Check and commit: `refactor(web): keep the stock alerts in TanStack Query`
 
 ---
 
