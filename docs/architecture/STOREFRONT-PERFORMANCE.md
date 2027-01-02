@@ -61,6 +61,7 @@ A stored page knows nobody, so the browser holds what belongs to the visitor. Th
 | Cart | `CartProvider` (`modules/carts`) | `useCart()` |
 | Wishlist | TanStack Query, behind `shared/lib/wishlist.hook.client.ts` | `useWishlist(productId)`, changed with `changeWishlist(productId, wished)` |
 | Stock alerts | TanStack Query, behind `modules/catalog/stock-alert.feature.client.ts` | `useStockAlert(variantId)` in the sold-out block |
+| Addresses | TanStack Query, behind `modules/account/delivery-address.feature.client.ts` | `useDeliveryAddress` in the header and the dashboard |
 | Who the page belongs to | the browser events, passed on by `shared/lib/session-change.hook.client.ts` | `useSessionChange(listener)` |
 | Signed-in person | `fetchCurrentUser()`, not kept | header, stores |
 

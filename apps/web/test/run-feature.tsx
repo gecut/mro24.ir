@@ -46,6 +46,10 @@ export type FeatureRun<Feature> = {
 const apiPrefix = "/rpc";
 // A press may lead to a call, an answer, a state and one more call; each needs its turn.
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+// React renders when `act` ends. A query that this render turned on answers after that, and tells of it by a timer.
+const settledAfterRender = () => act(async () => {
+  for (let turn = 0; turn < 3; turn += 1) await settled();
+});
 
 /**
  * A page that Next.js keeps while the visitor is elsewhere: hidden, its effects are stopped and its state stays. Give
@@ -157,10 +161,13 @@ export async function runFeature<Feature>(
     return null;
   }
 
-  run.act = (press) => act(async () => {
-    void press(run.now);
-    for (let turn = 0; turn < 10; turn += 1) await settled();
-  });
+  run.act = async (press) => {
+    await act(async () => {
+      void press(run.now);
+      for (let turn = 0; turn < 10; turn += 1) await settled();
+    });
+    await settledAfterRender();
+  };
   run.close = async () => {
     await act(async () => root.unmount());
     // Ends the timers of the cache, so nothing of this test runs in a later one.
@@ -184,6 +191,7 @@ export async function runFeature<Feature>(
     );
     for (let turn = 0; turn < 10; turn += 1) await settled();
   });
+  await settledAfterRender();
 
   return run;
 }
