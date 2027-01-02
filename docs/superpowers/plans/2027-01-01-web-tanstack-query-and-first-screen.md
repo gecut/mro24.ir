@@ -350,11 +350,11 @@ try {
 }
 ```
 
-- [ ] **Step 1: Failing test** `a question about the person that a sign-in interrupts is asked again`: two callers, a sign-in in between; both get the second person, and there are two calls.
-- [ ] **Step 2: Implement** `fetchCurrentUser` as above. `singleFlight` and the two listeners in that file go.
-- [ ] **Step 3:** `useSiteChromeAccount` becomes `useVisitorQuery` on `auth.me` with `staleTime: 60_000` and `isMember: data !== undefined`. Its effect, listeners and `revision` go. Its tests keep their expectations.
-- [ ] **Step 4: Weight.** `e2e weight`. Measured alone: 11.0 KB Brotli for the core, 14.2 KB with the oRPC utilities and hydration. Raise a budget only by what you measured and say why in the commit. More than 15 KB: stop and report which import it is.
-- [ ] **Step 5: Check and commit.** `e2e tabs` green. `feat(web): keep the signed-in person in TanStack Query`
+- [x] **Step 1: Failing test** `a question about the person that a sign-in interrupts is asked again`: two callers, a sign-in in between; both get the second person, and there are two calls.
+- [x] **Step 2: Implement** `fetchCurrentUser` as above. `singleFlight` and the two listeners in that file go.
+- [x] **Step 3:** `useSiteChromeAccount` becomes `useVisitorQuery` on `auth.me` with `staleTime: 60_000` and `isMember: data !== undefined`. Its effect, listeners and `revision` go. Its tests keep their expectations.
+- [x] **Step 4: Weight.** `e2e weight`. Measured alone: 11.0 KB Brotli for the core, 14.2 KB with the oRPC utilities and hydration. Raise a budget only by what you measured and say why in the commit. More than 15 KB: stop and report which import it is.
+- [x] **Step 5: Check and commit.** `e2e tabs` green. `feat(web): keep the signed-in person in TanStack Query`
 
 ---
 
