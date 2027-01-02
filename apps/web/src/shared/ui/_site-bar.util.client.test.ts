@@ -1,11 +1,18 @@
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, test } from "node:test";
+import { afterEach, before, beforeEach, test } from "node:test";
 
 import { Window } from "happy-dom";
 
 import { followSiteBar } from "./_site-bar.util.client";
 
 let page: Window;
+
+// A message that a test of another file left open still follows the bar, and would measure the page of this file. It
+// stops by itself at a tick that finds no document.
+before(async () => {
+  Reflect.deleteProperty(globalThis, "document");
+  await aMoment();
+});
 
 beforeEach(() => {
   page = new Window();
