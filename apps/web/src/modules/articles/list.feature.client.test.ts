@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { pause, refusal, runFeature } from "@test/run-feature";
+import { act } from "react";
 
 import type { ToastMessage } from "@/shared/lib";
+
+import { apiQueries, shopQueryClient } from "@/shared/lib/client";
 
 import type { ArticleListing } from "./_article.types";
 
@@ -126,5 +129,48 @@ test("the list does not change while words are typed, and emptied words bring th
 
   assert.deepEqual(page.titles(), ["همه"]);
   assert.equal(page.calls.length, 1);
+  await page.close();
+});
+
+test("a list that was never shown does not appear while the words typed after it are on their way", async () => {
+  let answerCategory = () => {};
+  const late = new Promise((resolve) => {
+    answerCategory = () => resolve(listing("ب"));
+  });
+  const page = await open(({ path }: { path: string }) => {
+    if (asked(path).query) return new Promise(() => {});
+
+    return asked(path).categorySlug === "b" ? late : listing("الف");
+  });
+
+  await page.act(({ selectCategory }) => selectCategory("a"));
+  await pause(20);
+  await page.act(({ selectCategory }) => selectCategory("b"));
+  await page.act(({ setSearch }) => setSearch("ماست"));
+  await page.act(() => answerCategory());
+  assert.deepEqual(page.titles(), ["الف"]);
+  await pause(300);
+
+  assert.equal(page.calls.length, 3);
+  assert.deepEqual(page.titles(), ["الف"]);
+  await page.close();
+});
+
+test("typed words whose answer is older than five minutes wait for the pause again", async () => {
+  const page = await open(listing("ماست"));
+
+  await page.act(({ setSearch }) => setSearch("ماست"));
+  await pause(300);
+  await page.act(({ setSearch }) => setSearch(""));
+  await pause(20);
+  const { queryKey } = apiQueries.content.listArticles.queryOptions({ input: { page: 1, pageSize: 6, query: "ماست" } });
+
+  await act(async () => void shopQueryClient().setQueryData(queryKey, listing("ماست"), { updatedAt: Date.now() - 6 * 60_000 }));
+  await page.act(({ setSearch }) => setSearch("ماست"));
+  await pause(60);
+  assert.equal(page.calls.length, 1);
+  await pause(300);
+
+  assert.equal(page.calls.length, 2);
   await page.close();
 });

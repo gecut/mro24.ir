@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
 import type { Tell } from "@/shared/lib";
@@ -41,22 +41,23 @@ export function useArticleList(first: ArticleListing, tell: Tell) {
   const isFirst = viewKey === keyOf(firstView);
   const isAsked = viewKey === keyOf(asked);
   const isCurrent = !isFirst && isAsked;
-  const { data, error, isFetching, isPlaceholderData } = useQuery({
+  const { data, error, isFetching } = useQuery({
     ...optionsOf(asked),
     // Off while words are typed, so a view that failed is asked again when its words are typed again.
     enabled: isCurrent,
-    placeholderData: keepPreviousData,
     staleTime: viewLifetimeMs,
   });
-  const answer = isCurrent && !isPlaceholderData ? data : undefined;
+  const answer = isCurrent ? data : undefined;
 
-  // `placeholderData` does not stand in for an answer that failed, so the last list is kept here.
+  // This is what keeps the list on the screen while the next view is on its way, and when that view fails.
   if (answer && answer !== last) setLast(answer);
 
   useEffect(() => {
     if (isAsked) return;
-    const wait = view.search.trim() === "" || client.getQueryData(optionsOf(view).queryKey) ? 0 : typingPauseMs;
-    const timer = setTimeout(() => setViews((current) => ({ ...current, asked: current.view })), wait);
+    const known = client.getQueryState(optionsOf(view).queryKey);
+    // Emptied words, and a view with a fresh answer, do not wait.
+    const isAtOnce = view.search.trim() === "" || (known?.status === "success" && Date.now() - known.dataUpdatedAt < viewLifetimeMs);
+    const timer = setTimeout(() => setViews((current) => ({ ...current, asked: current.view })), isAtOnce ? 0 : typingPauseMs);
 
     return () => clearTimeout(timer);
   }, [client, isAsked, view]);
@@ -68,7 +69,7 @@ export function useArticleList(first: ArticleListing, tell: Tell) {
     tell({ description: readableApiError(error), title: "مقاله‌ها بارگذاری نشد", tone: "danger" });
   }, [data, error, isCurrent, isFetching, tell]);
 
-  const listing = isFirst ? first : ((isCurrent ? data : undefined) ?? last ?? first);
+  const listing = isFirst ? first : (answer ?? last ?? first);
   /** A press is a whole wish: it is asked at once. */
   const choose = (change: Partial<ArticleView>) => setViews((current) => {
     const next = { ...current.view, ...change };

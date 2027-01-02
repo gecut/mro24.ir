@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { apiQueries } from "@/shared/lib/client";
@@ -30,11 +30,10 @@ export function useSuggestions(raw: string, pageSize: number): SuggestionState {
   /** The words that the shop is asked for: they follow the typed ones after a pause. */
   const [asked, setAsked] = useState<null | string>(null);
   const isCurrent = query !== null && query === asked;
-  const { data, dataUpdatedAt, errorUpdatedAt, isError, isFetching, isPlaceholderData } = useQuery({
+  const { data, dataUpdatedAt, errorUpdatedAt, isError, isFetching } = useQuery({
     ...optionsOf(asked ?? "", pageSize),
     // Off while words are typed, so words that failed or grew old are asked again when they are typed again.
     enabled: isCurrent,
-    placeholderData: keepPreviousData,
     staleTime: SUGGESTION_LIFETIME_MS,
   });
 
@@ -69,7 +68,7 @@ export function useSuggestions(raw: string, pageSize: number): SuggestionState {
 
   // Also while newer words are typed: the answer for the words asked before still shows.
   useEffect(() => {
-    if (isEmptied || asked === null || isFetching || isPlaceholderData) return;
+    if (isEmptied || asked === null || isFetching) return;
     if (isError) {
       sequence.current += 1;
       dispatch({ query: asked, seq: sequence.current, type: "failed" });
@@ -77,7 +76,7 @@ export function useSuggestions(raw: string, pageSize: number): SuggestionState {
       sequence.current += 1;
       dispatch({ items: data.items, query: asked, seq: sequence.current, total: data.totalItems, type: "loaded" });
     }
-  }, [asked, data, dataUpdatedAt, errorUpdatedAt, isEmptied, isError, isFetching, isPlaceholderData]);
+  }, [asked, data, dataUpdatedAt, errorUpdatedAt, isEmptied, isError, isFetching]);
 
   return store.suggestion;
 }

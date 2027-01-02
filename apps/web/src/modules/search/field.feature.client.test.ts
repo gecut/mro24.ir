@@ -129,3 +129,35 @@ test("the results of before stay under slow new words, and not after an answer t
   assert.equal(page.now.results, null);
   await page.close();
 });
+
+test("words that failed are asked again when they are typed again", async () => {
+  let isDown = true;
+  const page = await run({ "GET /catalog/products": () => (isDown ? refusal(503, "SERVICE_UNAVAILABLE", "فروشگاه پاسخ نمی‌دهد.") : listing("سرکه")) });
+
+  await page.act(({ setQuery }) => setQuery("سرکه"));
+  await pause(asking);
+  isDown = false;
+  await page.act(({ setQuery }) => setQuery("سرکه سیب"));
+  await page.act(({ setQuery }) => setQuery("سرکه"));
+  await pause(asking);
+
+  assert.equal(page.calls.length, 2);
+  assert.equal(page.now.results?.query, "سرکه");
+  await page.close();
+});
+
+test("a search counts as loading only after 300 ms on its way", async () => {
+  const page = await run({ "GET /catalog/products": ({ path }: { path: string }) => (searched(path).query === "عدس" ? listing() : new Promise(() => {})) });
+
+  await page.act(({ setQuery }) => setQuery("عدس"));
+  await pause(asking);
+  await page.act(({ setQuery }) => setQuery("لپه"));
+  // Asked after 180 ms, so it is on its way for about 120 ms here: what stood before still stands.
+  await pause(300);
+  assert.deepEqual(page.now.results, { items: [], query: "عدس", total: 0 });
+  await pause(300);
+
+  // Loading keeps a list of products and nothing else.
+  assert.equal(page.now.results, null);
+  await page.close();
+});
